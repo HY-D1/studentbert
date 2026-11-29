@@ -1,0 +1,51 @@
+from __future__ import annotations
+
+import argparse
+import collections
+import csv
+import json
+from pathlib import Path
+
+
+def top_ties(pairs: Path) -> list[tuple[str, str]]:
+    out = set()
+    for r in csv.DictReader(pairs.read_text().splitlines(), delimiter="\t"):
+        top = "1" in (r["frozen_rank_a"], r["frozen_rank_b"])
+        if top and float(r["hscore_a"]) == float(r["hscore_b"]):
+            out.add((r["target"], r["est_seed"]))
+    return sorted(out)
+
+
+def duplicates(path: Path, key: tuple[str, ...], value: tuple[str, ...],
+               only: dict | None = None) -> tuple[int, int]:
+    count, seen = collections.Counter(), collections.defaultdict(set)
+    for line in path.read_text().splitlines():
+        r = json.loads(line)
+        if only and any(r.get(k) != v for k, v in only.items()):
+            continue
+        k = tuple(r[f] for f in key)
+        count[k] += 1
+        seen[k].add(tuple(r.get(f) for f in value))
+    return sum(n > 1 for n in count.values()), sum(len(v) > 1 for v in seen.values())
+
+
+def main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--pairs", required=True)
+    ap.add_argument("--nlp-scores", nargs="+", required=True)
+    ap.add_argument("--qt-scores", required=True)
+    ap.add_argument("--qt-extract-log", required=True)
+    a = ap.parse_args(argv)
+    ties = top_ties(Path(a.pairs))
+    print(f"reversal_pairs: (target, seed) with an exact H-score tie at rank 1: {len(ties)} {ties}")
+    checks = [(p, ("task", "pooling", "seed", "model"), ("extract_s", "scoring_s"),
+               {"estimator": "hscore"}) for p in a.nlp_scores]
+    checks += [(a.qt_scores, ("estimator", "task", "seed", "model"), ("score", "seconds"), None),
+               (a.qt_extract_log, ("task", "model"), ("seconds",), None)]
+    for p, key, value, only in checks:
+        dup, conflict = duplicates(Path(p), key, value, only)
+        print(f"{Path(p).name}: duplicate keys {dup}, with differing values {conflict}")
+
+
+if __name__ == "__main__":
+    main()

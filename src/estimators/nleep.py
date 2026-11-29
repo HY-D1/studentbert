@@ -65,6 +65,8 @@ def gmm_diag(x: np.ndarray, k: int, *, seed: int, max_iter: int = 200, tol: floa
 def leep_from_resp(resp: np.ndarray, labels: np.ndarray) -> float:
     y = np.asarray(labels)
     classes = np.unique(y)
+    if classes.size < 2:
+        raise ValueError("NLEEP needs at least two label classes")
     pz = resp.mean(0)
     joint = np.stack([resp[y == c].sum(0) / len(y) for c in classes])  # (C, K)
     cond = joint / np.maximum(pz[None], 1e-300)                        # P(y | z)

@@ -34,9 +34,7 @@ dependencies:
       - matplotlib
       - seaborn
       # Dev tooling
-      - black
       - ruff
-      - isort
       - pytest
       - pre-commit
       # Notebooks

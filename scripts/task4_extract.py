@@ -107,6 +107,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         ds = load_dataset(hub, cfg, split="train")
         labels = np.asarray(ds["label"])
+        source.update(fingerprint=ds._fingerprint)
     if (labels < 0).any():
         sys.exit(f"ABORT: {a.task} train split has unlabeled rows")
     idx = sample_indices(len(ds), a.n, a.seed)

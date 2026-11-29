@@ -8,6 +8,7 @@ Reporting both keeps the modelling choice visible instead of buried in one numbe
 from __future__ import annotations
 
 import resource
+import sys
 import time
 from pathlib import Path
 
@@ -23,7 +24,8 @@ PER_SKILL = "logme_kt_causal_per_skill"
 
 
 def _peak_mb(device: str) -> float:
-    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0  # Linux reports KB
+    unit = 2**20 if sys.platform == "darwin" else 1024.0
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / unit
     if device.startswith("cuda") and torch.cuda.is_available():
         peak = max(peak, torch.cuda.max_memory_allocated() / 2**20)
     return peak

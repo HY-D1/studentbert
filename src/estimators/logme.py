@@ -28,7 +28,7 @@ import numpy as np
 _LOG2PI = math.log(2.0 * math.pi)
 
 
-def _prepare(F: np.ndarray, y: np.ndarray) -> dict:
+def _prepare(F: np.ndarray, y: np.ndarray, centred_dof: bool = False) -> dict:
     n, d = F.shape
     Fc = F - F.mean(axis=0, keepdims=True)
     yc = y - y.mean()
@@ -42,7 +42,7 @@ def _prepare(F: np.ndarray, y: np.ndarray) -> dict:
         z2 = (U[:, keep].T @ yc) ** 2
     perp2 = max(y2 - float(z2.sum()), 0.0)  # part of y outside the column span of F
     return {"n": n, "d": d, "sigma": sigma, "z2": z2, "perp2": perp2, "y2": y2,
-            "rank": int(sigma.size)}
+            "rank": int(sigma.size), "dof": n - 1 if centred_dof else n}
 
 
 def _terms(parts: list[dict], a: float, b: float) -> tuple[float, float, float, float]:
@@ -55,14 +55,15 @@ def _terms(parts: list[dict], a: float, b: float) -> tuple[float, float, float, 
         mm = float((b * b * sig * z2 / den**2).sum())
         rr = float((a * a * z2 / den**2).sum()) + p["perp2"]
         logdet = float(np.log(den).sum()) + (p["d"] - p["rank"]) * math.log(a)
-        ev += (0.5 * p["d"] * math.log(a) + 0.5 * p["n"] * math.log(b) - 0.5 * logdet
-               - 0.5 * b * rr - 0.5 * a * mm - 0.5 * p["n"] * _LOG2PI)
+        ev += (0.5 * p["d"] * math.log(a) + 0.5 * p["dof"] * math.log(b) - 0.5 * logdet
+               - 0.5 * b * rr - 0.5 * a * mm - 0.5 * p["dof"] * _LOG2PI)
         gamma, m2, res2 = gamma + g, m2 + mm, res2 + rr
     return ev, gamma, m2, res2
 
 
 def _fit(parts: list[dict], max_iter: int, tol: float) -> tuple[float, dict]:
     n_total = sum(p["n"] for p in parts)
+    dof = sum(p["dof"] for p in parts)
     y2 = sum(p["y2"] for p in parts)
     perp2 = sum(p["perp2"] for p in parts)
     if y2 <= 0.0:
@@ -82,13 +83,14 @@ def _fit(parts: list[dict], max_iter: int, tol: float) -> tuple[float, dict]:
             break
         prev = ev
         a = max(gamma, 1e-300) / max(m2, 1e-300)
-        b = max(n_total - gamma, 1e-300) / max(res2, 1e-300)
+        b = max(dof - gamma, 1e-300) / max(res2, 1e-300)
     ev, gamma, m2, res2 = _terms(parts, a, b)
     return ev / n_total, {"alpha": a, "beta": b, "gamma": gamma, "iterations": iterations,
                           "converged": converged, "n": n_total}
 
 
-def logme(F, y, *, max_iter: int = 1000, tol: float = 1e-12) -> tuple[float, dict]:
+def logme(F, y, *, max_iter: int = 1000, tol: float = 1e-12,
+          centred_dof: bool = False) -> tuple[float, dict]:
     """Per-sample log evidence of y given features F (nats). Higher is better."""
     F = np.asarray(F, dtype=np.float64)
     y = np.asarray(y, dtype=np.float64).ravel()
@@ -96,14 +98,14 @@ def logme(F, y, *, max_iter: int = 1000, tol: float = 1e-12) -> tuple[float, dic
         raise ValueError(f"F {F.shape} and y {y.shape} disagree")
     if F.shape[0] < 2:
         raise ValueError("LogME needs at least two samples")
-    part = _prepare(F, y)
+    part = _prepare(F, y, centred_dof)
     score, info = _fit([part], max_iter, tol)
     info.update(dim=part["d"], rank=part["rank"])
     return score, info
 
 
 def logme_per_group(F, y, groups, *, min_group: int = 20, max_iter: int = 1000,
-                    tol: float = 1e-12) -> tuple[float, dict]:
+                    tol: float = 1e-12, centred_dof: bool = False) -> tuple[float, dict]:
     """Evidence of one linear readout per group with a shared prior and noise level, per sample.
 
     The KT head reads the logit of skill[t+1] from its own row (finetune_edubert.py lines 128
@@ -121,12 +123,12 @@ def logme_per_group(F, y, groups, *, min_group: int = 20, max_iter: int = 1000,
     parts, sizes = [], []
     for g in np.flatnonzero(counts >= min_group):
         idx = np.flatnonzero(inv == g)
-        parts.append(_prepare(F[idx], y[idx]))
+        parts.append(_prepare(F[idx], y[idx], centred_dof))
         sizes.append(int(idx.size))
     small = np.isin(inv, np.flatnonzero(counts < min_group))
     pooled = int(small.sum())
     if pooled:
-        parts.append(_prepare(F[small], y[small]))
+        parts.append(_prepare(F[small], y[small], centred_dof))
     score, info = _fit(parts, max_iter, tol)
     info.update(groups_total=int(uniq.size), groups_own_readout=len(sizes),
                 groups_pooled=int((counts < min_group).sum()), pooled_positions=pooled,
