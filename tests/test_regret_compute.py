@@ -34,6 +34,18 @@ def test_halving_keeps_the_better_half_and_charges_epochs_run() -> None:
     assert cost == 60.0, cost
 
 
+def test_halving_at_the_cap_breaks_ties_by_hscore() -> None:
+    cands = "abcdefgh"
+    first = {"a": 0.9, "b": 0.8, "c": 0.7, "d": 0.6}
+    second = {"a": 0.9, "b": 0.9, "c": 0.9, "d": 0.2}
+    curves = {c: [first.get(c, 0.1), second.get(c, 0.1)] for c in cands}
+    hs = {"c": 8, "a": 7, "b": 6, "d": 5, "e": 4, "f": 3, "g": 2, "h": 1}
+    d = decision(curves, {c: float(i) for i, c in enumerate(cands)}, hs)
+    choice, cost = rc.halving(d, [1, 2], 2)
+    assert choice == "c", "rung 2 keeps c and a (H-score order); the cap tie goes to c"
+    assert cost == 4 * 20.0 + 4 * 10.0, cost
+
+
 def test_override_needs_more_than_the_margin() -> None:
     curves = {"a": [0.50], "b": [0.505]}
     out, hs = {"a": 1.0, "b": 2.0}, {"a": 2, "b": 1}
@@ -50,6 +62,7 @@ def test_frontier() -> None:
 
 def main() -> None:
     tests = [test_geometric_rungs, test_halving_keeps_the_better_half_and_charges_epochs_run,
+             test_halving_at_the_cap_breaks_ties_by_hscore,
              test_override_needs_more_than_the_margin, test_frontier]
     failed = 0
     for t in tests:

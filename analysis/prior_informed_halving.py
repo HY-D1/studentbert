@@ -64,7 +64,9 @@ def halving(d: rc.Decision, rungs: list[int], eta: int, order: list[str],
 
 def schedules(bench: str, n: int, eta: int) -> list[tuple[str, list[int]]]:
     if bench == "nlp":
-        out = [("rungs 1,2,3", [1, 2, 3])]
+        if eta == 3 and n > 9:
+            sys.exit(f"ABORT: {n} NLP candidates would reach rung 3 at factor 3; fix the label")
+        out = [("rungs 1,2,3" if eta == 2 else "rungs 1,2 (of 1,2,3)", [1, 2, 3])]
         out += [(f"start {r}", rc.geometric(r, eta, n, nbe.EPOCHS)) for r in (1, 2, 3)]
         return out
     cap = 20 if bench == "studentbert" else rc.QT_EPOCHS
