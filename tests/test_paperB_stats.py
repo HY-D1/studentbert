@@ -238,7 +238,9 @@ def test_main_smoke_on_synthetic_inputs() -> None:
             args = [f"--{n}={dummy}" for n in ("executions", "estimators-cells", "frozen-cells",
                                               "pairs", "trajectories", "warning-tsv",
                                               "coverage-tsv", "scores", "gold")]
-            results = Path(p.__file__).resolve().parents[1] / "RESULTS.md"
+            results = Path(d) / "RESULTS.md"
+            results.write_text("\n".join([x[4] for x in p.E3]
+                                         + [v[1] for v in p.D3_QUOTES.values()]) + "\n")
             p.main(args + [f"--results={results}", f"--out={Path(d) / 'paperB_stats'}",
                            "--new-results", "--no-figure"])
             text = (Path(d) / "paperB_stats_report.md").read_text()
