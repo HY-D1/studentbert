@@ -32,8 +32,8 @@ LABELS = {"U": "uninformed (random order)", "I0": "tie-break only",
 
 def halving(d: rc.Decision, rungs: list[int], eta: int, order: list[str],
             prior: bool = False, protect: str | None = None) -> tuple[str, float]:
-    alive, trained = list(order), {c: 0 for c in order}
     pos = {c: i for i, c in enumerate(order)}
+    alive, trained = list(order), {c: 0 for c in d.cands if c in pos}
     hs_rank = {c: i for i, c in enumerate(d.order)}
     first = True
     for e in rungs:

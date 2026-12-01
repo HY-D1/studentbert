@@ -31,6 +31,20 @@ def test_halving_reproduces_regret_compute() -> None:
         pih.check_i0(bench, ds)
 
 
+def test_halving_cost_sums_like_regret_compute() -> None:
+    rng = random.Random(5)
+    for bench, n_cand, n_ep in (("studentbert", 8, 20), ("quicktune", 6, 50), ("nlp", 7, 10)):
+        ds = []
+        for i in range(15):
+            d = random_decision(rng, bench, n_cand, n_ep, f"t{i}/1")
+            for c in d.cands:
+                step = [rng.random() / 7 for _ in range(n_ep)]
+                d.costs[c] = [sum(step[:e + 1]) for e in range(n_ep)]
+            ds.append(d)
+        assert any(d.order != d.cands for d in ds), "H-score order must differ from name order"
+        pih.check_i0(bench, ds)
+
+
 FOUR = {"a": [0.9, 0.9, 0.9], "b": [0.8, 0.95, 0.99], "c": [0.1, 0.2, 0.3], "d": [0.2, 0.1, 0.1]}
 OUT = {"a": 70.0, "b": 80.0, "c": 50.0, "d": 40.0}
 
@@ -118,7 +132,8 @@ def test_boot_matched() -> None:
 
 
 def main() -> None:
-    tests = [test_halving_reproduces_regret_compute, test_variants_on_a_hand_example,
+    tests = [test_halving_reproduces_regret_compute, test_halving_cost_sums_like_regret_compute,
+             test_variants_on_a_hand_example,
              test_uninformed_average, test_readouts, test_resamples_are_boot_ci_draws,
              test_boot_matched]
     failed = 0
