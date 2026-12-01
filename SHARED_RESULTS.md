@@ -1,12 +1,13 @@
 # Shared by Papers B and C: methods, datasets and the transfer benchmark
 
-Generated from RESULTS.md (md5 b5bf7e74c328cf25a65c3e099f3d8475) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 a4dd3719639fc060af793f03c4a4a30e) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - head: 23174127c14fb3db99c019838a036369
 - 0: 010f46663f8c62aa75b4c3940d2e8f8a
 - 0.1: 683f04b403a1390de2f6a594fec3de79
 - 12: 37764f7cd58bf16954349c87a37b97cb
 - 12.1: 7370d75fd1bb76536dd200f2bde5296d
+- 12.33: 4add90da7c62b43985bbc5297a213650
 
 ---
 
@@ -67,4 +68,79 @@ _Read: the largest source (EdNet, 353,597 training learners) is the best source 
 Junyi Academy is best or tied for best on three of the four later datasets. The smallest sources
 hurt: Algebra 2005 is below zero on 4 targets, and every later-dataset source is below zero into
 Junyi._
+
+### 12.33 NLP rerun gap, stage 1: what differs between the recorded 3-epoch runs and the 10-epoch reruns (tools/ft_rerun_gap.py, commit 47b36cc, job 12284986)
+
+Task: Prof. Hazra's third ask of 2026-11-25, to understand why the earlier and the newer NLP runs
+differ so much (12.29: 44, 40 and 42 of 210 runs identical in epochs 1 to 3 per seed group; largest
+difference 0.4730). Her paper plan of the same day lists resolving the NLP reproduction issues for
+Paper B, while the reruns belong to Paper C, so this section is filed with the shared results.
+Design: context/designs/nlp_rerun_gap_design.md (md5 e84a7ffa848407765a2d31e7caa39621), written on
+2026-11-29 before the tool ran on the real runs and kept outside the repository (Harry, 2026-11-24),
+so this is designed before the run, not pre-specified by commit; the read-outs are descriptive. Run:
+job 12284986 on 2026-12-01 at commit 0a68255 (the tool unchanged since 47b36cc), tests 3 passed, 0
+failed. Each of the 630 10-epoch reruns (/projects/algl/dai.hany/task4/early_ft10, early_ft10_fresh,
+early_ft10_p3; 210 each, 7 encoders x 5 tasks x 2 poolings x 3 seeds) is paired with the recorded
+run at the same path in early_ft, early_ft_fresh and early_ft_p3, after the validity checks of
+tools/compare_ft_epochs.py (same data indices and settings, epochs present). Gaps are absolute
+differences in validation accuracy as a fraction (0.4730 is 47.30 points); a run counts as collapsed
+when its validation accuracy equals its val_majority (the share of the most common validation label)
+at any of epochs 1 to 3. The NLP results of 12.15, 12.16 and 12.18 to 12.20 use the recorded runs
+and are not rescored here.
+
+Files (md5): tools/ft_rerun_gap.py efcf95e7f1350328ae1edbc62eeb0f94, tests/test_ft_rerun_gap.py
+6532d43f6177f0f599285e9f4277f1dc, tools/compare_ft_epochs.py 16fbc8a6b27de3bec529729e1dec032e,
+scripts/task4_early_ft.py 9c87a401c955fc90aca772e5c17cbf08, benchmark_final/ft_rerun_gap_report.md
+1513125648f667bb43330dff34ad796f, benchmark_final/ft_rerun_gap.tsv cf318c68a1ae06a1f72739fda71cc5ee.
+
+Report as written by tools/ft_rerun_gap.py:
+
+Pairs: 630.
+
+Environment (old run -> new run):
+- torch: differs in 0 of 630; old ['2.5.1+cu121']; new ['2.5.1+cu121']
+- transformers: differs in 0 of 630; old ['4.46.3']; new ['4.46.3']
+- gpu: differs in 0 of 630; old ['Tesla V100-SXM2-32GB']; new ['Tesla V100-SXM2-32GB']
+
+val_majority differs in 0 of 630.
+
+| epoch | median gap | largest gap | pairs with gap 0 |
+|---|---|---|---|
+| 1 | 0.0014 | 0.4315 | 246 |
+| 2 | 0.0030 | 0.4600 | 182 |
+| 3 | 0.0050 | 0.4730 | 142 |
+
+Pairs equal at epoch 1 but not at epoch 3: 115 of 630.
+Pairs with a gap above 0.05: 32; of these, exactly one run collapsed (validation accuracy equal to val_majority) in 8.
+
+| model | pairs | identical in epochs 1 to 3 | gap above 0.05 |
+|---|---|---|---|
+| allenai/scibert_scivocab_uncased | 90 | 19 | 1 |
+| bert-base-uncased | 90 | 19 | 2 |
+| cardiffnlp/twitter-roberta-base | 90 | 0 | 10 |
+| distilbert-base-uncased | 90 | 45 | 0 |
+| dmis-lab/biobert-v1.1 | 90 | 19 | 4 |
+| emilyalsentzer/Bio_ClinicalBERT | 90 | 18 | 1 |
+| roberta-base | 90 | 6 | 14 |
+
+| task | pairs | identical in epochs 1 to 3 | gap above 0.05 |
+|---|---|---|---|
+| agnews | 126 | 5 | 0 |
+| airline | 126 | 91 | 0 |
+| mnli | 126 | 6 | 5 |
+| qnli | 126 | 1 | 2 |
+| rte | 126 | 23 | 25 |
+
+Files: ft_rerun_gap.tsv cf318c68a1ae06a1f72739fda71cc5ee
+
+_Read: library versions, GPU type and the validation label shares are the same in all 630 pairs, so
+the gap between the recorded runs and the reruns is not a change of software, hardware type or
+validation labels. The runs already differ after the first epoch (246 of 630 pairs equal at epoch 1,
+142 at epoch 3; median gap 0.0014 at epoch 1 and 0.0050 at epoch 3) and differ most on RTE (25 of
+the 32 pairs above 0.05) and on roberta-base and twitter-roberta (14 and 10). This fits
+nondeterministic GPU arithmetic (the fine-tune sets no determinism flags) pushed apart by unstable
+fine-tuning, but this stage does not test it: only 8 of the 32 large gaps have exactly one run
+collapsed, and the run files record row indices, not the dataset text, so a change of dataset
+content with the same label shares is not ruled out. The design's stage 2 (repeat runs with and
+without determinism flags) is the test._
 
