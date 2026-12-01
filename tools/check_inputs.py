@@ -50,6 +50,22 @@ def kt_duplicates(paths: list[Path]) -> tuple[int, int]:
     return sum(n > 1 for n in count.values()), sum(len(v) > 1 for v in seen.values())
 
 
+def kt_conflicts(paths: list[Path]) -> list[tuple[tuple[str, ...], int, float]]:
+    seen = collections.defaultdict(list)
+    for p in paths:
+        for line in p.read_text().splitlines():
+            r = json.loads(line)
+            seen[kt_key(r)].append((p.name, r["score"]))
+    groups = collections.defaultdict(lambda: [0, 0.0])
+    for rows in seen.values():
+        scores = [s for _, s in rows]
+        if len(set(scores)) > 1:
+            g = groups[tuple(sorted({f for f, _ in rows}))]
+            g[0] += 1
+            g[1] = max(g[1], max(scores) - min(scores))
+    return sorted(((f, n, d) for f, (n, d) in groups.items()), key=lambda x: -x[1])
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--pairs", required=True)
@@ -71,6 +87,8 @@ def main(argv: list[str] | None = None) -> None:
         dup, conflict = kt_duplicates([Path(p) for p in a.kt_scores])
         print(f"KT score files ({len(a.kt_scores)}): duplicate keys {dup}, with differing "
               f"values {conflict}")
+        for files, n, diff in kt_conflicts([Path(p) for p in a.kt_scores]):
+            print(f"  {n} conflicting keys, largest difference {diff:.6g}: {' + '.join(files)}")
 
 
 if __name__ == "__main__":

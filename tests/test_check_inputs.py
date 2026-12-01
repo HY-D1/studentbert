@@ -30,6 +30,11 @@ def test_ties_and_duplicates() -> None:
                for s, extra in ((0.1, {}), (0.1, {}), (0.2, {}), (0.3, {"score_split": "val"}))]
         kt.write_text("\n".join(json.dumps(r) for r in rec))
         assert ci.kt_duplicates([kt]) == (1, 1), "a val-split score is a different key"
+        kt2 = Path(t) / "kt2.jsonl"
+        kt2.write_text(json.dumps(dict(rec[0], score=0.15)))
+        got = ci.kt_conflicts([kt, kt2])
+        assert [(f, n) for f, n, _ in got] == [(("kt.jsonl", "kt2.jsonl"), 1)], got
+        assert abs(got[0][2] - 0.1) < 1e-12
 
 
 def main() -> None:
