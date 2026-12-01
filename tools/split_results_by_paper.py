@@ -8,11 +8,11 @@ one of four derived files, by the explicit table below, and writes an index of w
 
   PAPER_B_RESULTS.md  original reliable-transfer results, estimator comparisons, reversal
                       pipeline, NLP cross-check, fresh-seed validation, warning signal, PARC
-                      (12.3 to 12.21, 13)
+                      (12.3 to 12.21, 12.32, 13, 13.1, 14 and its subsections)
   PAPER_C_RESULTS.md  trajectories, compute, Quick-Tune, multi-fidelity and selective trust
-                      (12.22 on)
+                      (12.22 to 12.31, and later 12.x by their entry)
   SHARED_RESULTS.md   methods, datasets and the transfer benchmark both papers rest on
-                      (0, 0.1, 12, 12.1)
+                      (0, 0.1, 12, 12.1, 12.33)
   OTHER_RESULTS.md    sections of the other papers (Paper A, LAK, the TLT paper; 1 to 11, 12.2)
 
 It stops if any section is unassigned or assigned twice, or if the sections do not reassemble
