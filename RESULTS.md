@@ -3477,3 +3477,420 @@ failure review's fixed targets are defined on the 8 settings above._
 
 _End of consolidated results._
 
+## 14. Paper B tasks (Prof. Hazra and Dr. Dinesh, 2026-11-30)
+
+Task: Prof. Hazra with Dr. Dinesh (task list of 2026-11-30, Paper B): experiments C1 to C7,
+statistics D1 to D6 on the existing results, written as reusable scripts and rerun on new results as
+they arrive, checks E1 to E3 and a summary figure F1, recorded under the task identifiers. 14.1 to
+14.7 record D1 to D5, E3 and F1 from one run of analysis/paperB_stats.py; C1 to C7, D6, E1 and E2
+follow as further subsections, and reruns on new results as new subsections that name the task
+again. Design: docs/paperB_stats_design.md (commit 5c09bde) fixed every quantity, interval and
+wording rule before analysis/paperB_stats.py existed (commit 0542df5); the inputs exist only on the
+cluster, so the script was not run on real data before job 12270247 (its tests, 14 passed and 0
+failed, ran in the same job). Evidence class: descriptive. Every number derives from results
+recorded in 12.3, 12.7, 12.10 to 12.12, 12.15 to 12.20, 13 and 13.1, of which the script reproduced
+35 (it stops otherwise), so the new intervals add uncertainty to retrospective and post hoc results
+and do not make them confirmatory. Deviation from the design, stated in the report: on KT, agreement
+with frozen performance is rank correlation only. Limitation of the script for reruns: its E3 quotes
+must occur once in RESULTS.md, and this section repeats them, so the rerun version must count them
+before section 14. Placed after the end marker of the consolidated results so that no earlier
+section's text, and no md5 that pins one, changes.
+
+Files (md5): paperB_stats_design.md 276931c150d5bd18d560a5a5dbaa6cc9, paperB_stats.py
+ac3eefdebfc1b37130fc8a3374f6fe49, test_paperB_stats.py 555e5fde216fc62f5a449b690091688d,
+warning_metrics.py fb52474862374e4eadc13f2890ac21cb, task4_evaluate.py
+bcb74e0ded1b80212dba8e2a3b9d71b5, task4_ceiling.py b6c823404ae81070a38f398e326753ca,
+evaluate_estimators.py 932d47edb25ee618c9af0b241e77eb22, paperB_stats_report.md
+babdaed8397279d59af785c86fc0bcd5, paperB_stats.tsv a83e299473e9e669297debd62cca2885,
+paperB_stats_f1.pdf 4df048f75337b2ad89d350393ce11c3f, paperB_stats_f1.png
+61e2451c507d29aa644d15b252d81eab, executions.tsv 92a3e5250b50727f911fe6f09d4b225b,
+estimators_cells.tsv 3a69311ffa9b0d90befdb7287f4ce632, frozen_gold_cells.tsv
+46008bbac2b0e3fba6b62b7f52359d73, reversal_pairs.tsv 8f57558d142869b3e34a35ad18d095f7,
+trajectories.tsv e93329cbc69ae8a3af843c544d43793b, warning_metrics.tsv
+e0f40b73114194830b854e155a47c4b7, warning_metrics_coverage.tsv 4865675cb63b56d50ed18ccb719bb505,
+task4_scores.jsonl 9dfe5d930681ec04d79cb52c149bbc4e, bassignana2022_table2.tsv
+62dee49cdd471e280430885e28d6dd9d.
+
+Report as written by analysis/paperB_stats.py, split at its parts into 14.1 to 14.7, each part's
+heading becoming the subsection title; its closing file list and reproduction checks end 14.7. Its
+header:
+
+Design docs/paperB_stats_design.md 276931c150d5bd18d560a5a5dbaa6cc9 (committed before this script). Descriptive: every number derives from results already recorded. Intervals: cluster bootstrap over targets (KT) or tasks (NLP), 20,000 resamples, random.Random(0), percentile 95%, then the leave-one-cluster-out range; cells read value [interval]; range.
+
+Inputs: executions.tsv 92a3e5250b50727f911fe6f09d4b225b, estimators_cells.tsv 3a69311ffa9b0d90befdb7287f4ce632, frozen_gold_cells.tsv 46008bbac2b0e3fba6b62b7f52359d73, reversal_pairs.tsv 8f57558d142869b3e34a35ad18d095f7, trajectories.tsv e93329cbc69ae8a3af843c544d43793b, warning_metrics.tsv e0f40b73114194830b854e155a47c4b7, warning_metrics_coverage.tsv 4865675cb63b56d50ed18ccb719bb505, task4_scores.jsonl 9dfe5d930681ec04d79cb52c149bbc4e, bassignana2022_table2.tsv 62dee49cdd471e280430885e28d6dd9d.
+
+Reproduction checks: all passed (listed at the end).
+
+### 14.1 D1. Practical significance of each failure
+
+Ratio: regret over the pooled seed SD of the pick and the best (KT: sample SD of 6 fine-tuning seeds; NLP: published SD of 5 seeds). KT also gives the SD of the per-seed paired differences and the seeds on which the best beats the pick.
+
+| domain | estimator | target or setting | seed | pick | best | regret | seed SD | ratio | paired SD | ratio | best ahead | note |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KT | hscore | algebra2005 | 42 | src:ednet | src:junyi | 0.0103 | 0.0025 | 4.12 | 0.0040 | 2.59 | 6/6 |  |
+| KT | hscore | algebra2006 | 42 | src:algebra2006 | src:junyi | 0.0017 | 0.0011 | 1.51 | 0.0014 | 1.23 | 6/6 |  |
+| KT | hscore | algebra2006 | 1 | src:algebra2006 | src:junyi | 0.0017 | 0.0011 | 1.51 | 0.0014 | 1.23 | 6/6 |  |
+| KT | hscore | algebra2006 | 2 | src:algebra2006 | src:junyi | 0.0017 | 0.0011 | 1.51 | 0.0014 | 1.23 | 6/6 |  |
+| KT | hscore | assist2017 | 42 | src:assist2017 | src:ednet | 0.0030 | 0.0021 | 1.39 | 0.0014 | 2.06 | 6/6 |  |
+| KT | hscore | assist2017 | 1 | src:assist2017 | src:ednet | 0.0030 | 0.0021 | 1.39 | 0.0014 | 2.06 | 6/6 |  |
+| KT | hscore | assist2017 | 2 | src:assist2017 | src:ednet | 0.0030 | 0.0021 | 1.39 | 0.0014 | 2.06 | 6/6 |  |
+| KT | hscore | bridge2006 | 42 | src:bridge2006 | src:junyi | 0.0005 | 0.0014 | 0.38 | 0.0026 | 0.20 | 4/6 | tied |
+| KT | hscore | bridge2006 | 1 | src:bridge2006 | src:junyi | 0.0005 | 0.0014 | 0.38 | 0.0026 | 0.20 | 4/6 | tied |
+| KT | hscore | bridge2006 | 2 | src:bridge2006 | src:junyi | 0.0005 | 0.0014 | 0.38 | 0.0026 | 0.20 | 4/6 | tied |
+| KT | logme | algebra2005 | 42 | src:ednet | src:junyi | 0.0103 | 0.0025 | 4.12 | 0.0040 | 2.59 | 6/6 |  |
+| KT | logme | algebra2006 | 42 | src:algebra2006 | src:junyi | 0.0017 | 0.0011 | 1.51 | 0.0014 | 1.23 | 6/6 |  |
+| KT | logme | algebra2006 | 1 | src:algebra2006 | src:junyi | 0.0017 | 0.0011 | 1.51 | 0.0014 | 1.23 | 6/6 |  |
+| KT | logme | algebra2006 | 2 | src:algebra2006 | src:junyi | 0.0017 | 0.0011 | 1.51 | 0.0014 | 1.23 | 6/6 |  |
+| KT | logme | assist2017 | 42 | src:assist2017 | src:ednet | 0.0030 | 0.0021 | 1.39 | 0.0014 | 2.06 | 6/6 |  |
+| KT | logme | assist2017 | 1 | src:assist2017 | src:ednet | 0.0030 | 0.0021 | 1.39 | 0.0014 | 2.06 | 6/6 |  |
+| KT | logme | assist2017 | 2 | src:assist2017 | src:ednet | 0.0030 | 0.0021 | 1.39 | 0.0014 | 2.06 | 6/6 |  |
+| KT | logme | bridge2006 | 42 | src:bridge2006 | src:junyi | 0.0005 | 0.0014 | 0.38 | 0.0026 | 0.20 | 4/6 | tied |
+| KT | logme | bridge2006 | 1 | src:bridge2006 | src:junyi | 0.0005 | 0.0014 | 0.38 | 0.0026 | 0.20 | 4/6 | tied |
+| KT | logme | bridge2006 | 2 | src:bridge2006 | src:junyi | 0.0005 | 0.0014 | 0.38 | 0.0026 | 0.20 | 4/6 | tied |
+| KT | logme | ednet | 42 | src:bridge2006 | src:ednet | 0.0092 | 0.0014 | 6.44 | 0.0019 | 4.76 | 6/6 |  |
+| NLP | hscore | agnews cls | 1 | cardiffnlp/twitter-roberta-base | distilbert-base-uncased | 0.62 | 0.44 | 1.40 | | | |  |
+| NLP | hscore | agnews cls | 2 | cardiffnlp/twitter-roberta-base | distilbert-base-uncased | 0.62 | 0.44 | 1.40 | | | |  |
+| NLP | hscore | agnews cls | 42 | cardiffnlp/twitter-roberta-base | distilbert-base-uncased | 0.62 | 0.44 | 1.40 | | | |  |
+| NLP | hscore | agnews mean | 1 | roberta-base | distilbert-base-uncased | 2.15 | 1.28 | 1.68 | | | |  |
+| NLP | hscore | agnews mean | 2 | roberta-base | distilbert-base-uncased | 2.15 | 1.28 | 1.68 | | | |  |
+| NLP | hscore | agnews mean | 42 | roberta-base | distilbert-base-uncased | 2.15 | 1.28 | 1.68 | | | |  |
+| NLP | hscore | mnli cls | 1 | dmis-lab/biobert-v1.1 | roberta-base | 5.87 | 0.32 | 18.37 | | | |  |
+| NLP | hscore | mnli cls | 2 | dmis-lab/biobert-v1.1 | roberta-base | 5.87 | 0.32 | 18.37 | | | |  |
+| NLP | hscore | mnli cls | 42 | dmis-lab/biobert-v1.1 | roberta-base | 5.87 | 0.32 | 18.37 | | | |  |
+| NLP | hscore | mnli mean | 1 | dmis-lab/biobert-v1.1 | roberta-base | 5.68 | 2.93 | 1.94 | | | | copied SD |
+| NLP | hscore | mnli mean | 42 | dmis-lab/biobert-v1.1 | roberta-base | 5.68 | 2.93 | 1.94 | | | | copied SD |
+| NLP | hscore | qnli cls | 1 | dmis-lab/biobert-v1.1 | roberta-base | 3.66 | 0.16 | 22.42 | | | |  |
+| NLP | hscore | qnli cls | 2 | dmis-lab/biobert-v1.1 | roberta-base | 3.66 | 0.16 | 22.42 | | | |  |
+| NLP | hscore | qnli cls | 42 | dmis-lab/biobert-v1.1 | roberta-base | 3.66 | 0.16 | 22.42 | | | |  |
+| NLP | hscore | qnli mean | 1 | dmis-lab/biobert-v1.1 | roberta-base | 3.98 | 0.35 | 11.39 | | | |  |
+| NLP | hscore | qnli mean | 2 | dmis-lab/biobert-v1.1 | roberta-base | 3.98 | 0.35 | 11.39 | | | |  |
+| NLP | hscore | qnli mean | 42 | dmis-lab/biobert-v1.1 | roberta-base | 3.98 | 0.35 | 11.39 | | | |  |
+| NLP | hscore | rte mean | 1 | bert-base-uncased | roberta-base | 6.90 | 1.41 | 4.90 | | | |  |
+| NLP | hscore | rte mean | 2 | bert-base-uncased | roberta-base | 6.90 | 1.41 | 4.90 | | | |  |
+| NLP | hscore | rte mean | 42 | bert-base-uncased | roberta-base | 6.90 | 1.41 | 4.90 | | | |  |
+| NLP | logme | agnews mean | 1 | roberta-base | distilbert-base-uncased | 2.15 | 1.28 | 1.68 | | | |  |
+| NLP | logme | agnews mean | 42 | roberta-base | distilbert-base-uncased | 2.15 | 1.28 | 1.68 | | | |  |
+| NLP | logme | mnli cls | 1 | dmis-lab/biobert-v1.1 | roberta-base | 5.87 | 0.32 | 18.37 | | | |  |
+| NLP | logme | mnli cls | 2 | dmis-lab/biobert-v1.1 | roberta-base | 5.87 | 0.32 | 18.37 | | | |  |
+| NLP | logme | mnli cls | 42 | dmis-lab/biobert-v1.1 | roberta-base | 5.87 | 0.32 | 18.37 | | | |  |
+| NLP | logme | mnli mean | 1 | dmis-lab/biobert-v1.1 | roberta-base | 5.68 | 2.93 | 1.94 | | | | copied SD |
+| NLP | logme | mnli mean | 2 | dmis-lab/biobert-v1.1 | roberta-base | 5.68 | 2.93 | 1.94 | | | | copied SD |
+| NLP | logme | mnli mean | 42 | dmis-lab/biobert-v1.1 | roberta-base | 5.68 | 2.93 | 1.94 | | | | copied SD |
+| NLP | logme | qnli cls | 1 | dmis-lab/biobert-v1.1 | roberta-base | 3.66 | 0.16 | 22.42 | | | |  |
+| NLP | logme | qnli cls | 2 | dmis-lab/biobert-v1.1 | roberta-base | 3.66 | 0.16 | 22.42 | | | |  |
+| NLP | logme | qnli cls | 42 | dmis-lab/biobert-v1.1 | roberta-base | 3.66 | 0.16 | 22.42 | | | |  |
+| NLP | logme | qnli mean | 1 | dmis-lab/biobert-v1.1 | roberta-base | 3.98 | 0.35 | 11.39 | | | |  |
+| NLP | logme | qnli mean | 2 | dmis-lab/biobert-v1.1 | roberta-base | 3.98 | 0.35 | 11.39 | | | |  |
+| NLP | logme | qnli mean | 42 | dmis-lab/biobert-v1.1 | roberta-base | 3.98 | 0.35 | 11.39 | | | |  |
+| NLP | logme | rte cls | 1 | dmis-lab/biobert-v1.1 | roberta-base | 3.93 | 5.70 | 0.69 | | | | tied |
+| NLP | logme | rte cls | 2 | dmis-lab/biobert-v1.1 | roberta-base | 3.93 | 5.70 | 0.69 | | | | tied |
+| NLP | logme | rte cls | 42 | dmis-lab/biobert-v1.1 | roberta-base | 3.93 | 5.70 | 0.69 | | | | tied |
+
+| domain | estimator | rankings | failures | below 1 SD | below 2 SD | mean regret | mean regret, ties as zero | tie margin |
+|---|---|---|---|---|---|---|---|---|
+| KT | hscore | 21 | 10 | 3 | 9 | 0.0012 [0.0003, 0.0023]; 0.0009 to 0.0014 | 0.0012 [0.0002, 0.0023]; 0.0008 to 0.0014 | 0.001 |
+| KT | logme | 21 | 11 | 3 | 9 | 0.0017 [0.0006, 0.0027]; 0.0014 to 0.0020 | 0.0016 [0.0005, 0.0027]; 0.0013 to 0.0019 | 0.001 |
+| NLP | hscore | 30 | 20 | 0 | 8 | 2.70 [1.04, 4.15]; 2.16 to 3.37 | 2.70 [1.04, 4.15]; 2.16 to 3.37 | 0.1 |
+| NLP | hscore, without copied-SD rows | | 18 | 0 | 6 | | | |
+| NLP | logme | 30 | 17 | 3 | 8 | 2.46 [0.68, 4.37]; 1.63 to 3.07 | 2.06 [0.14, 4.23]; 1.13 to 2.58 | 0.1 |
+| NLP | logme, without copied-SD rows | | 14 | 3 | 5 | | | |
+
+KT median seed SD over the 49 target and source cells: 0.0011 AUC. MNLI mean-pooled models whose published tuned SD repeats SciERC's: allenai/scibert_scivocab_uncased, cardiffnlp/twitter-roberta-base, dmis-lab/biobert-v1.1, emilyalsentzer/Bio_ClinicalBERT. The 12.30 noise floor (0.0003 AUC, optimistic per 12.31) is quoted, not recomputed.
+
+_Read: on KT, 10 of H-score's 21 rankings carry regret. 3 are within one seed SD (Bridge 2006, where
+the pick is tied with the best) and 9 within two; the one failure above two SDs is Algebra 2005 at
+seed 42 (4.12 seed SDs, 2.59 on the paired differences). The two failure targets sit between one and
+two seed SDs: Algebra 2006 1.51 (1.23 paired) and ASSISTments 2017 1.39 (2.06 paired), the best
+ahead on 6/6 seeds in both. H-score's mean regret, 0.0012 [0.0003, 0.0023], exceeds the 0.001 tie
+margin in point estimate only, and the median seed SD of a candidate is 0.0011 AUC. LogME adds one
+larger failure, EdNet at seed 42 (6.44). On NLP every H-score failure exceeds one published seed SD
+(20 failures, 8 within two; without the two MNLI mean-pooled rows whose published SDs repeat
+SciERC's, 18 and 6); LogME has 3 failures within one SD, all RTE with [CLS] pooling, where the pick
+is tied with the best. The NLP SDs are the published ones over 5 seeds, not ours._
+
+### 14.2 D2. Effective sample size and intervals for the headline numbers
+
+Units: 7 KT targets (21 rankings), 5 NLP tasks (10 settings, 30 rankings); NLP8 drops Airline (4 tasks, 8 settings, 24 rankings). KT against frozen performance is available as rank correlation only (12.10 keeps per-target correlations, not per-seed frozen picks).
+
+| domain | selector | quantity | count | value [95% CI]; leave-one-out range | units | rankings |
+|---|---|---|---|---|---|---|
+| KT | hscore | rho_tuned |  | +0.5221 [+0.3605, +0.6735]; +0.4762 to +0.5853 | 7 | 21 |
+| KT | hscore | top1 | 11/21 | 0.5238 [0.1429, 0.8571]; 0.4444 to 0.6111 | 7 | 21 |
+| KT | hscore | tied | 14/21 | 0.6667 [0.3333, 0.9524]; 0.6111 to 0.7778 | 7 | 21 |
+| KT | hscore | regret |  | 0.0012 [0.0003, 0.0023]; 0.0009 to 0.0014 | 7 | 21 |
+| KT | hscore | rho_frozen |  | +0.8027 [+0.7415, +0.8656]; +0.7778 to +0.8274 | 7 | 7 |
+| KT | hscore | gap_frozen_minus_tuned |  | +0.2806 [+0.1412, +0.4388]; +0.2143 to +0.3313 | 7 | 7 |
+| KT | logme | rho_tuned |  | +0.4507 [+0.3044, +0.6071]; +0.3929 to +0.5020 | 7 | 21 |
+| KT | logme | top1 | 10/21 | 0.4762 [0.1429, 0.8095]; 0.3889 to 0.5556 | 7 | 21 |
+| KT | logme | tied | 13/21 | 0.6190 [0.2857, 0.9048]; 0.5556 to 0.7222 | 7 | 21 |
+| KT | logme | regret |  | 0.0017 [0.0006, 0.0027]; 0.0014 to 0.0020 | 7 | 21 |
+| KT | logme | rho_frozen |  | +0.7313 [+0.6139, +0.8401]; +0.6964 to +0.7718 | 7 | 7 |
+| KT | logme | gap_frozen_minus_tuned |  | +0.2806 [+0.1412, +0.4388]; +0.2143 to +0.3313 | 7 | 7 |
+| KT | fewshot_ft_fit200_e5 | rho_tuned |  | +0.3027 [+0.0476, +0.5306]; +0.2282 to +0.4087 | 7 | 21 |
+| KT | fewshot_ft_fit50_e5 | rho_tuned |  | +0.2211 [-0.0731, +0.4830]; +0.1528 to +0.3333 | 7 | 21 |
+| KT | oracle | rho_tuned |  | +0.5510 [+0.3520, +0.7296]; +0.4881 to +0.6310 | 7 | 7 |
+| KT | oracle | top1 | 5/7 | 0.7143 [0.4286, 1.0000]; 0.6667 to 0.8333 | 7 | 7 |
+| KT | oracle | regret |  | 0.0007 [0.0000, 0.0015]; 0.0003 to 0.0008 | 7 | 7 |
+| NLP | hscore | rho_tuned |  | +0.3429 [+0.1655, +0.6286]; +0.2098 to +0.3973 | 5 | 30 |
+| NLP | hscore | top1 | 10/30 | 0.3333 [0.0333, 0.7000]; 0.1667 to 0.4167 | 5 | 30 |
+| NLP | hscore | tied | 10/30 | 0.3333 [0.0333, 0.7000]; 0.1667 to 0.4167 | 5 | 30 |
+| NLP | hscore | regret |  | 2.70 [1.04, 4.15]; 2.16 to 3.37 | 5 | 30 |
+| NLP | hscore | rho_frozen |  | +0.8012 [+0.6845, +0.9155]; +0.7649 to +0.8542 | 5 | 30 |
+| NLP | hscore | top1_frozen | 22/30 | 0.7333 [0.3333, 1.0000]; 0.6667 to 0.9167 | 5 | 30 |
+| NLP | hscore | regret_frozen |  | 0.84 [0.00, 1.98]; 0.34 to 1.05 | 5 | 30 |
+| NLP | hscore | gap_frozen_minus_tuned |  | +0.4583 [+0.2429, +0.6655]; +0.3720 to +0.5551 | 5 | 30 |
+| NLP | logme | rho_tuned |  | +0.3405 [+0.1643, +0.6083]; +0.2068 to +0.3988 | 5 | 30 |
+| NLP | logme | top1 | 13/30 | 0.4333 [0.1000, 0.7667]; 0.2917 to 0.5417 | 5 | 30 |
+| NLP | logme | tied | 16/30 | 0.5333 [0.1333, 0.9333]; 0.4167 to 0.6667 | 5 | 30 |
+| NLP | logme | regret |  | 2.46 [0.68, 4.37]; 1.63 to 3.07 | 5 | 30 |
+| NLP | logme | rho_frozen |  | +0.7845 [+0.6964, +0.8786]; +0.7440 to +0.8110 | 5 | 30 |
+| NLP | logme | top1_frozen | 20/30 | 0.6667 [0.4333, 0.9000]; 0.5833 to 0.7500 | 5 | 30 |
+| NLP | logme | regret_frozen |  | 0.75 [0.16, 1.40]; 0.43 to 0.94 | 5 | 30 |
+| NLP | logme | gap_frozen_minus_tuned |  | +0.4440 [+0.2524, +0.5643]; +0.4092 to +0.5372 | 5 | 30 |
+| NLP | oracle | rho_tuned |  | +0.5036 [+0.2286, +0.7643]; +0.3884 to +0.6116 | 5 | 10 |
+| NLP | oracle | top1 | 4/10 | 0.4000 [0.1000, 0.7000]; 0.2500 to 0.5000 | 5 | 10 |
+| NLP | oracle | regret |  | 1.85 [0.72, 3.10]; 1.36 to 2.31 | 5 | 10 |
+| NLP8 | hscore | rho_tuned |  | +0.2098 [+0.1429, +0.2932]; +0.1706 to +0.2381 | 4 | 24 |
+| NLP8 | hscore | top1 | 4/24 | 0.1667 [0.0000, 0.3750]; 0.0556 to 0.2222 | 4 | 24 |
+| NLP8 | hscore | tied | 4/24 | 0.1667 [0.0000, 0.3750]; 0.0556 to 0.2222 | 4 | 24 |
+| NLP8 | hscore | regret |  | 3.37 [1.99, 4.48]; 2.88 to 4.03 | 4 | 24 |
+| NLP8 | hscore | rho_frozen |  | +0.7649 [+0.6488, +0.8780]; +0.7103 to +0.8234 | 4 | 24 |
+| NLP8 | hscore | top1_frozen | 16/24 | 0.6667 [0.2500, 1.0000]; 0.5556 to 0.8889 | 4 | 24 |
+| NLP8 | hscore | regret_frozen |  | 1.05 [0.00, 2.13]; 0.45 to 1.40 | 4 | 24 |
+| NLP8 | hscore | gap_frozen_minus_tuned |  | +0.5551 [+0.4256, +0.7277]; +0.4722 to +0.6091 | 4 | 24 |
+| NLP8 | logme | rho_tuned |  | +0.2068 [+0.1339, +0.2813]; +0.1726 to +0.2401 | 4 | 24 |
+| NLP8 | logme | top1 | 7/24 | 0.2917 [0.0000, 0.5833]; 0.1667 to 0.3889 | 4 | 24 |
+| NLP8 | logme | tied | 10/24 | 0.4167 [0.0000, 0.8333]; 0.2222 to 0.5556 | 4 | 24 |
+| NLP8 | logme | regret |  | 3.07 [1.34, 4.82]; 2.17 to 3.85 | 4 | 24 |
+| NLP8 | logme | rho_frozen |  | +0.7440 [+0.6845, +0.8199]; +0.7044 to +0.7659 | 4 | 24 |
+| NLP8 | logme | top1_frozen | 14/24 | 0.5833 [0.3750, 0.8750]; 0.4444 to 0.6667 | 4 | 24 |
+| NLP8 | logme | regret_frozen |  | 0.94 [0.23, 1.72]; 0.57 to 1.25 | 4 | 24 |
+| NLP8 | logme | gap_frozen_minus_tuned |  | +0.5372 [+0.4866, +0.5744]; +0.5218 to +0.5615 | 4 | 24 |
+| NLP8 | oracle | rho_tuned |  | +0.3884 [+0.1786, +0.5982]; +0.3036 to +0.4940 | 4 | 8 |
+| NLP8 | oracle | top1 | 2/8 | 0.2500 [0.0000, 0.5000]; 0.1667 to 0.3333 | 4 | 8 |
+| NLP8 | oracle | regret |  | 2.31 [1.25, 3.38]; 1.81 to 2.71 | 4 | 8 |
+
+Warning rule at epoch 3, Wilson 95% beside the task-cluster interval:
+
+| seed set | caught | Wilson | cluster [95% CI]; range | false alarms | Wilson | cluster [95% CI]; range |
+|---|---|---|---|---|---|---|
+| 42,1,2 | 18/20 | 0.70 to 0.97 | 0.90 [0.73, 1.00]; 0.86 to 1.00 | 4/10 | 0.17 to 0.69 | 0.40 [0.00, 1.00]; 0.14 to 0.75 |
+| 3,4,5 | 16/18 | 0.67 to 0.97 | 0.89 [0.73, 1.00]; 0.85 to 1.00 | 8/12 | 0.39 to 0.86 | 0.67 [0.53, 1.00]; 0.60 to 0.83 |
+| 6,7,8 | 18/20 | 0.70 to 0.97 | 0.90 [0.73, 1.00]; 0.86 to 1.00 | 3/10 | 0.11 to 0.60 | 0.30 [0.00, 0.67]; 0.14 to 0.50 |
+
+_Read: the effective sample is 7 KT targets and 5 NLP tasks (4 in the 8-setting set), so the
+intervals are wide (H-score's KT top-1 share 0.5238 [0.1429, 0.8571]), and counts over 21 or 30
+rankings are not independent, since the three estimator seeds of a target share one gold. The
+paper's central gap holds with these intervals: H-score's rank correlation with frozen performance
+exceeds that with the fine-tuned gold by +0.2806 [+0.1412, +0.4388] on KT and +0.4583 [+0.2429,
++0.6655] on NLP (LogME +0.2806 on KT and +0.4440 [+0.2524, +0.5643] on NLP; the equal KT values come
+from different per-target gaps with the same sum, checked against the per-target table of 12.10).
+The frozen reference selector's regret is 0.0007 [0.0000, 0.0015] on KT and 1.85 [0.72, 3.10] on
+NLP. The warning rule's epoch-3 catch rate on seeds 42, 1, 2 is 0.90 [0.73, 1.00] by task cluster
+(Wilson 0.70 to 0.97), while its false-alarm rate on the same set spans 0.00 to 1.00._
+
+### 14.3 D3. Which failure target is robust
+
+| target | H-score picks (seeds 1, 2, 42) | mean regret | ratio to seed SD | best ahead | frozen reference pick | its regret | learner bootstrap, test (RESULTS.md) | reading |
+|---|---|---|---|---|---|---|---|---|
+| assist2017 | src:assist2017, src:assist2017, src:assist2017 | 0.0030 | 1.39, 1.39, 1.39 | 6/6 | src:assist2017 | 0.0030 | EdNet +0.0030 [+0.0003, +0.0057] | robust failure (interval excludes zero, best ahead on 6/6 seeds) |
+| algebra2006 | src:algebra2006, src:algebra2006, src:algebra2006 | 0.0017 | 1.51, 1.51, 1.51 | 6/6 | src:algebra2006 | 0.0017 | Junyi +0.0017 [-0.0001, +0.0035] | near-tie (interval includes zero) |
+
+Suggested sentence (wording rule of the design): ASSISTments 2017 is the robust failure: EdNet leads the own encoder on 6 of 6 fine-tuning seeds and by +0.0030 AUC across resampled test learners (95% interval +0.0003 to +0.0057), although the lower bound is below the 0.001 AUC tie margin. Algebra 2006 is a near-tie (interval includes zero: Junyi +0.0017, 95% interval -0.0001 to +0.0035, ahead on 6 of 6 seeds), and the frozen reference selector's miss there is the same near-tie.
+
+_Read: by the design's rule, ASSISTments 2017 is the robust failure and Algebra 2006 a near-tie, as
+D3 asks; the suggested sentence above applies the rule. Two qualifiers belong with it: on Algebra
+2006 Junyi beats the own encoder on 6 of 6 fine-tuning seeds and the regret (0.0017) exceeds the
+0.001 tie margin, so it is a near-tie across resampled test learners, not across seeds; and
+ASSISTments 2017's lower bound (+0.0003) lies below that margin. The frozen reference selector picks
+the own encoder on both targets, so its second miss is the same near-tie. The skill-table control
+(C1) may change this reading._
+
+### 14.4 D4. The warning signal as a detector, toned down
+
+Post hoc and exploratory (12.20, 12.32). Recomputed with analysis/warning_metrics.py; with the pinned inputs every detector and coverage row equals the 12.20 files.
+
+| data | signal | base rate | precision | AUROC [95% CI] |
+|---|---|---|---|---|
+| StudentBERT | epoch 1 | 0.33 | 0.25 | 0.53 [0.22, 1.00] |
+| StudentBERT | epoch 2 | 0.33 | 0.67 | 0.84 [0.46, 1.00] |
+| StudentBERT | epoch 3 | 0.33 | 0.67 | 0.83 [0.00, 1.00] |
+| StudentBERT | frozen margin | 0.33 | -- | 0.56 [0.05, 0.91] |
+| 42,1,2 | epoch 1 | 0.67 | 0.83 | 0.69 [0.00, 1.00] |
+| 42,1,2 | epoch 2 | 0.67 | 0.72 | 0.54 [0.00, 1.00] |
+| 42,1,2 | epoch 3 | 0.67 | 0.81 | 0.66 [0.00, 1.00] |
+| 42,1,2 | frozen margin | 0.67 | -- | 0.66 [0.23, 0.90] |
+| 3,4,5 | epoch 1 | 0.60 | 0.70 | 0.62 [0.17, 0.95] |
+| 3,4,5 | epoch 2 | 0.60 | 0.77 | 0.66 [0.19, 0.95] |
+| 3,4,5 | epoch 3 | 0.60 | 0.67 | 0.60 [0.33, 0.88] |
+| 3,4,5 | frozen margin | 0.60 | -- | 0.56 [0.15, 0.82] |
+| 6,7,8 | epoch 1 | 0.67 | 0.77 | 0.60 [0.03, 1.00] |
+| 6,7,8 | epoch 2 | 0.67 | 0.83 | 0.77 [0.36, 1.00] |
+| 6,7,8 | epoch 3 | 0.67 | 0.86 | 0.82 [0.39, 1.00] |
+| 6,7,8 | frozen margin | 0.67 | -- | 0.72 [0.29, 0.93] |
+| NLP, all three seed sets | epoch 1 | 0.64 | 0.77 | 0.64 [0.11, 0.94] |
+| NLP, all three seed sets | epoch 2 | 0.64 | 0.77 | 0.65 [0.17, 0.94] |
+| NLP, all three seed sets | epoch 3 | 0.64 | 0.77 | 0.68 [0.26, 0.93] |
+| NLP, all three seed sets | frozen margin | 0.64 | -- | 0.65 [0.20, 0.88] |
+
+Matched coverage: paired differences in mean regret, recomputed in every resample (following every recommendation is the chance comparison).
+
+| data | epoch | followed | always | rule | margin, same number | rule minus always [95% CI]; range | rule minus margin [95% CI]; range |
+|---|---|---|---|---|---|---|---|
+| StudentBERT | 1 | 17/21 | 0.0012 | 0.0009 | 0.0014 | -0.0003 [-0.0013, +0.0002]; -0.0005 to +0.0001 | -0.0004 [-0.0021, +0.0003]; -0.0007 to +0.0001 |
+| StudentBERT | 2 | 12/21 | 0.0012 | 0.0003 | 0.0014 | -0.0010 [-0.0019, -0.0001]; -0.0012 to -0.0006 | -0.0011 [-0.0046, +0.0000]; -0.0015 to -0.0005 |
+| StudentBERT | 3 | 12/21 | 0.0012 | 0.0009 | 0.0014 | -0.0003 [-0.0014, +0.0004]; -0.0008 to +0.0000 | -0.0005 [-0.0014, +0.0000]; -0.0007 to -0.0002 |
+| 42,1,2 | 1 | 7/30 | 2.70 | 0.31 | 3.80 | -2.39 [-4.15, -0.33]; -3.02 to -1.81 | -3.49 [-6.90, -0.92]; -5.82 to -3.02 |
+| 42,1,2 | 2 | 5/30 | 2.70 | 2.76 | 5.31 | +0.06 [-3.74, +4.13]; -2.51 to +1.29 | -2.55 [-5.87, +0.00]; -2.55 to -1.72 |
+| 42,1,2 | 3 | 8/30 | 2.70 | 0.54 | 3.32 | -2.16 [-4.15, -0.21]; -3.02 to -1.55 | -2.78 [-6.90, -0.58]; -5.47 to -2.34 |
+| 3,4,5 | 1 | 10/30 | 2.37 | 0.55 | 3.24 | -1.82 [-3.51, -0.54]; -2.62 to -1.44 | -2.69 [-6.90, -0.49]; -3.45 to -1.88 |
+| 3,4,5 | 2 | 8/30 | 2.37 | 0.27 | 4.05 | -2.11 [-3.56, -0.54]; -2.62 to -1.69 | -3.79 [-6.90, -0.84]; -6.18 to -2.65 |
+| 3,4,5 | 3 | 6/30 | 2.37 | 0.72 | 3.45 | -1.66 [-3.56, -0.09]; -2.62 to -1.25 | -2.73 [-6.90, -0.26]; -5.47 to -1.49 |
+| 6,7,8 | 1 | 8/30 | 2.70 | 1.22 | 3.08 | -1.47 [-3.33, +0.32]; -2.06 to -0.77 | -1.86 [-6.90, +0.36]; -3.09 to -1.56 |
+| 6,7,8 | 2 | 7/30 | 2.70 | 0.31 | 2.96 | -2.39 [-4.08, -0.61]; -3.02 to -1.86 | -2.65 [-6.90, -0.28]; -5.82 to -1.89 |
+| 6,7,8 | 3 | 9/30 | 2.70 | 0.31 | 3.39 | -2.39 [-4.15, -0.83]; -3.02 to -1.82 | -3.09 [-6.90, -0.29]; -4.48 to -2.64 |
+| NLP, all three seed sets | 1 | 25/90 | 2.59 | 0.70 | 3.35 | -1.89 [-3.27, -0.49]; -2.49 to -1.35 | -2.65 [-6.90, -0.41]; -4.59 to -2.11 |
+| NLP, all three seed sets | 2 | 20/90 | 2.59 | 0.90 | 3.69 | -1.68 [-3.24, +0.64]; -2.12 to -0.97 | -2.79 [-5.39, -0.89]; -4.64 to -2.27 |
+| NLP, all three seed sets | 3 | 23/90 | 2.59 | 0.49 | 3.47 | -2.09 [-3.93, -0.49]; -2.89 to -1.57 | -2.97 [-6.90, -0.50]; -5.66 to -2.41 |
+
+Suggested sentence (wording rule of the design): The early signal does not separate overtaken recommendations significantly better than chance in our sample (pooled AUROC after three epochs 0.68, 95% interval 0.26 to 0.93); the recommendations it lets through (23 of 90) carry lower regret than following every recommendation (paired difference -2.09 points, 95% interval -3.93 to -0.49) and lower regret than an equal number chosen by frozen margin (paired difference -2.97 points, 95% interval -6.90 to -0.50).
+
+_Read: post hoc and exploratory (12.20, 12.32). As a detector the early signal is not shown to be
+better than chance: every NLP AUROC interval includes 0.5 (pooled after three epochs 0.68 [0.26,
+0.93]), and its precision after three epochs (0.67 to 0.86) sits close to the share overtaken (0.60
+to 0.67). The decision it supports holds with paired intervals: after three epochs the
+recommendations the rule follows have lower regret than following every recommendation on all three
+NLP seed sets (-2.16 [-4.15, -0.21], -1.66 [-3.56, -0.09], -2.39 [-4.15, -0.83]; pooled -2.09
+[-3.93, -0.49]) and lower than the same number with the largest frozen margins (pooled -2.97 [-6.90,
+-0.50]). Following every recommendation is the chance comparison; the frozen-margin set does worse
+than it (3.47 against 2.59 points, pooled), so it is a weak comparator. After two epochs seeds 42,
+1, 2 show no difference (+0.06 [-3.74, +4.13]), and on StudentBERT only the two-epoch difference
+excludes zero (-0.0010 [-0.0019, -0.0001]). Every interval rests on 5 task clusters (7 targets on
+StudentBERT), and the seed sets are not independent replications: seeds 6, 7, 8 repeat the H-score
+picks and labels of seeds 42, 1, 2 in all 10 settings (12.19). This narrows the 12.16 reading of the
+fixed rule as a strong detector._
+
+### 14.5 D5. Why the short proxy ranks poorly while the warning rule works
+
+Budgets: the proxy (scripts/fewshot_proxy.py) fine-tunes on 50 or 200 learners of the training split for 5 epochs under its own warm-up and decay schedule and is scored by its best epoch on 100 other training learners; the rule reads validation AUC after epochs 1 to 3 of the full fine-tune (N=3000, or the whole training split on the five smaller targets) under the 20-epoch schedule. Data size, epochs and schedule differ together, so this comparison cannot say which of them matters; and the rule answers a narrower question (keep one pick or not) than ranking all candidates.
+
+| ranking from | rho [95% CI]; range | top-1 | regret [95% CI]; range |
+|---|---|---|---|
+| fewshot_ft_fit200_e5 | +0.3027 [+0.0476, +0.5306]; +0.2282 to +0.4087 | 5/21 | 0.0036 [0.0016, 0.0059]; 0.0027 to 0.0041 |
+| fewshot_ft_fit50_e5 | +0.2211 [-0.0731, +0.4830]; +0.1528 to +0.3333 | 3/21 | 0.0038 [0.0019, 0.0059]; 0.0032 to 0.0043 |
+| validation, epoch 1 | +0.4610 [+0.2382, +0.6362]; +0.3990 to +0.5577 | 8/21 | 0.0018 [0.0007, 0.0029]; 0.0013 to 0.0020 |
+| validation, epoch 2 | +0.5153 [+0.2840, +0.7262]; +0.4603 to +0.5873 | 13/21 | 0.0010 [0.0002, 0.0025]; 0.0003 to 0.0012 |
+| validation, epoch 3 | +0.6885 [+0.5318, +0.8113]; +0.6565 to +0.7557 | 18/21 | 0.0006 [0.0000, 0.0016]; 0.0001 to 0.0007 |
+
+The rule's own question on StudentBERT (does H-score's pick still lead at epoch k): epoch 1: caught 1 of 7 overtaken, false alarms 3 of 14; epoch 2: caught 6 of 7 overtaken, false alarms 3 of 14; epoch 3: caught 6 of 7 overtaken, false alarms 3 of 14.
+
+_Read: descriptive, StudentBERT only. The early validation ranking agrees with the fine-tuned gold
+far better than the short proxy: rho +0.4610 after one epoch, +0.5153 after two and +0.6885 after
+three (18/21 top-1, regret 0.0006), against +0.3027 and +0.2211 for the proxy on 200 and 50 learners
+(5/21 and 3/21 top-1) and +0.5221 for H-score (D2). A short fine-tune is therefore informative when
+it is the start of the real run on the full training data; how the proxy is run (fewer learners, its
+own short schedule, scoring on 100 training learners by its best epoch) is what differs, and this
+comparison cannot say which of these matters. The early-ranking agreement is optimistic: each
+decision's validation scores come from the fine-tune whose seed is one of the six averaged into the
+gold, so the two share a run (as for the StudentBERT floor, 12.31); this was not stated in the
+design or the report. The rule asks a narrower question, whether H-score's pick still leads: it
+catches 1 of 7 overtaken picks after one epoch and 6 of 7 after two and three, with 3 of 14 false
+alarms throughout._
+
+### 14.6 E3. Pre-specified against exploratory analyses (Paper B sections)
+
+Classes as fixed in the design; each row's evidence occurs exactly once in RESULTS.md.
+
+| section | part | class | pre-specified | evidence in RESULTS.md |
+|---|---|---|---|---|
+| 12.3 | estimator evaluation | descriptive | no | "includes zero or the gap is within 0.001 AUC (above the largest measured rerun" |
+| 12.4 | own-encoder failure | post hoc | no | "### 12.4 The repeated failure: preference for the target's own encoder" |
+| 12.5 | budget hypothesis | post hoc | no | "### 12.5 Budget hypothesis for that failure (not supported)" |
+| 12.6 | exposure test | designed before the run (rule in committed code, no docs/ file) | no | "analysis/exposure_report.py before any validation score existed; walltimes 6f8c756." |
+| 12.7 | confidence signals and simple rules | descriptive | no | "Signals from analysis/estimator_signals.py over the 3 estimator seeds of each target" |
+| 12.8 | fine-tuning trajectories | post hoc | no | "### 12.8 Fine-tuning trajectories and the validation check" |
+| 12.9 | layer and skill-table diagnostic | post hoc | no | "### 12.9 Layer and skill-table diagnostic on Algebra 2006" |
+| 12.10 | frozen gold | post hoc | no | "### 12.10 Frozen gold: logistic readouts on the estimators' features" |
+| 12.11 | learner bootstrap, Algebra 2006 | post hoc | no | "### 12.11 Learner-level bootstrap of the Algebra 2006 validation and test splits" |
+| 12.12 | learner bootstrap, other pairs | post hoc | no | "### 12.12 Learner-level bootstrap of the other two regret-bearing pairs" |
+| 12.13 | signal pipeline v1 | designed before the run (no docs/ file) | no | "risk over the pairs it heads, abstain above 0.5 (fixed before any result)." |
+| 12.14 | signal pipeline v2 | designed before the run (code commit, no docs/ file) | no | "Primary (fixed before results): head: frozen + early + history, noisy-OR risk" |
+| 12.15 | Option 1 NLP test | pre-specified | yes | "The rule was fixed on 2026-10-13 (analysis/fixed_rule_eval.py), before any" |
+| 12.16 | Option 1 supplement | post hoc | no | "Added after the 12.15 results were seen; it describes the same decisions" |
+| 12.17 | fixed rule on StudentBERT | retrospective | no | "_Read: both rows are retrospective, because the rule was suggested by diagnostic D8" |
+| 12.18 | phase 2 primary test | pre-specified | yes | "docs/phase2_amendment1.md, both committed before the fresh" |
+| 12.18 | phase 2 supplement | post hoc (part B retrospective) | no | "Supplement, added after the results (analysis/phase2_supplement.py; part B is" |
+| 12.19 | phase 3 primary test | pre-specified | yes | "The design, the generator and the evaluation were delivered before any" |
+| 12.20 | epoch-3 flags, NLP seeds 42, 1, 2 | pre-specified (through 12.15) | yes | "otherwise abstain", fixed on 2026-10-13 before any NLP" |
+| 12.20 | detector metrics and matched coverage | post hoc | no | "Added after the warning results were seen; no rule or decision changes." |
+| 12.21 | PARC baseline | pre-specified | yes | "Settings fixed in docs/parc_design.md before any score:" |
+| 12.32 | correction to 12.20 | descriptive | no | "seeds' fine-tunes existed. Descriptive; no number changes." |
+| 13 | NLP encoder selection | designed before the run (tie rule, no docs/ file) | no | "the best within 0.1 points or inside a two-sided 95% interval from the published SDs" |
+| 13.1 | Airline added | descriptive | no | "### 13.1 Airline added, SciERC excluded" |
+
+_Read: of the 24 rows, 5 are pre-specified by a design or rule committed before their results:
+12.15, the primary tests of 12.18 and 12.19, the epoch-3 flags of 12.20 on seeds 42, 1, 2 (through
+12.15) and 12.21. Four rest on rules fixed before the run without a design file in docs/ (12.6,
+12.13, 12.14 and section 13). The failure review (12.4, 12.5, 12.8 to 12.12) and the analyses added
+after results (12.16, the 12.18 supplement, the 12.20 detector and coverage analysis) are post hoc,
+12.17 is retrospective, and 12.3, 12.7, 12.32 and 13.1 are descriptive. The classes follow what
+RESULTS.md states; where it states nothing about timing (12.3, 12.7, 13.1) the row says
+descriptive._
+
+### 14.7 F1. Shift and estimation parts of each estimator's regret (provisional)
+
+Shift: the frozen reference selector's regret (KT logistic readout of 12.10; NLP published frozen means). Estimation: total minus shift. Normalized: divided by the regret of a random pick over the same candidates. Parts rounded separately need not add to the rounded total. Sections A1 and A2 of the task list were not received.
+
+| domain | estimator | part | raw [95% CI]; range | normalized [95% CI]; range |
+|---|---|---|---|---|
+| KT | hscore | total | 0.0012 [0.0003, 0.0023]; 0.0009 to 0.0014 | 0.19 [0.06, 0.34]; 0.13 to 0.22 |
+| KT | hscore | shift | 0.0007 [0.0000, 0.0015]; 0.0003 to 0.0008 | 0.10 [0.00, 0.19]; 0.05 to 0.12 |
+| KT | hscore | est | +0.0006 [+0.0000, +0.0016]; +0.0001 to +0.0007 | +0.09 [+0.00, +0.28]; +0.01 to +0.13 |
+| KT | hscore | per target (shift, estimation) | algebra2005 0.000000, +0.003445; algebra2006 0.001727, +0.000000; assist2009 0.000000, +0.000000; assist2017 0.002971, +0.000000; bridge2006 0.000000, +0.000527; ednet 0.000000, +0.000000; junyi 0.000000, +0.000000 | |
+| KT | logme | total | 0.0017 [0.0006, 0.0027]; 0.0014 to 0.0020 | 0.25 [0.12, 0.40]; 0.21 to 0.30 |
+| KT | logme | shift | 0.0007 [0.0000, 0.0015]; 0.0003 to 0.0008 | 0.10 [0.00, 0.19]; 0.05 to 0.12 |
+| KT | logme | est | +0.0010 [+0.0001, +0.0022]; +0.0006 to +0.0012 | +0.15 [+0.01, +0.36]; +0.09 to +0.22 |
+| KT | logme | per target (shift, estimation) | algebra2005 0.000000, +0.003445; algebra2006 0.001727, +0.000000; assist2009 0.000000, +0.000000; assist2017 0.002971, +0.000000; bridge2006 0.000000, +0.000527; ednet 0.000000, +0.003068; junyi 0.000000, +0.000000 | |
+| NLP | hscore | total | 2.70 [1.04, 4.15]; 2.16 to 3.37 | 0.80 [0.48, 1.11]; 0.70 to 0.91 |
+| NLP | hscore | shift | 1.85 [0.72, 3.10]; 1.36 to 2.31 | 0.55 [0.23, 0.95]; 0.42 to 0.72 |
+| NLP | hscore | est | +0.85 [+0.00, +1.78]; +0.47 to +1.06 | +0.25 [+0.00, +0.41]; +0.17 to +0.33 |
+| NLP | logme | total | 2.46 [0.68, 4.37]; 1.63 to 3.07 | 0.73 [0.29, 1.15]; 0.53 to 0.91 |
+| NLP | logme | shift | 1.85 [0.72, 3.10]; 1.36 to 2.31 | 0.55 [0.23, 0.95]; 0.42 to 0.72 |
+| NLP | logme | est | +0.61 [-0.27, +1.74]; +0.05 to +0.92 | +0.18 [-0.14, +0.44]; +0.02 to +0.24 |
+| NLP8 | hscore | total | 3.37 [1.99, 4.48]; 2.88 to 4.03 | 0.91 [0.69, 1.25]; 0.84 to 1.08 |
+| NLP8 | hscore | shift | 2.31 [1.25, 3.38]; 1.81 to 2.71 | 0.62 [0.30, 1.09]; 0.50 to 0.88 |
+| NLP8 | hscore | est | +1.06 [+0.00, +2.12]; +0.63 to +1.41 | +0.29 [+0.00, +0.42]; +0.20 to +0.39 |
+| NLP8 | logme | total | 3.07 [1.34, 4.82]; 2.17 to 3.85 | 0.83 [0.42, 1.22]; 0.63 to 1.11 |
+| NLP8 | logme | shift | 2.31 [1.25, 3.38]; 1.81 to 2.71 | 0.62 [0.30, 1.09]; 0.50 to 0.88 |
+| NLP8 | logme | est | +0.76 [-0.33, +2.13]; +0.06 to +1.23 | +0.20 [-0.15, +0.49]; +0.02 to +0.28 |
+| KT | hscore, ties as zero | total | 0.0012 [0.0002, 0.0023]; 0.0008 to 0.0014 | 0.17 [0.04, 0.32]; 0.12 to 0.21 |
+| KT | hscore, ties as zero | shift | 0.0007 [0.0000, 0.0015]; 0.0003 to 0.0008 | 0.10 [0.00, 0.19]; 0.05 to 0.12 |
+| KT | hscore, ties as zero | est | +0.0005 [+0.0000, +0.0015]; +0.0000 to +0.0006 | +0.07 [+0.00, +0.27]; +0.00 to +0.11 |
+| KT | logme, ties as zero | total | 0.0016 [0.0005, 0.0027]; 0.0013 to 0.0019 | 0.24 [0.10, 0.39]; 0.19 to 0.28 |
+| KT | logme, ties as zero | shift | 0.0007 [0.0000, 0.0015]; 0.0003 to 0.0008 | 0.10 [0.00, 0.19]; 0.05 to 0.12 |
+| KT | logme, ties as zero | est | +0.0009 [+0.0000, +0.0022]; +0.0005 to +0.0011 | +0.14 [+0.00, +0.35]; +0.08 to +0.21 |
+| NLP | hscore, ties as zero | total | 2.70 [1.04, 4.15]; 2.16 to 3.37 | 0.80 [0.48, 1.11]; 0.70 to 0.91 |
+| NLP | hscore, ties as zero | shift | 1.63 [0.28, 2.98]; 1.08 to 2.03 | 0.48 [0.09, 0.95]; 0.34 to 0.72 |
+| NLP | hscore, ties as zero | est | +1.07 [+0.00, +2.45]; +0.47 to +1.34 | +0.32 [+0.00, +0.53]; +0.17 to +0.42 |
+| NLP | logme, ties as zero | total | 2.06 [0.14, 4.23]; 1.13 to 2.58 | 0.61 [0.05, 1.15]; 0.37 to 0.91 |
+| NLP | logme, ties as zero | shift | 1.63 [0.28, 2.98]; 1.08 to 2.03 | 0.48 [0.09, 0.95]; 0.34 to 0.72 |
+| NLP | logme, ties as zero | est | +0.43 [-0.40, +1.70]; -0.17 to +0.71 | +0.13 [-0.19, +0.44]; -0.05 to +0.19 |
+
+Random-pick regret: KT 0.0067 AUC, NLP 3.36 points (10 settings). The frozen references differ between domains (logistic readout on KT, published frozen results on NLP; E2).
+
+Files: paperB_stats.tsv a83e299473e9e669297debd62cca2885, paperB_stats_f1.pdf 4df048f75337b2ad89d350393ce11c3f, paperB_stats_f1.png 61e2451c507d29aa644d15b252d81eab.
+
+Reproduction checks passed: 12.20 warning_metrics.tsv and warning_metrics_coverage.tsv, every row; KT hscore rho_tuned +0.5221; KT hscore top1 11/21; KT hscore tied 14/21; KT hscore regret 0.0012; KT hscore rho_frozen +0.8027; KT logme rho_tuned +0.4507; KT logme top1 10/21; KT logme tied 13/21; KT logme regret 0.0017; KT logme rho_frozen +0.7313; KT fewshot_ft_fit200_e5 rho_tuned +0.3027; KT fewshot_ft_fit50_e5 rho_tuned +0.2211; KT oracle rho_tuned +0.5510; KT oracle top1 5/7; KT oracle regret 0.0007; NLP hscore rho_tuned +0.3429; NLP hscore top1 10/30; NLP hscore regret 2.70; NLP hscore rho_frozen +0.8012; NLP logme rho_tuned +0.3405; NLP logme top1 13/30; NLP logme regret 2.46; NLP logme rho_frozen +0.7845; NLP oracle rho_tuned +0.5036; NLP oracle top1 4/10; NLP oracle regret 1.85; NLP8 hscore rho_tuned +0.2098; NLP8 hscore top1 4/24; NLP8 hscore regret 3.37; NLP8 hscore rho_frozen +0.7649; NLP8 oracle rho_tuned +0.3884; NLP8 oracle top1 2/8; NLP8 oracle regret 2.31; 12.16 Wilson, epoch 3: 18/20 [70%, 97%] | 4/10 [17%, 69%].
+
+_Read: provisional, since sections A1 and A2 of the task list were not received. On KT, H-score's
+regret of 0.0012 AUC splits into 0.0007 from the frozen-to-fine-tuned shift and +0.0006 from
+estimation (normalized by the random-pick regret of 0.0067 AUC, 0.19 = 0.10 + 0.09; parts are
+rounded separately). The estimation part comes from two targets, Algebra 2005 (one estimator seed)
+and Bridge 2006 (a tied pick), and the shift part from ASSISTments 2017 and Algebra 2006, the
+near-tie of D3. For LogME on KT the shift is the smaller part (0.0007 against +0.0010; 0.10 against
++0.15 normalized), so most of the error comes from the shift for H-score, narrowly on KT, but not
+for LogME on KT. On NLP, H-score's 2.70 points split into 1.85 shift and +0.85 estimation (0.80 =
+0.55 + 0.25 of the random-pick regret of 3.36 points), and LogME's 2.46 into 1.85 and +0.61, whose
+interval spans zero (-0.27 to +1.74). The KT shift interval reaches zero (0.0000 to 0.0015), and
+every interval rests on 7 targets or 5 tasks. The frozen references differ between domains (logistic
+readout on KT, published frozen results on NLP; E2)._
