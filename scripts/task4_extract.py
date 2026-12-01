@@ -133,12 +133,12 @@ def main(argv: list[str] | None = None) -> int:
     tmp = out.with_suffix(".tmp.npz")
     np.savez(tmp, cls=np.concatenate(cls_parts), mean=np.concatenate(mean_parts),
              labels=labels[idx], idx=idx)
-    tmp.rename(out)
     meta = {"model": a.model, "task": a.task, "seed": a.seed, "n": int(idx.size),
             "n_train": len(ds), "max_length": a.max_length, "extract_s": secs,
             "peak_gpu_mb": peak, "transformers": transformers.__version__,
             "torch": torch.__version__, **source}
     out.with_suffix(".json").write_text(json.dumps(meta, indent=2))
+    tmp.rename(out)
     print(f"ok: {out} n={idx.size} dim={cls_parts[0].shape[1]} extract_s={secs:.1f}")
     return 0
 

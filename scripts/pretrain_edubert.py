@@ -166,6 +166,9 @@ def main() -> None:
             s_in, c_in, t_in, s_lab, c_lab = mask_interactions(
                 skill, correct, time_bin, pad_mask, num_skills,
                 mask_ratio=args.mask_ratio, generator=gen)
+            if not (s_lab != IGNORE).any():
+                scheduler.step()
+                continue
 
             out = model(s_in, c_in, t_in, key_padding_mask=~pad_mask)
             loss_s = ce(out["skill_logits"].reshape(-1, K), s_lab.reshape(-1))

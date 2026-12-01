@@ -60,24 +60,33 @@ while :; do
   pending=$(ls "$QDIR"/*.sbatch 2>/dev/null | wc -l)
   [ "$pending" -eq 0 ] && break
 
-  mine=$(squeue -u "$ME" -h 2>/dev/null | wc -l)
+  if ! jobs=$(squeue -u "$ME" -h 2>/dev/null); then
+    echo "$(date +%H:%M:%S)  squeue failed; not submitting until it answers"
+    sleep "$SLEEP"
+    continue
+  fi
+  mine=$(printf '%s' "$jobs" | grep -c .)
   if [ "$mine" -lt "$CAP" ]; then
     f=$(ls "$QDIR"/*.sbatch 2>/dev/null | head -1)
     [ -z "$f" ] && break
-    if [ "$DRYRUN" = "1" ]; then
-      for g in "$QDIR"/*.sbatch; do
-        echo "[dry] would submit $(basename "$g")   (queue has $mine of my jobs)"
-      done
-      echo "DRYRUN: queue left untouched, $pending file(s) still pending"
-      exit 0
+    b=$(basename "$f")
+    if [ -e "$QDIR/done/$b" ]; then
+      echo "$(date +%H:%M:%S)  $b is already in done/; dropping the queued copy, not resubmitting"
+      rm -f "$f"
+      continue
+    fi
+    mv "$f" "$QDIR/done/$b"
+    out=$(sbatch "$QDIR/done/$b" 2>&1)
+    rc=$?
+    if [ $rc -eq 0 ]; then
+      echo "$(date +%H:%M:%S)  $out   <- $b"
     else
-      out=$(sbatch "$f" 2>&1)
-      rc=$?
-      if [ $rc -eq 0 ]; then
-        echo "$(date +%H:%M:%S)  $out   <- $(basename "$f")"
-        mv "$f" "$QDIR/done/"
+      sleep 5
+      if sacct -X -n -S now-2hours --name="$b" -o JobID 2>/dev/null | grep -q .; then
+        echo "$(date +%H:%M:%S)  sbatch reported an error but $b was submitted: $out"
       else
-        echo "$(date +%H:%M:%S)  SUBMIT FAILED for $(basename "$f"): $out"
+        mv "$QDIR/done/$b" "$f"
+        echo "$(date +%H:%M:%S)  SUBMIT FAILED for $b: $out"
         echo "  left in the queue; fix the cause and rerun this script"
         sleep "$SLEEP"
       fi

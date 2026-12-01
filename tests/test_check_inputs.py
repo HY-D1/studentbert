@@ -23,6 +23,13 @@ def test_ties_and_duplicates() -> None:
         js.write_text("\n".join(json.dumps(r) for r in rows))
         assert ci.duplicates(js, ("task", "model"), ("seconds",)) == (2, 1)
         assert ci.duplicates(js, ("task", "model"), ("seconds",), {"task": "c"}) == (0, 0)
+        kt = Path(t) / "kt.jsonl"
+        md = {"n_students_requested": 3000}
+        rec = [{"estimator": "hscore", "target": "x", "seed": 1, "candidate": "a.pt",
+                "score": s, "metadata": dict(md, **extra)}
+               for s, extra in ((0.1, {}), (0.1, {}), (0.2, {}), (0.3, {"score_split": "val"}))]
+        kt.write_text("\n".join(json.dumps(r) for r in rec))
+        assert ci.kt_duplicates([kt]) == (1, 1), "a val-split score is a different key"
 
 
 def main() -> None:

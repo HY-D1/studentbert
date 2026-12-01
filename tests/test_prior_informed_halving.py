@@ -58,10 +58,11 @@ def test_variants_on_a_hand_example() -> None:
     assert c == "b" and s == 90.0, "c kept at rung 1 makes 3 alive, so rung 3 is reached"
     c, _ = pih.halving(d, [1, 2, 3], 2, d.order, prior=True)
     assert c == "c", "rung 1 keeps a (0.5) and c (1.5, ties b, H-score first); rung 2 ties to c"
-    r, s = pih.run_variant(d, "I1b", "rungs 1,2,3", 2, [])
+    r, s, z = pih.run_variant(d, "I1b", "rungs 1,2,3", 2, [])
     assert r == F(80) - F(50) and s == 7.0, "top ceil(4/4) = 1 by H-score, scoring cost only"
-    r, s = pih.run_variant(d, "I0", "rungs 1,2,3", 2, [])
-    assert r == 0 and s == 60.0 + 7.0
+    assert z == 0
+    r, s, z = pih.run_variant(d, "I0", "rungs 1,2,3", 2, [])
+    assert r == 0 and s == 60.0 + 7.0 and z == 1
 
 
 def test_uninformed_average() -> None:
@@ -70,8 +71,31 @@ def test_uninformed_average() -> None:
     orders = pih.random_orders([d], 50)[d.key]
     assert len(orders) == 50 and all(sorted(o) == sorted(OUT) for o in orders)
     assert orders == pih.random_orders([d], 50)[d.key], "seeded"
-    r, s = pih.run_variant(d, "U", "rungs 1,2,3", 2, orders)
+    r, s, z = pih.run_variant(d, "U", "rungs 1,2,3", 2, orders)
     assert r == 0 and s == 60.0, "no ties, so every order gives b at 60 s and no scoring cost"
+    assert z == 1, "every order has zero regret"
+
+
+def test_u_zero_is_the_share_of_orders() -> None:
+    hs = {"c": 4.0, "a": 3.0, "b": 2.0, "d": 1.0}
+    flat = {k: [0.5] * 10 for k in FOUR}
+    d = decision("nlp", flat, OUT, hs)
+    orders = pih.random_orders([d], 200)[d.key]
+    r, _, z = pih.run_variant(d, "U", "rungs 1,2,3", 2, orders)
+    first_b = sum(o.index("b") == min(o.index(c) for c in o) for o in orders)
+    assert z == F(first_b, 200) and 0 < z < 1, "all tie, so the first candidate in each order wins"
+
+
+def test_i2_ranks_h_score_among_survivors() -> None:
+    names = [f"m{i}" for i in range(6)]
+    e1 = {"m3": 0.9, "m0": 0.8, "m1": 0.7, "m2": 0.6, "m4": 0.5, "m5": 0.4}
+    e2 = {"m3": 0.95, "m0": 0.85, "m1": 0.75, "m2": 0.1, "m4": 0.1, "m5": 0.1}
+    curves = {c: [e1[c], e2[c]] for c in names}
+    hs = {c: float(6 - i) for i, c in enumerate(names)}
+    d = decision("studentbert", curves, {c: 1.0 for c in names}, hs)
+    assert d.order == names
+    c, _ = pih.halving(d, [1, 2], 2, d.order, prior=True)
+    assert c == "m3", "rung 1 keeps m0, m1, m3; rung 2 ranks H-score among those three"
 
 
 def test_readouts() -> None:
@@ -134,7 +158,8 @@ def test_boot_matched() -> None:
 def main() -> None:
     tests = [test_halving_reproduces_regret_compute, test_halving_cost_sums_like_regret_compute,
              test_variants_on_a_hand_example,
-             test_uninformed_average, test_readouts, test_resamples_are_boot_ci_draws,
+             test_uninformed_average, test_u_zero_is_the_share_of_orders,
+             test_i2_ranks_h_score_among_survivors, test_readouts, test_resamples_are_boot_ci_draws,
              test_boot_matched]
     failed = 0
     for t in tests:

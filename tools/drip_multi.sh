@@ -39,7 +39,12 @@ for q in "$@"; do
 done
 
 pending() { ls "$1"/*.sbatch 2>/dev/null | wc -l; }
-mine() { squeue -u "$USER" -h -p "$PARTITION" 2>/dev/null | wc -l; }
+mine() {
+  local o
+  o=$(squeue -u "$USER" -h -p "$PARTITION" 2>/dev/null) || return 1
+  printf '%s' "$o" | grep -c .
+  return 0
+}
 stamp() { date +%T; }
 
 if [ "$DRYRUN" = "1" ]; then
@@ -66,7 +71,13 @@ while :; do
       echo "$(stamp) all queues drained"
       exit 0
     fi
-    if [ "$(mine)" -eq 0 ]; then
+    if ! n=$(mine); then
+      echo "$(stamp) squeue failed; DONE_CMD waits until it answers"
+      [ "$ONCE" = "1" ] && exit 0
+      sleep "$SLEEP"
+      continue
+    fi
+    if [ "$n" -eq 0 ]; then
       echo "$(stamp) all queues drained and no jobs left in $PARTITION; running DONE_CMD"
       bash -c "$DONE_CMD"
       echo "$(stamp) DONE_CMD exited with status $?"
@@ -80,19 +91,37 @@ while :; do
   for q in "$@"; do
     f=$(ls "$q"/*.sbatch 2>/dev/null | head -1)
     [ -n "$f" ] || continue
-    [ "$(mine)" -lt "$CAP" ] || break
+    if ! n=$(mine); then
+      echo "$(stamp) squeue failed; not submitting this round"
+      break
+    fi
+    [ "$n" -lt "$CAP" ] || break
     exec 9>"$q/.drip.lock"
     if ! flock -n 9; then
       exec 9>&-
       echo "$(stamp) $q is owned by another loop; skipping it this round"
       continue
     fi
-    if out=$(sbatch "$f" 2>&1); then
-      mv "$f" "$q/done/"
-      echo "$(stamp) $out   <- $q/$(basename "$f")"
+    b=$(basename "$f")
+    if [ -e "$q/done/$b" ]; then
+      echo "$(stamp) $q/$b is already in done/; dropping the queued copy, not resubmitting"
+      rm -f "$f"
+      exec 9>&-
+      continue
+    fi
+    mv "$f" "$q/done/$b"
+    if out=$(sbatch "$q/done/$b" 2>&1); then
+      echo "$(stamp) $out   <- $q/$b"
       submitted=1
     else
-      echo "$(stamp) SUBMIT FAILED for $f: $out"
+      sleep 5
+      if sacct -X -n -S now-2hours --name="$b" -o JobID 2>/dev/null | grep -q .; then
+        echo "$(stamp) sbatch reported an error but $q/$b was submitted: $out"
+        submitted=1
+      else
+        mv "$q/done/$b" "$f"
+        echo "$(stamp) SUBMIT FAILED for $q/$b: $out"
+      fi
     fi
     exec 9>&-
   done

@@ -67,6 +67,10 @@ def main(argv: list[str] | None = None) -> None:
     src = Path(a.results)
     raw = src.read_bytes()
     text = raw.decode("utf-8")
+    loose = [ln for ln in text.splitlines()
+             if re.match(r"#{2,3} ", ln) and not HEADING.match(ln)]
+    if loose:
+        sys.exit(f"ABORT: headings without a section number {loose}; nothing written")
     secs = sections(text)
     nums = [n for n, _ in secs]
     dup = sorted({n for n in nums if nums.count(n) > 1})

@@ -16,6 +16,10 @@ PY="${PY:-/projects/algl/dai.hany/envs/sb/bin/python}"
 BF=benchmark_final
 cd "$CODE"
 export PYTHONPATH=.
+if [ -e "$BF/reversal_pairs.tsv" ] && [ "${OVERWRITE:-0}" != "1" ]; then
+  echo "ABORT: $BF/reversal_pairs.tsv exists and RESULTS.md pins its md5; copy it aside, then rerun with OVERWRITE=1"
+  exit 1
+fi
 
 n=$(ls tg1_layerdiag7_kt_*.jsonl 2>/dev/null | wc -l)
 if [ "$n" -ne 7 ]; then

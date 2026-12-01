@@ -35,6 +35,7 @@ Best checkpoint by val AUC; seed + dropout + config + train/lr logged.
 
 
 import argparse
+import copy
 import json
 from pathlib import Path
 
@@ -44,6 +45,7 @@ import torch.nn as nn
 from torch.utils.data import DataLoader, Subset
 
 from src.data.dataset import InteractionDataset, collate_fn
+from src.estimators.features import VOCAB_PREFIXES
 from src.eval.metrics import auc, ece
 from src.models.edubert import EduBERT
 from src.utils import get_device, set_seed
@@ -175,6 +177,8 @@ def main() -> None:
     ap.add_argument("--warmup_frac", type=float, default=0.1)
     ap.add_argument("--dropout", type=float, default=0.1)
     ap.add_argument("--max_seq_len", type=int, default=512)
+    ap.add_argument("--model_max_len", type=int, default=None,
+                    help="positional table size; default --max_seq_len (512 keeps a 512 encoder's)")
     ap.add_argument("--d_model", type=int, default=256)
     ap.add_argument("--n_layers", type=int, default=6)
     ap.add_argument("--n_students", type=int, default=None,
@@ -210,7 +214,7 @@ def main() -> None:
 
     model = EduBERTForKT(num_skills=num_skills, d_model=args.d_model,
                          n_layers=args.n_layers, dropout=args.dropout,
-                         max_len=args.max_seq_len).to(device)
+                         max_len=args.model_max_len or args.max_seq_len).to(device)
 
     # load pretrained encoder weights (everything except the KT head).
     # CROSS-DATASET SAFE: keep only tensors whose shape matches the target model.
@@ -227,6 +231,10 @@ def main() -> None:
         transferable = {k: v for k, v in state.items()
                         if k in tgt and v.shape == tgt[k].shape}
         skipped = sorted(k for k in state if k not in transferable)
+        shared = [k for k in skipped if not k.startswith(VOCAB_PREFIXES)]
+        if shared:
+            raise SystemExit(f"shared tensors do not fit the target model: {shared}; for a "
+                             "positional table, pass --model_max_len equal to the encoder's")
         missing, unexpected = model.backbone.load_state_dict(transferable, strict=False)
         mlm = ck.get("mlm_loss")
         mlm_s = f"{mlm:.4f}" if isinstance(mlm, (int, float)) else str(mlm)
@@ -258,7 +266,7 @@ def main() -> None:
 
     ckpt_dir = Path(args.ckpt_dir); ckpt_dir.mkdir(parents=True, exist_ok=True)
     best_path = ckpt_dir / f"{run_name}_best.pt"
-    best_val = -1.0
+    best_val, best_state = -1.0, None
 
     for ep in range(1, args.epochs + 1):
         tr_loss, *_ = run_epoch(model, train_loader, device, opt, scheduler, wandb_mod)
@@ -269,12 +277,14 @@ def main() -> None:
             wandb_mod.log({"epoch": ep, "train/loss": tr_loss, "val/auc": val_auc})
         if val_auc > best_val:
             best_val = val_auc
-            torch.save({"model_state": model.state_dict(), "epoch": ep,
+            best_state = copy.deepcopy(model.state_dict())
+            torch.save({"model_state": best_state, "epoch": ep,
                         "val_auc": val_auc, "config": vars(args),
                         "num_skills": num_skills}, best_path)
 
-    if best_path.exists():
-        model.load_state_dict(torch.load(best_path, map_location=device)["model_state"])
+    if best_state is None:
+        raise SystemExit(f"no epoch had a validation AUC above {best_val}; nothing to test")
+    model.load_state_dict(best_state)
 
     _, yt, yp = run_epoch(model, test_loader, device)
     test_auc, test_ece = auc(yt, yp), ece(yt, yp)

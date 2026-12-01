@@ -45,7 +45,8 @@ def halving(d: rc.Decision, rungs: list[int], eta: int, order: list[str],
         if prior:
             val = sorted(alive, key=lambda c: (-d.val(c, e), pos[c]))
             vr = {c: i for i, c in enumerate(val)}
-            ranked = sorted(alive, key=lambda c: (Fraction(vr[c] + hs_rank[c], 2), hs_rank[c]))
+            hr = {c: i for i, c in enumerate(sorted(alive, key=hs_rank.get))}
+            ranked = sorted(alive, key=lambda c: (Fraction(vr[c] + hr[c], 2), hs_rank[c]))
         else:
             ranked = sorted(alive, key=lambda c: (-d.val(c, e), pos[c]))
         keep = ranked[:math.ceil(len(alive) / eta)]
@@ -74,7 +75,7 @@ def schedules(bench: str, n: int, eta: int) -> list[tuple[str, list[int]]]:
 
 
 def run_variant(d: rc.Decision, variant: str, sched: str, eta: int,
-                orders: list[list[str]]) -> tuple[Fraction, float]:
+                orders: list[list[str]]) -> tuple[Fraction, float, Fraction]:
     if variant == "U":
         regs, costs = [], []
         for o in orders:
@@ -82,7 +83,8 @@ def run_variant(d: rc.Decision, variant: str, sched: str, eta: int,
             c, s = halving(d, rungs, eta, o)
             regs.append(stl.regret(d, c))
             costs.append(s)
-        return sum(regs, Fraction(0)) / len(regs), st.mean(costs)
+        zero = Fraction(sum(r == 0 for r in regs), len(regs))
+        return sum(regs, Fraction(0)) / len(regs), st.mean(costs), zero
     order = list(d.order)
     if variant in ("I1a", "I1b"):
         m = math.ceil(len(order) / (2 if variant == "I1a" else 4))
@@ -93,7 +95,8 @@ def run_variant(d: rc.Decision, variant: str, sched: str, eta: int,
     else:
         c, s = halving(d, rungs, eta, order, prior=variant == "I2",
                        protect=d.pick if variant == "I3" else None)
-    return stl.regret(d, c), s + d.static_axis
+    r = stl.regret(d, c)
+    return r, s + d.static_axis, Fraction(int(r == 0))
 
 
 def check_i0(bench: str, ds: list[rc.Decision]) -> None:
@@ -123,19 +126,19 @@ def configs(ds: list[rc.Decision], orders: dict, floor: dict, norm: Fraction) ->
         for eta in (2, 3):
             for sched, _ in schedules(bench, len(ds[0].cands), eta):
                 res = [run_variant(d, variant, sched, eta, orders[d.key]) for d in ds]
-                regs = [r for r, _ in res]
+                regs = [r for r, _, _ in res]
                 mean = sum(regs, Fraction(0)) / len(regs)
                 diff = [float(r - floor[d.key]) for d, r in zip(ds, regs, strict=True)]
                 rows.append({"benchmark": bench, "variant": variant,
                              "method": f"{variant} factor {eta}", "param": sched, "eta": eta,
                              "decisions": len(ds), "chosen": len(ds),
-                             "compute_gpu_h": st.mean(s for _, s in res) / 3600,
+                             "compute_gpu_h": st.mean(s for _, s, _ in res) / 3600,
                              "regret": float(mean), "exact": mean, "norm": mean / norm,
                              "ci": rc.boot_ci(ds, [float(r) for r in regs]),
-                             "zero": sum(r == 0 for r in regs),
+                             "zero": sum((z for _, _, z in res), Fraction(0)),
                              "excess": mean - sum((floor[d.key] for d in ds), Fraction(0))
                              / len(ds), "excess_ci": rc.boot_ci(ds, diff), "per": regs,
-                             "per_s": [s for _, s in res]})
+                             "per_s": [s for _, s, _ in res]})
     return rows
 
 
@@ -309,12 +312,16 @@ def main(argv: list[str] | None = None) -> None:
         L += [f"## {b} ({stl.UNITS[b]})", "",
               f"{len(ds)} decisions, {len(rows)} configurations ({len(VARIANTS)} variants: "
               + "; ".join(f"{v} {LABELS[v]}" for v in VARIANTS) + ").", "",
+              "Zero regret counts decisions whose pick has zero regret; for U it is the expected "
+              "count over the random orders (each decision adds its share of zero-regret "
+              "orders).", "",
               "| variant | factor | rungs | compute (GPU-h) | regret [95% CI] | normalized | zero "
               "regret | excess over the noise floor [95% CI] | frontier |",
               "|---|---|---|---|---|---|---|---|---|"]
         for i, r in enumerate(rows):
             L.append(f"| {r['variant']} | {r['eta']} | {r['param']} | {r['compute_gpu_h']:.3f} | "
-                     f"{txt(r['exact'], r['ci'], nd)} | {stl.dec(r['norm'], 3)} | {r['zero']} | "
+                     f"{txt(r['exact'], r['ci'], nd)} | {stl.dec(r['norm'], 3)} | "
+                     f"{stl.dec(r['zero'], 1)} | "
                      f"{txt(r['excess'], r['excess_ci'], nd)} | {'yes' if i in front else ''} |")
             tsv_rows.append({"benchmark": b, "variant": r["variant"], "factor": r["eta"],
                              "rungs": r["param"], "compute_gpu_h": r["compute_gpu_h"],

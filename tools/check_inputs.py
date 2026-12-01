@@ -29,12 +29,34 @@ def duplicates(path: Path, key: tuple[str, ...], value: tuple[str, ...],
     return sum(n > 1 for n in count.values()), sum(len(v) > 1 for v in seen.values())
 
 
+def kt_key(r: dict) -> tuple:
+    md = r["metadata"]
+    n = md.get("n_students_requested")
+    budget = md.get("target_budget") or (f"n{n}" if n else "full_split")
+    tag = md.get("score_tag") or (md["score_split"]
+                                  if md.get("score_split", "train") != "train" else None)
+    est = f"{r['estimator']}@{tag}" if tag else r["estimator"]
+    return est, r["target"], budget, r["seed"], r["candidate"]
+
+
+def kt_duplicates(paths: list[Path]) -> tuple[int, int]:
+    count, seen = collections.Counter(), collections.defaultdict(set)
+    for p in paths:
+        for line in p.read_text().splitlines():
+            r = json.loads(line)
+            k = kt_key(r)
+            count[k] += 1
+            seen[k].add(r["score"])
+    return sum(n > 1 for n in count.values()), sum(len(v) > 1 for v in seen.values())
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--pairs", required=True)
     ap.add_argument("--nlp-scores", nargs="+", required=True)
     ap.add_argument("--qt-scores", required=True)
     ap.add_argument("--qt-extract-log", required=True)
+    ap.add_argument("--kt-scores", nargs="*", default=[])
     a = ap.parse_args(argv)
     ties = top_ties(Path(a.pairs))
     print(f"reversal_pairs: (target, seed) with an exact H-score tie at rank 1: {len(ties)} {ties}")
@@ -45,6 +67,10 @@ def main(argv: list[str] | None = None) -> None:
     for p, key, value, only in checks:
         dup, conflict = duplicates(Path(p), key, value, only)
         print(f"{Path(p).name}: duplicate keys {dup}, with differing values {conflict}")
+    if a.kt_scores:
+        dup, conflict = kt_duplicates([Path(p) for p in a.kt_scores])
+        print(f"KT score files ({len(a.kt_scores)}): duplicate keys {dup}, with differing "
+              f"values {conflict}")
 
 
 if __name__ == "__main__":

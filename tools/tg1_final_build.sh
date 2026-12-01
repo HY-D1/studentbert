@@ -7,6 +7,10 @@ set -euo pipefail
 cd /projects/algl/dai.hany/studentbert/code
 PY=/projects/algl/dai.hany/envs/sb/bin/python
 OUT=benchmark_final
+if [ -e "$OUT/executions.tsv" ] && [ "${OVERWRITE:-0}" != "1" ]; then
+  echo "ABORT: $OUT/executions.tsv exists and RESULTS.md pins its md5; copy $OUT aside, then rerun with OVERWRITE=1"
+  exit 1
+fi
 echo "$(date +%T) snapshots"
 sacct -u "$USER" -S 2026-05-01 -X -P --format=JobID,JobName,State,Start,End,Elapsed,NodeList,ExitCode > sacct_final.txt
 sinfo -N -h -o "%N %G" | sort -u > nodes_gres_final.txt

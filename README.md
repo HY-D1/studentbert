@@ -38,9 +38,8 @@ studentbert/
 │                           #   paper assets (make_paperA_assets.py, make_paperB_assets.py)
 ├── slurm/                  # archived sbatch job scripts
 │   └── generators/         # gen_*.sh that emit one-condition-x-seed sbatch batches
-├── tools/                  # cluster helpers: audit_consistency, cleanup_sb (dry-run by default),
-│   │                       #   drip_submit / drip_multi, tg1_final_build, reversal_pipeline,
-│   │                       #   collect_poster_gaps, probe_rerun_info
+├── tools/                  # cluster helpers: drip_submit / drip_multi, tg1_final_build,
+│   │                       #   reversal_pipeline, collect_poster_gaps, probe_rerun_info
 │   └── patches/            # audited one-shot patches to scripts, generators, .gitignore and
 │                           #   RESULTS.md sections (kept for provenance)
 ├── configs/                # Paper B encoder recipes log, Task 4 published tables

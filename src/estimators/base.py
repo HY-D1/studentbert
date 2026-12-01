@@ -8,7 +8,7 @@ estimator whose natural score is a loss.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
-from typing import Any, Protocol
+from typing import Any
 
 # Target-information access regimes (MRAP Section I). An estimator declares exactly one.
 ACCESS_REGIMES = {
@@ -50,14 +50,6 @@ class EstimatorResult:
 
     def to_json(self) -> dict[str, Any]:
         return asdict(self)
-
-
-class TransferabilityEstimator(Protocol):
-    name: str
-    access_regime: str
-
-    def score(self, candidate: str | None, target_dataset: str, *,
-              seed: int) -> EstimatorResult: ...
 
 
 def rank_candidates(results: list[EstimatorResult]) -> list[EstimatorResult]:
