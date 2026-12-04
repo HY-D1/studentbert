@@ -3586,6 +3586,9 @@ e0f40b73114194830b854e155a47c4b7, warning_metrics_coverage.tsv 4865675cb63b56d50
 task4_scores.jsonl 9dfe5d930681ec04d79cb52c149bbc4e, bassignana2022_table2.tsv
 62dee49cdd471e280430885e28d6dd9d.
 
+Two lines of the report, in 14.3 and 14.4, are kept outside the repository; every other line
+is verbatim.
+
 Report as written by analysis/paperB_stats.py, split at its parts into 14.1 to 14.7, each part's
 heading becoming the subsection title; its closing file list and reproduction checks end 14.7. Its
 header:
@@ -3771,10 +3774,8 @@ NLP. The warning rule's epoch-3 catch rate on seeds 42, 1, 2 is 0.90 [0.73, 1.00
 | assist2017 | src:assist2017, src:assist2017, src:assist2017 | 0.0030 | 1.39, 1.39, 1.39 | 6/6 | src:assist2017 | 0.0030 | EdNet +0.0030 [+0.0003, +0.0057] | robust failure (interval excludes zero, best ahead on 6/6 seeds) |
 | algebra2006 | src:algebra2006, src:algebra2006, src:algebra2006 | 0.0017 | 1.51, 1.51, 1.51 | 6/6 | src:algebra2006 | 0.0017 | Junyi +0.0017 [-0.0001, +0.0035] | near-tie (interval includes zero) |
 
-Suggested sentence (wording rule of the design): ASSISTments 2017 is the robust failure: EdNet leads the own encoder on 6 of 6 fine-tuning seeds and by +0.0030 AUC across resampled test learners (95% interval +0.0003 to +0.0057), although the lower bound is below the 0.001 AUC tie margin. Algebra 2006 is a near-tie (interval includes zero: Junyi +0.0017, 95% interval -0.0001 to +0.0035, ahead on 6 of 6 seeds), and the frozen reference selector's miss there is the same near-tie.
-
 _Read: by the design's rule, ASSISTments 2017 is the robust failure and Algebra 2006 a near-tie, as
-D3 asks; the suggested sentence above applies the rule. Two qualifiers belong with it: on Algebra
+D3 asks. Two qualifiers apply: on Algebra
 2006 Junyi beats the own encoder on 6 of 6 fine-tuning seeds and the regret (0.0017) exceeds the
 0.001 tie margin, so it is a near-tie across resampled test learners, not across seeds; and
 ASSISTments 2017's lower bound (+0.0003) lies below that margin. The frozen reference selector picks
@@ -3827,8 +3828,6 @@ Matched coverage: paired differences in mean regret, recomputed in every resampl
 | NLP, all three seed sets | 1 | 25/90 | 2.59 | 0.70 | 3.35 | -1.89 [-3.27, -0.49]; -2.49 to -1.35 | -2.65 [-6.90, -0.41]; -4.59 to -2.11 |
 | NLP, all three seed sets | 2 | 20/90 | 2.59 | 0.90 | 3.69 | -1.68 [-3.24, +0.64]; -2.12 to -0.97 | -2.79 [-5.39, -0.89]; -4.64 to -2.27 |
 | NLP, all three seed sets | 3 | 23/90 | 2.59 | 0.49 | 3.47 | -2.09 [-3.93, -0.49]; -2.89 to -1.57 | -2.97 [-6.90, -0.50]; -5.66 to -2.41 |
-
-Suggested sentence (wording rule of the design): The early signal does not separate overtaken recommendations significantly better than chance in our sample (pooled AUROC after three epochs 0.68, 95% interval 0.26 to 0.93); the recommendations it lets through (23 of 90) carry lower regret than following every recommendation (paired difference -2.09 points, 95% interval -3.93 to -0.49) and lower regret than an equal number chosen by frozen margin (paired difference -2.97 points, 95% interval -6.90 to -0.50).
 
 _Read: post hoc and exploratory (12.20, 12.32). As a detector the early signal is not shown to be
 better than chance: every NLP AUROC interval includes 0.5 (pooled after three epochs 0.68 [0.26,
