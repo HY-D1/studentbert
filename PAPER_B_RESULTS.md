@@ -1,6 +1,6 @@
 # Paper B: reliable transfer guidance (estimators, warning signal, fresh-seed validation)
 
-Generated from RESULTS.md (md5 d0d4448f22f9794c63373cf6aacd3589) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 0745d9facf098a830a00758d7142e22c) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 12.3: a990d4030a606f0669466ec1b8ceb3c4
 - 12.4: 9c1bf912b795dbb1c64da6500d423ae1
@@ -31,7 +31,8 @@ Generated from RESULTS.md (md5 d0d4448f22f9794c63373cf6aacd3589) by tools/split_
 - 14.4: b46a8a055369a18fbf2f4eca7b19dd64
 - 14.5: 9e73bda8479af1b934cdab154a860402
 - 14.6: 09b4a3ac186d1aaade719d5a41facab2
-- 14.7: adbc435812956be6936b0f63ab3891b0
+- 14.7: 50cbc67997ac9c8304c4c48047f58179
+- 14.8: 69ded5568e06c81aea523483fbe819ef
 
 ---
 
@@ -2104,3 +2105,168 @@ for LogME on KT. On NLP, H-score's 2.70 points split into 1.85 shift and +0.85 e
 interval spans zero (-0.27 to +1.74). The KT shift interval reaches zero (0.0000 to 0.0015), and
 every interval rests on 7 targets or 5 tasks. The frozen references differ between domains (logistic
 readout on KT, published frozen results on NLP; E2)._
+
+### 14.8 C1. Own-encoder skill-table control
+
+Task: Prof. Hazra with Dr. Dinesh (task list of 2026-11-30, C1): the own encoder keeps its trained
+skill embeddings while every foreign encoder starts its skill table at random, which alone could
+explain why the own encoder leads at epoch 1 and then loses; reset the own encoder's table too and
+report whether the failure mode survives. Design: docs/paperB_c1_skill_table_design.md (commit
+5c09bde) fixed the treatment, the pilot gate, the three outcomes and both survival rules before any
+C1 code or run existed. The table was removed from a copy of each own checkpoint by
+tools/strip_skill_table.py (commit 0a68255; 3 tensors removed, 79 of 82 kept, per encoder); after
+the pilot gate passed, the 42 fine-tunes (7 targets x 6 seeds, N=3000, 20 epochs, the grid recipe of
+12.1) ran on 2026-12-01 with scripts/finetune_edubert.py as it was before commit bc69195.
+analysis/paperB_c1_skill_table.py (commit 6c7cdd3) was written after the runs and was not run on
+real data before job 12450238 (its 5 tests passed in job 12450225). Evidence class: pre-specified,
+except that the estimator-side reset scores come from scripts/diagnose_logme.py runs of 2026-10-08
+that predate the design; they were reused rather than rerun, had entered 12.13 as a feature, and had
+been reported only for Algebra 2006 (12.9). Two readings the design left open were fixed in the
+script before the run and are stated in the report: the failure rule uses an estimator's mean regret
+over its three rankings, as in 12.12, and an encoder leads when it is ahead of every foreign encoder
+at that epoch on that seed. Own-reset AUCs are the 4 dp values of the logs.
+
+Files (md5): paperB_c1_skill_table_design.md 0e124aa5496c3d03376a0d0dbe36e21e,
+paperB_c1_skill_table.py 8d97cfa3f70ff8be48a2cb68b0410224, test_paperB_c1_skill_table.py
+542dae18af8b83b576453b152a6f1f05, strip_skill_table.py f0fb305ec90ec66ae0407ff0b2925d6d,
+gen_c1_ownreset_jobs.sh ec0b044ccbbd73a01f6aa492cea69968, c1_skill_table_report.md
+32a0bf30092d1962d01e26b731e2cf5e, c1_skill_table_seeds.tsv cc8c2cde3678ec0c81f5cc89f6dfb81b,
+c1_skill_table_rankings.tsv d37a929dfeab9e7f6a07e808fa020593, executions.tsv
+92a3e5250b50727f911fe6f09d4b225b, early_ft_epochs.tsv 602d8f8e997384835453edcc45e8e6da,
+tg1_layerdiag7_kt_algebra2005.jsonl ecbbf30f57b56f161db30f9c821d8a8f,
+tg1_layerdiag7_kt_algebra2006.jsonl d8cfac6ef74cdf7d0490dff70d263e94,
+tg1_layerdiag7_kt_assist2009.jsonl 0a61fd7bc75c508e7dceb64ba404457c,
+tg1_layerdiag7_kt_assist2017.jsonl 3c9c8916de6c7d903b4d4cec7cb5b668,
+tg1_layerdiag7_kt_bridge2006.jsonl 8cc27fea6b99bced665e313fc9515a16, tg1_layerdiag7_kt_ednet.jsonl
+20320c12174d9dc7e90f707665518caf, tg1_layerdiag7_kt_junyi.jsonl 29bb71a86174307385c52fbf50bbcefd.
+
+Report as written by analysis/paperB_c1_skill_table.py, its title replaced by this heading and its
+headings lowered two levels:
+
+Pre-specified in docs/paperB_c1_skill_table_design.md (0e124aa5496c3d03376a0d0dbe36e21e, committed before any C1 code or run). Gold: six-seed mean Track B N=3000 test AUC, pretrained view (7 sources), with own-reset in place of own where stated. Own-reset test and validation AUC are the 4 dp values of its logs (no W&B export read); the other sources' test AUC is the benchmark value. The 42 C1 runs used scripts/finetune_edubert.py as it was before bc69195. Estimator scores: final layer of tg1_layerdiag7_kt_<target>.jsonl (scripts/diagnose_logme.py, 2026-10-08, before the design), reused rather than rerun; the reset scores of all 7 targets existed then and entered 12.13 as a feature, while only Algebra 2006 was reported (12.9); the outcome 3 metrics are new.
+
+Inputs: executions.tsv 92a3e5250b50727f911fe6f09d4b225b, early_ft_epochs.tsv 602d8f8e997384835453edcc45e8e6da, tg1_layerdiag7_kt_algebra2005.jsonl ecbbf30f57b56f161db30f9c821d8a8f, tg1_layerdiag7_kt_algebra2006.jsonl d8cfac6ef74cdf7d0490dff70d263e94, tg1_layerdiag7_kt_assist2009.jsonl 0a61fd7bc75c508e7dceb64ba404457c, tg1_layerdiag7_kt_assist2017.jsonl 3c9c8916de6c7d903b4d4cec7cb5b668, tg1_layerdiag7_kt_bridge2006.jsonl 8cc27fea6b99bced665e313fc9515a16, tg1_layerdiag7_kt_ednet.jsonl 20320c12174d9dc7e90f707665518caf, tg1_layerdiag7_kt_junyi.jsonl 29bb71a86174307385c52fbf50bbcefd. Code: paperB_stats.py ac3eefdebfc1b37130fc8a3374f6fe49, evaluate_estimators.py 932d47edb25ee618c9af0b241e77eb22, warning_metrics.py fb52474862374e4eadc13f2890ac21cb, reversal_table.py 6f56ff64bd2bc6b86637c4a8eb464b51, finetune_trajectories.py 07ecf82208ecfe8296952b8fd186b8e2, build_transfer_benchmark.py ca042b4d9df9b9c5ea73bb787ec95314.
+
+Checks passed: the layer files' trained-table final layer reproduces 12.3 (H-score rho +0.5221, top-1 11/21, regret 0.0012; LogME +0.4507, 10/21, 0.0017); the reset and trained L6 rows of 12.9 reproduce; the early epoch file reproduces the 12.8 epoch 1, 2, 3 and 20 rows; 42 C1 logs, one per target and seed, each with 20 epochs, a test AUC and the expected run name; early epoch test AUC equals executions for every run.
+
+#### Outcome 1: fine-tuned test AUC
+
+| target | own-reset minus own | seed range | seeds own-reset higher | own-reset rank (own's rank) among 7 |
+|---|---|---|---|---|
+| assist2017 | -0.0027 | -0.0055 to +0.0001 | 1/6 | 3 (2) |
+| ednet | -0.0028 | -0.0038 to -0.0009 | 0/6 | 1 (1) |
+| junyi | -0.0010 | -0.0034 to +0.0003 | 2/6 | 2 (2) |
+| algebra2005 | -0.0065 | -0.0173 to +0.0000 | 1/6 | 7 (3) |
+| bridge2006 | -0.0008 | -0.0012 to -0.0003 | 0/6 | 2 (2) |
+| assist2009 | -0.0021 | -0.0048 to +0.0005 | 1/6 | 5 (1) |
+| algebra2006 | -0.0029 | -0.0058 to -0.0004 | 0/6 | 2 (2) |
+
+| target | best foreign (fine-tuned) | best foreign minus own-reset | seed range | seeds foreign higher |
+|---|---|---|---|---|
+| assist2017 | ednet | +0.0057 | +0.0037 to +0.0079 | 6/6 |
+| algebra2006 | junyi | +0.0046 | +0.0023 to +0.0067 | 6/6 |
+
+#### Outcome 2: validation trajectory (same seed, 6 seeds)
+
+| target | epoch | own-reset minus own | own-reset minus best foreign | seeds own-reset ahead of every foreign |
+|---|---|---|---|---|
+| assist2017 | 1 | +0.0038 | +0.0033 | 5/6 |
+| assist2017 | 2 | -0.0057 | -0.0098 | 0/6 |
+| assist2017 | 3 | -0.0091 | -0.0227 | 0/6 |
+| assist2017 | 20 | -0.0006 | -0.0028 | 0/6 |
+| ednet | 1 | +0.0055 | +0.0097 | 6/6 |
+| ednet | 2 | -0.0024 | +0.0039 | 6/6 |
+| ednet | 3 | -0.0028 | +0.0023 | 6/6 |
+| ednet | 20 | -0.0010 | +0.0060 | 6/6 |
+| junyi | 1 | +0.0004 | -0.0149 | 0/6 |
+| junyi | 2 | -0.0000 | -0.0045 | 0/6 |
+| junyi | 3 | -0.0011 | -0.0043 | 0/6 |
+| junyi | 20 | -0.0005 | -0.0100 | 0/6 |
+| algebra2005 | 1 | -0.0031 | -0.0063 | 2/6 |
+| algebra2005 | 2 | -0.0192 | -0.0108 | 1/6 |
+| algebra2005 | 3 | -0.0198 | -0.0262 | 0/6 |
+| algebra2005 | 20 | -0.0062 | -0.0133 | 0/6 |
+| bridge2006 | 1 | -0.0153 | -0.0073 | 1/6 |
+| bridge2006 | 2 | -0.0121 | -0.0068 | 1/6 |
+| bridge2006 | 3 | -0.0083 | -0.0122 | 0/6 |
+| bridge2006 | 20 | -0.0020 | -0.0009 | 1/6 |
+| assist2009 | 1 | -0.0038 | -0.0027 | 1/6 |
+| assist2009 | 2 | -0.0023 | -0.0009 | 1/6 |
+| assist2009 | 3 | -0.0014 | -0.0017 | 2/6 |
+| assist2009 | 20 | -0.0007 | -0.0044 | 1/6 |
+| algebra2006 | 1 | -0.0208 | -0.0095 | 1/6 |
+| algebra2006 | 2 | -0.0122 | -0.0120 | 0/6 |
+| algebra2006 | 3 | -0.0102 | -0.0126 | 0/6 |
+| algebra2006 | 20 | -0.0029 | -0.0011 | 2/6 |
+
+| target | seeds: leads at epoch 1 and behind by epoch 3, own-reset | same, own |
+|---|---|---|
+| assist2017 | 5/6 | 4/6 |
+| ednet | 0/6 | 0/6 |
+| junyi | 0/6 | 0/6 |
+| algebra2005 | 2/6 | 1/6 |
+| bridge2006 | 1/6 | 4/6 |
+| assist2009 | 1/6 | 3/6 |
+| algebra2006 | 1/6 | 6/6 |
+
+#### Outcome 3: estimator side (21 rankings per estimator)
+
+| estimator | metric | original | own reset on both sides | change | change 95% CI (cluster bootstrap over targets) |
+|---|---|---|---|---|---|
+| hscore | rho | +0.5221 | +0.4320 | -0.0901 | [-0.2245, +0.0255] |
+| hscore | top1 | 11/21 | 12/21 | +1 | [-7, +8] of 21 |
+| hscore | regret | 0.0012 | 0.0018 | +0.0006 | [-0.0001, +0.0015] |
+| logme | rho | +0.4507 | +0.3469 | -0.1037 | [-0.2415, +0.0051] |
+| logme | top1 | 10/21 | 11/21 | +1 | [-7, +8] of 21 |
+| logme | regret | 0.0017 | 0.0022 | +0.0005 | [-0.0009, +0.0017] |
+
+| target | estimator | picks with own reset (seeds 42 1 2) | regret per seed | mean regret |
+|---|---|---|---|---|
+| assist2017 | hscore | assist2017, assist2017, assist2017 | 0.0057 0.0057 0.0057 | 0.0057 |
+| assist2017 | logme | assist2017, assist2017, assist2017 | 0.0057 0.0057 0.0057 | 0.0057 |
+| algebra2006 | hscore | algebra2006, junyi, junyi | 0.0046 0.0000 0.0000 | 0.0015 |
+| algebra2006 | logme | algebra2006, junyi, assist2017 | 0.0046 0.0000 0.0072 | 0.0039 |
+
+#### Survival (rules of the design)
+
+- assist2017: failure mode survives (mean regret above 0.001 for hscore, logme); early-lead pattern survives (5/6 seeds, needs 5).
+- algebra2006 (near tie (12.11: Junyi minus own +0.0017 [-0.0001, +0.0035])): failure mode survives (mean regret above 0.001 for hscore, logme); early-lead pattern does not survive (1/6 seeds, needs 5).
+
+Reading of the failure rule, fixed before the run: an estimator's three rankings on the target are summarized by their mean regret against the gold with own-reset in place of own, as in 12.12; per-seed regrets are listed above.
+
+Files: c1_skill_table_seeds.tsv cc8c2cde3678ec0c81f5cc89f6dfb81b, c1_skill_table_rankings.tsv d37a929dfeab9e7f6a07e808fa020593
+
+_Read: resetting the own encoder's skill table lowers its fine-tuned test AUC on all 7 targets
+(-0.0008 to -0.0065, higher on at most 2/6 seeds), so the trained table helps the own encoder rather
+than explaining why foreign encoders win; on both failure targets the best foreign encoder's lead
+grows (EdNet +0.0057 on ASSISTments 2017, Junyi +0.0046 on Algebra 2006, 6/6 seeds each). With the
+table reset on both sides, the ASSISTments 2017 failure survives: H-score and LogME pick the reset
+own encoder on all three seeds (regret 0.0057), and the early-lead pattern survives on 5/6 seeds,
+the design's minimum. On Algebra 2006 the failure rule is met on the mean only (H-score 0.0015, from
+one seed of three at 0.0046; LogME 0.0039), the target is a near tie, and the early-lead pattern
+does not survive (1/6 seeds, against 6/6 for the own encoder). Over the 21 rankings of each
+estimator the reset lowers rho (H-score -0.0901 [-0.2245, +0.0255], LogME -0.1037 [-0.2415,
++0.0051]) and moves top-1 by +1 and regret by +0.0006 and +0.0005; every change interval includes
+zero, so these changes are inconclusive. The reset keeps every other trained layer, so the remaining
+preference for the own encoder can still come from in-domain pretraining of those layers (the
+design's limitation). For D3, ASSISTments 2017 stays the robust failure after the control._
+
+#### Corrections to earlier sections
+
+Recorded here because earlier sections are never edited. Section 14 (Files) cites
+test_paperB_stats.py 555e5fde216fc62f5a449b690091688d, the version job 12270247 ran (commit
+0542df5). The test was changed afterwards with approval (commit eeacb0e): its smoke test reads a
+quote fixture instead of the live RESULTS.md, and its md5 is now ff60fb0f3b761de5c0c6428a4e7d8c2b.
+analysis/paperB_stats.py is unchanged (ac3eefdebfc1b37130fc8a3374f6fe49), so no number in section 14
+changes.
+
+12.20 prints its values with Python's format, which rounds the stored binary value, so a value
+exactly halfway rounds down where this record's rule (ties half away from zero) rounds up. A scan of
+every printed value in warning_metrics.tsv (e0f40b73114194830b854e155a47c4b7) and
+warning_metrics_coverage.tsv (4865675cb63b56d50ed18ccb719bb505) at the precision 12.20 prints finds
+2 such values:
+- NLP, seeds 6, 7, 8, epoch 3, AUROC: 0.815, printed 0.81, by the rule 0.82
+- NLP, seeds 6, 7, 8, frozen margin, AUROC: 0.715, printed 0.71, by the rule 0.72
+
+No count, rule or decision changes; 14.4 already prints the values by the rule, and text quoting the
+12.20 display should use the values above.
