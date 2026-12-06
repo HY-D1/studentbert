@@ -1,6 +1,6 @@
 # Paper B: reliable transfer guidance (estimators, warning signal, fresh-seed validation)
 
-Generated from RESULTS.md (md5 0745d9facf098a830a00758d7142e22c) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 76a8064939e824b645f672118968502e) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 12.3: a990d4030a606f0669466ec1b8ceb3c4
 - 12.4: 9c1bf912b795dbb1c64da6500d423ae1
@@ -32,7 +32,8 @@ Generated from RESULTS.md (md5 0745d9facf098a830a00758d7142e22c) by tools/split_
 - 14.5: 9e73bda8479af1b934cdab154a860402
 - 14.6: 09b4a3ac186d1aaade719d5a41facab2
 - 14.7: 50cbc67997ac9c8304c4c48047f58179
-- 14.8: 69ded5568e06c81aea523483fbe819ef
+- 14.8: 2cb135c1dcebc736286961a2fa250151
+- 14.9: 2b1c0b4cbef1c76a81d66a70404d679a
 
 ---
 
@@ -2270,3 +2271,176 @@ warning_metrics_coverage.tsv (4865675cb63b56d50ed18ccb719bb505) at the precision
 
 No count, rule or decision changes; 14.4 already prints the values by the rule, and text quoting the
 12.20 display should use the values above.
+
+### 14.9 A1/A2. Frozen reference selector on the estimators' rankings, with F1
+
+Task: Prof. Hazra (feedback of 2026-12-01, Paper B, items A1, A2 and F1): the oracle bound claim is
+neither new nor logically required, since a score computed from frozen features is not limited by
+frozen readout accuracy; check it on our own data by scoring the frozen reference on the same
+rankings as H-score and LogME, and recompute the F1 split on those rankings. A2 renames the frozen
+oracle to the frozen reference selector: it ranks candidates by frozen readout performance on
+held-out test labels, so it is not a usable method. Design: docs/paperB_a1a2_reference_design.md
+(commit a17952f) fixed the reference, the judging, the four outcomes, the comparison rule and the
+reproductions before any code for it existed. analysis/paperB_a1a2_reference.py and its tests
+(commit 86c598b) were not run on real data before job 12452453, which ran the 5 tests (passed) and
+then the analysis. Evidence class: descriptive (no new data, compute or tuned threshold), with the
+comparison rule fixed before any per-seed reference number existed. The 7 frozen_gold_kt jsonl files
+were not pinned before (12.10 pins only its cells and report); their md5s are recorded here, and the
+reproduction of 12.10 on every target is the content check.
+
+Files (md5): paperB_a1a2_reference_design.md ed0c8d3f34ae06f2c55262bf9a0ff367,
+paperB_a1a2_reference.py 6dbc8f4225ad98685531fc5c2704a20f, test_paperB_a1a2_reference.py
+0cf5a3038b16b408d6306b5055553482, a1a2_reference_report.md f7daa55575f7a2d0697e887952d64673,
+a1a2_reference_rankings.tsv aec4c96bede137e2bf825ae811176782, a1a2_reference_summary.tsv
+4bbf777ed393c6e17522dbecbd556bc6, executions.tsv 92a3e5250b50727f911fe6f09d4b225b,
+estimators_cells.tsv 3a69311ffa9b0d90befdb7287f4ce632, frozen_gold_cells.tsv
+46008bbac2b0e3fba6b62b7f52359d73, task4_scores.jsonl 9dfe5d930681ec04d79cb52c149bbc4e,
+bassignana2022_table2.tsv 62dee49cdd471e280430885e28d6dd9d, frozen_gold_kt_algebra2005.jsonl
+d2b9dff9d51114b5232304cafddab7c6, frozen_gold_kt_algebra2006.jsonl c11120a2e80b69d6e030e4e5ceefd2e9,
+frozen_gold_kt_assist2009.jsonl 27fb1091d9a0994b938fbb1e148c9ae6, frozen_gold_kt_assist2017.jsonl
+5c1d61f903a88adb7bd35aff2e997246, frozen_gold_kt_bridge2006.jsonl 01b7cd3d047132267f764a4a61a788da,
+frozen_gold_kt_ednet.jsonl 8e45b3dd341e4ea416532968d8fd01d5, frozen_gold_kt_junyi.jsonl
+90b0fcd329daad8938041bc272c10fc3.
+
+Report as written by analysis/paperB_a1a2_reference.py, its title replaced by this heading and its
+headings lowered two levels:
+
+Design docs/paperB_a1a2_reference_design.md (ed0c8d3f34ae06f2c55262bf9a0ff367, committed before this script). Descriptive, with the comparison rule fixed in the design before any per-seed reference number existed. The frozen reference selector ranks candidates by frozen readout performance on held-out test labels, so it is not a usable method. KT reference: logistic readout frozen_linear, L2 penalty 1e-4 (12.10), one ranking per target and estimator seed; NLP reference: the published frozen result, one ranking per setting. Intervals: cluster bootstrap over targets (KT) or tasks (NLP), 20,000 resamples, random.Random(0), percentile 95%, then the leave-one-cluster-out range; cells read value [interval]; range.
+
+Inputs: executions.tsv 92a3e5250b50727f911fe6f09d4b225b, estimators_cells.tsv 3a69311ffa9b0d90befdb7287f4ce632, frozen_gold_cells.tsv 46008bbac2b0e3fba6b62b7f52359d73, task4_scores.jsonl 9dfe5d930681ec04d79cb52c149bbc4e, bassignana2022_table2.tsv 62dee49cdd471e280430885e28d6dd9d; frozen_gold_kt_algebra2005.jsonl d2b9dff9d51114b5232304cafddab7c6, frozen_gold_kt_algebra2006.jsonl c11120a2e80b69d6e030e4e5ceefd2e9, frozen_gold_kt_assist2009.jsonl 27fb1091d9a0994b938fbb1e148c9ae6, frozen_gold_kt_assist2017.jsonl 5c1d61f903a88adb7bd35aff2e997246, frozen_gold_kt_bridge2006.jsonl 01b7cd3d047132267f764a4a61a788da, frozen_gold_kt_ednet.jsonl 8e45b3dd341e4ea416532968d8fd01d5, frozen_gold_kt_junyi.jsonl 90b0fcd329daad8938041bc272c10fc3. Code: paperB_stats.py ac3eefdebfc1b37130fc8a3374f6fe49, evaluate_estimators.py 932d47edb25ee618c9af0b241e77eb22, warning_metrics.py fb52474862374e4eadc13f2890ac21cb, frozen_gold_report.py 4c699da2ebdd7d315c0c0f6e23b31016, task4_ceiling.py b6c823404ae81070a38f398e326753ca, task4_evaluate.py bcb74e0ded1b80212dba8e2a3b9d71b5.
+
+#### Outcome 1: KT, the reference on the same 21 rankings
+
+| selector | rankings | rho | top-1 | tied | regret |
+|---|---|---|---|---|---|
+| frozen reference, per seed | 21 | +0.5289 [+0.3231, +0.7228]; +0.4683 to +0.6052 | 15/21 | 15/21 | 0.0011 [0.0002, 0.0022]; 0.0007 to 0.0013 |
+| hscore | 21 | +0.5221 [+0.3605, +0.6735]; +0.4762 to +0.5853 | 11/21 | 14/21 | 0.0012 [0.0003, 0.0023]; 0.0009 to 0.0014 |
+| logme | 21 | +0.4507 [+0.3044, +0.6071]; +0.3929 to +0.5020 | 10/21 | 13/21 | 0.0017 [0.0006, 0.0027]; 0.0014 to 0.0020 |
+| frozen reference, seed mean (12.10) | 7 | +0.5510 [+0.3520, +0.7296]; +0.4881 to +0.6310 | 5/7 | 5/7 | 0.0007 [0.0000, 0.0015]; 0.0003 to 0.0008 |
+
+| target | reference picks (seeds 42 1 2) | regret per seed | mean regret | seed-mean pick (12.10) |
+|---|---|---|---|---|
+| algebra2005 | ednet, junyi, junyi | 0.0103 0.0000 0.0000 | 0.0034 | junyi |
+| algebra2006 | junyi, algebra2006, algebra2006 | 0.0000 0.0017 0.0017 | 0.0012 | algebra2006 |
+| assist2009 | assist2009, assist2009, assist2009 | 0.0000 0.0000 0.0000 | 0.0000 | assist2009 |
+| assist2017 | assist2017, assist2017, assist2017 | 0.0030 0.0030 0.0030 | 0.0030 | assist2017 |
+| bridge2006 | junyi, junyi, junyi | 0.0000 0.0000 0.0000 | 0.0000 | junyi |
+| ednet | ednet, ednet, ednet | 0.0000 0.0000 0.0000 | 0.0000 | ednet |
+| junyi | ednet, ednet, ednet | 0.0000 0.0000 0.0000 | 0.0000 | ednet |
+
+#### Outcome 2 and 3: estimator minus reference on the same rankings
+
+KT: 21 rankings (target by estimator seed), paired by seed. NLP: 10 settings, the estimator's value is the mean over its 3 seeds (top-1 and tied as settings out of 10), the reference's is its one ranking. Differences in top-1 and tied are in rankings (KT) or settings (NLP). Favors: the side with the better value at full precision (rho, top-1, tied higher; regret lower).
+
+| domain | estimator | metric | estimator | reference | estimator minus reference [95% CI]; range | favors |
+|---|---|---|---|---|---|---|
+| KT | hscore | rho | +0.5221 | +0.5289 | -0.0068 [-0.1412, +0.1327]; -0.0595 to +0.0337 | reference |
+| KT | hscore | top1 | 11/21 | 15/21 | -4 [-10, +0]; -5 to -1 | reference |
+| KT | hscore | tied | 14/21 | 15/21 | -1 [-3, +0]; -1 to +0 | reference |
+| KT | hscore | regret | 0.0012 | 0.0011 | +0.0002 [+0.0000, +0.0003]; +0.0001 to +0.0002 | reference |
+| KT | logme | rho | +0.4507 | +0.5289 | -0.0782 [-0.2925, +0.1156]; -0.1389 to +0.0119 | reference |
+| KT | logme | top1 | 10/21 | 15/21 | -5 [-11, -1]; -6 to -2 | reference |
+| KT | logme | tied | 13/21 | 15/21 | -2 [-4, +0]; -2 to -1 | reference |
+| KT | logme | regret | 0.0017 | 0.0011 | +0.0006 [+0.0001, +0.0015]; +0.0002 to +0.0007 | reference |
+| NLP | hscore | rho | +0.3429 | +0.5036 | -0.1607 [-0.3167, -0.0310]; -0.2143 to -0.0878 | reference |
+| NLP | hscore | top1 | 3.33/10 | 4.00/10 | -0.67 [-2.00, +0.00]; -0.83 to +0.00 | reference |
+| NLP | hscore | tied | 3.33/10 | 5.00/10 | -1.67 [-3.67, +0.00]; -2.08 to -0.83 | reference |
+| NLP | hscore | regret | 2.70 | 1.85 | +0.85 [+0.00, +1.78]; +0.47 to +1.06 | reference |
+| NLP | logme | rho | +0.3405 | +0.5036 | -0.1631 [-0.3929, +0.0571]; -0.2634 to -0.0699 | reference |
+| NLP | logme | top1 | 4.33/10 | 4.00/10 | +0.33 [-3.00, +4.00]; -1.25 to +1.67 | estimator |
+| NLP | logme | tied | 5.33/10 | 5.00/10 | +0.33 [-3.00, +4.00]; -1.25 to +1.67 | estimator |
+| NLP | logme | regret | 2.46 | 1.85 | +0.61 [-0.27, +1.74]; +0.05 to +0.92 | reference |
+
+#### Comparison rule (design)
+
+- KT, hscore: no metric favors the estimator; the bound claim is not contradicted on these four metrics.
+- KT, logme: no metric favors the estimator; the bound claim is not contradicted on these four metrics.
+- NLP, hscore: no metric favors the estimator; the bound claim is not contradicted on these four metrics.
+- NLP, logme: favors the estimator on top1 (inconclusive, interval spans zero), tied (inconclusive, interval spans zero); the bound claim is contradicted by our data.
+
+#### Outcome 4: F1 on the same rankings
+
+Shift: the reference's regret on the same ranking. Estimation: total minus shift. Normalized: divided by the regret of a random pick over the same candidates (gold best minus gold mean). Parts rounded separately need not add to the rounded total. KT seed mean and NLP repeat 14.7 as checks.
+
+| domain | estimator | variant | part | raw [95% CI]; range | normalized [95% CI]; range |
+|---|---|---|---|---|---|
+| KT per ranking | hscore | regret | total | 0.0012 [0.0003, 0.0023]; 0.0009 to 0.0014 | 0.19 [0.06, 0.34]; 0.13 to 0.22 |
+| KT per ranking | hscore | regret | shift | 0.0011 [0.0002, 0.0022]; 0.0007 to 0.0013 | 0.16 [0.03, 0.31]; 0.10 to 0.19 |
+| KT per ranking | hscore | regret | est | +0.0002 [+0.0000, +0.0003]; +0.0001 to +0.0002 | +0.02 [+0.00, +0.07]; +0.01 to +0.04 |
+| KT seed mean | hscore | regret | total | 0.0012 [0.0003, 0.0023]; 0.0009 to 0.0014 | 0.19 [0.06, 0.34]; 0.13 to 0.22 |
+| KT seed mean | hscore | regret | shift | 0.0007 [0.0000, 0.0015]; 0.0003 to 0.0008 | 0.10 [0.00, 0.19]; 0.05 to 0.12 |
+| KT seed mean | hscore | regret | est | +0.0006 [+0.0000, +0.0016]; +0.0001 to +0.0007 | +0.09 [+0.00, +0.28]; +0.01 to +0.13 |
+| NLP | hscore | regret | total | 2.70 [1.04, 4.15]; 2.16 to 3.37 | 0.80 [0.48, 1.11]; 0.70 to 0.91 |
+| NLP | hscore | regret | shift | 1.85 [0.72, 3.10]; 1.36 to 2.31 | 0.55 [0.23, 0.95]; 0.42 to 0.72 |
+| NLP | hscore | regret | est | +0.85 [+0.00, +1.78]; +0.47 to +1.06 | +0.25 [+0.00, +0.41]; +0.17 to +0.33 |
+| KT per ranking | logme | regret | total | 0.0017 [0.0006, 0.0027]; 0.0014 to 0.0020 | 0.25 [0.12, 0.40]; 0.21 to 0.30 |
+| KT per ranking | logme | regret | shift | 0.0011 [0.0002, 0.0022]; 0.0007 to 0.0013 | 0.16 [0.03, 0.31]; 0.10 to 0.19 |
+| KT per ranking | logme | regret | est | +0.0006 [+0.0001, +0.0015]; +0.0002 to +0.0007 | +0.09 [+0.01, +0.24]; +0.03 to +0.13 |
+| KT seed mean | logme | regret | total | 0.0017 [0.0006, 0.0027]; 0.0014 to 0.0020 | 0.25 [0.12, 0.40]; 0.21 to 0.30 |
+| KT seed mean | logme | regret | shift | 0.0007 [0.0000, 0.0015]; 0.0003 to 0.0008 | 0.10 [0.00, 0.19]; 0.05 to 0.12 |
+| KT seed mean | logme | regret | est | +0.0010 [+0.0001, +0.0022]; +0.0006 to +0.0012 | +0.15 [+0.01, +0.36]; +0.09 to +0.22 |
+| NLP | logme | regret | total | 2.46 [0.68, 4.37]; 1.63 to 3.07 | 0.73 [0.29, 1.15]; 0.53 to 0.91 |
+| NLP | logme | regret | shift | 1.85 [0.72, 3.10]; 1.36 to 2.31 | 0.55 [0.23, 0.95]; 0.42 to 0.72 |
+| NLP | logme | regret | est | +0.61 [-0.27, +1.74]; +0.05 to +0.92 | +0.18 [-0.14, +0.44]; +0.02 to +0.24 |
+| KT per ranking | hscore | ties as zero | total | 0.0012 [0.0002, 0.0023]; 0.0008 to 0.0014 | 0.17 [0.04, 0.32]; 0.12 to 0.21 |
+| KT per ranking | hscore | ties as zero | shift | 0.0011 [0.0002, 0.0022]; 0.0007 to 0.0013 | 0.16 [0.03, 0.31]; 0.10 to 0.19 |
+| KT per ranking | hscore | ties as zero | est | +0.0001 [+0.0000, +0.0002]; +0.0000 to +0.0001 | +0.01 [+0.00, +0.05]; +0.00 to +0.02 |
+| KT seed mean | hscore | ties as zero | total | 0.0012 [0.0002, 0.0023]; 0.0008 to 0.0014 | 0.17 [0.04, 0.32]; 0.12 to 0.21 |
+| KT seed mean | hscore | ties as zero | shift | 0.0007 [0.0000, 0.0015]; 0.0003 to 0.0008 | 0.10 [0.00, 0.19]; 0.05 to 0.12 |
+| KT seed mean | hscore | ties as zero | est | +0.0005 [+0.0000, +0.0015]; +0.0000 to +0.0006 | +0.07 [+0.00, +0.27]; +0.00 to +0.11 |
+| NLP | hscore | ties as zero | total | 2.70 [1.04, 4.15]; 2.16 to 3.37 | 0.80 [0.48, 1.11]; 0.70 to 0.91 |
+| NLP | hscore | ties as zero | shift | 1.63 [0.28, 2.98]; 1.08 to 2.03 | 0.48 [0.09, 0.95]; 0.34 to 0.72 |
+| NLP | hscore | ties as zero | est | +1.07 [+0.00, +2.45]; +0.47 to +1.34 | +0.32 [+0.00, +0.53]; +0.17 to +0.42 |
+| KT per ranking | logme | ties as zero | total | 0.0016 [0.0005, 0.0027]; 0.0013 to 0.0019 | 0.24 [0.10, 0.39]; 0.19 to 0.28 |
+| KT per ranking | logme | ties as zero | shift | 0.0011 [0.0002, 0.0022]; 0.0007 to 0.0013 | 0.16 [0.03, 0.31]; 0.10 to 0.19 |
+| KT per ranking | logme | ties as zero | est | +0.0005 [+0.0000, +0.0014]; +0.0001 to +0.0006 | +0.08 [+0.00, +0.23]; +0.01 to +0.12 |
+| KT seed mean | logme | ties as zero | total | 0.0016 [0.0005, 0.0027]; 0.0013 to 0.0019 | 0.24 [0.10, 0.39]; 0.19 to 0.28 |
+| KT seed mean | logme | ties as zero | shift | 0.0007 [0.0000, 0.0015]; 0.0003 to 0.0008 | 0.10 [0.00, 0.19]; 0.05 to 0.12 |
+| KT seed mean | logme | ties as zero | est | +0.0009 [+0.0000, +0.0022]; +0.0005 to +0.0011 | +0.14 [+0.00, +0.35]; +0.08 to +0.21 |
+| NLP | logme | ties as zero | total | 2.06 [0.14, 4.23]; 1.13 to 2.58 | 0.61 [0.05, 1.15]; 0.37 to 0.91 |
+| NLP | logme | ties as zero | shift | 1.63 [0.28, 2.98]; 1.08 to 2.03 | 0.48 [0.09, 0.95]; 0.34 to 0.72 |
+| NLP | logme | ties as zero | est | +0.43 [-0.40, +1.70]; -0.17 to +0.71 | +0.13 [-0.19, +0.44]; -0.05 to +0.19 |
+
+Random-pick regret: KT 0.0067 AUC, NLP 3.36 points (10 settings).
+
+| target | seed | shift (reference regret) | hscore estimation | logme estimation |
+|---|---|---|---|---|
+| algebra2005 | 1 | 0.000000 | +0.000000 | +0.000000 |
+| algebra2005 | 2 | 0.000000 | +0.000000 | +0.000000 |
+| algebra2005 | 42 | 0.010335 | +0.000000 | +0.000000 |
+| algebra2006 | 1 | 0.001727 | +0.000000 | +0.000000 |
+| algebra2006 | 2 | 0.001727 | +0.000000 | +0.000000 |
+| algebra2006 | 42 | 0.000000 | +0.001727 | +0.001727 |
+| assist2009 | 1 | 0.000000 | +0.000000 | +0.000000 |
+| assist2009 | 2 | 0.000000 | +0.000000 | +0.000000 |
+| assist2009 | 42 | 0.000000 | +0.000000 | +0.000000 |
+| assist2017 | 1 | 0.002971 | +0.000000 | +0.000000 |
+| assist2017 | 2 | 0.002971 | +0.000000 | +0.000000 |
+| assist2017 | 42 | 0.002971 | +0.000000 | +0.000000 |
+| bridge2006 | 1 | 0.000000 | +0.000527 | +0.000527 |
+| bridge2006 | 2 | 0.000000 | +0.000527 | +0.000527 |
+| bridge2006 | 42 | 0.000000 | +0.000527 | +0.000527 |
+| ednet | 1 | 0.000000 | +0.000000 | +0.000000 |
+| ednet | 2 | 0.000000 | +0.000000 | +0.000000 |
+| ednet | 42 | 0.000000 | +0.000000 | +0.009205 |
+| junyi | 1 | 0.000000 | +0.000000 | +0.000000 |
+| junyi | 2 | 0.000000 | +0.000000 | +0.000000 |
+| junyi | 42 | 0.000000 | +0.000000 | +0.000000 |
+
+Reproduction checks passed: the seed-mean reference reproduces 12.10 on every target (pick, rho, top-1, tied, regret); KT hscore rho_tuned +0.5221; KT hscore top1 11/21; KT hscore tied 14/21; KT hscore regret 0.0012; NLP hscore rho_tuned +0.3429; NLP hscore top1 10/30; NLP hscore regret 2.70; KT logme rho_tuned +0.4507; KT logme top1 10/21; KT logme tied 13/21; KT logme regret 0.0017; NLP logme rho_tuned +0.3405; NLP logme top1 13/30; NLP logme regret 2.46; KT oracle rho_tuned +0.5510; KT oracle top1 5/7; KT oracle regret 0.0007; NLP oracle rho_tuned +0.5036; NLP oracle top1 4/10; NLP oracle regret 1.85; KT random 0.0067; KT seed mean hscore regret total 0.0012; KT seed mean hscore regret shift 0.0007; KT seed mean hscore regret est +0.0006; NLP hscore regret total 2.70; NLP hscore regret shift 1.85; NLP hscore regret est +0.85; KT seed mean logme regret total 0.0017; KT seed mean logme regret shift 0.0007; KT seed mean logme regret est +0.0010; NLP logme regret total 2.46; NLP logme regret shift 1.85; NLP logme regret est +0.61; NLP hscore regret_tie0 shift 1.63; NLP hscore regret_tie0 est +1.07; NLP logme regret_tie0 total 2.06; NLP logme regret_tie0 est +0.43.
+Every target has 7 sources with the primary readout on seeds 42, 1 and 2.
+
+_Read: on the same 21 KT rankings, the frozen reference selector judged per seed (rho +0.5289, top-1
+15/21, tied 15/21, regret 0.0011) is ahead of H-score (+0.5221, 11/21, 14/21, 0.0012) and LogME
+(+0.4507, 10/21, 13/21, 0.0017) on all four metrics, and no KT ranking has a negative estimation
+part (the per-ranking table). Only LogME's top-1 difference (-5 [-11, -1]) and regret difference
+(+0.0006 [+0.0001, +0.0015]) have intervals that exclude zero; H-score's rho difference (-0.0068) is
+negligible. On NLP, H-score is behind the reference on all four metrics; LogME is ahead on top-1
+(4.33 against 4.00 of 10 settings) and tied (5.33 against 5.00), each by +0.33 with an interval of
+[-3.00, +4.00], so both are inconclusive. By the comparison rule fixed in the design, the bound
+claim is contradicted by our data for LogME on NLP, where the reference is one published ranking per
+setting set against a three-seed mean. With each ranking's own shift, the normalized estimation part
+falls from +0.09 to +0.02 for H-score and from +0.15 to +0.09 for LogME: the per-seed reference is
+noisier than the seed mean of 12.10 (shift 0.0011 against 0.0007; on algebra2005, seed 42, it picks
+ednet with regret 0.0103). The NLP reference's tied count (5.00 of 10) is not in section 14; the
+reproduced ties-as-zero shift (1.63, below 1.85) agrees with it._
