@@ -4306,3 +4306,200 @@ falls from +0.09 to +0.02 for H-score and from +0.15 to +0.09 for LogME: the per
 noisier than the seed mean of 12.10 (shift 0.0011 against 0.0007; on algebra2005, seed 42, it picks
 ednet with regret 0.0103). The NLP reference's tied count (5.00 of 10) is not in section 14; the
 reproduced ties-as-zero shift (1.63, below 1.85) agrees with it._
+
+### 14.10 C2. The warning rule against racing at matched compute
+
+Task: Prof. Hazra (task list of 2026-11-30, Paper B, C2; feedback of 2026-12-01, A4 iii): the rule
+already fine-tunes all candidates for 3 epochs, so compare it with racing (successive halving,
+Hyperband-style budgets, the early leader) simulated offline on the logged fine-tuning trajectories,
+plot regret against GPU-minutes, and say plainly if racing dominates; the warning rule stays a
+contribution only if it matches or beats successive halving at equal compute. Design:
+docs/paperB_c2_racing_design.md (commit 66236ad) fixed the methods, the matched-compute comparison,
+the verdict rule, the agreement diagnostic and the reproductions before any code for it existed;
+docs/paperB_c2_racing_amendment1.md (commit c51253b) dropped the NLP reproduction from 12.30, which
+is built on the 10-epoch reruns of 12.28, before the script ran on real data.
+analysis/paperB_c2_racing.py and its tests (commit c51253b) were not run on real data before job
+12454802, which ran the 8 tests (passed) and then the analysis. Evidence class: descriptive and
+retrospective (no new runs), with the verdict rule fixed before the Hyperband and paired-difference
+numbers existed; the static, early-leader, override, abstention and successive-halving rows,
+including the point values of the rule and the early leader at epoch 3, were known from 12.27 when
+the design was written. The three NLP early_ft folders are read but not pinned by md5, as in 12.27;
+the reproduction of every 12.27 NLP row is their content check.
+
+Files (md5): paperB_c2_racing_design.md 77d97f3fd131f5fe672a4343d8f21731,
+paperB_c2_racing_amendment1.md d715fde81afef3e926a3c0bf735d05f1, paperB_c2_racing.py
+996d64eb9904784b4bcb3e29c18a8199, test_paperB_c2_racing.py f81ff1071df522a8926ae76c3362b300,
+regret_compute.py fd4288700ffd9af74fe92911371935ae, selective_trust.py
+561f9d471f9df4686c35bf6f5c7129a0, c2_racing_report.md 70daf50d13c55a9a2bc0bf048127cf75,
+c2_racing.tsv f6996334f162a3cd2e4b5ca046150ebc, c2_racing_figure.pdf
+452438f274210f6f553d8f4c8156f2e4, trajectories.tsv e93329cbc69ae8a3af843c544d43793b,
+reversal_pairs.tsv 8f57558d142869b3e34a35ad18d095f7, tg1_task2_kt_algebra2005.jsonl
+268ff75c4c59a23b2fa4d9bcc85b60aa, tg1_task2_kt_algebra2006.jsonl d0f758940ee42bfdd8275e00ff12fe49,
+tg1_task2_kt_assist2009.jsonl 5823dd2999f96921409b9cce5272d924, tg1_task2_kt_assist2017.jsonl
+f8a29e8c85e022e3306350ee159e31ff, tg1_task2_kt_bridge2006.jsonl 38235d16b5d18d72d97bb9d8b9a9a0e0,
+tg1_task2_kt_ednet.jsonl 59096f8a8941896c18ca60515ffdd9f2, tg1_task2_kt_junyi.jsonl
+bc1af53d5d042f25d57057952795dad0, nlp_head_pairs.tsv d023dd9346eb1020afa11d1dacbaf579,
+p2_head_pairs.tsv 9123ad27c17496af7f5f51cdb1987bc1, p3_head_pairs.tsv
+9bad0afce43c426c8105473a6b8f918c, task4_scores.jsonl 9dfe5d930681ec04d79cb52c149bbc4e,
+task4_scores_fresh.jsonl 20c403eb43ade91bac987af41538299e, task4_scores_p3.jsonl
+34ef47d06f1e7d155c585547a51f9220, regret_compute.tsv d77242c6243450571be358a5661c5ca6.
+
+Report as written by analysis/paperB_c2_racing.py, its title replaced by this heading and its
+headings lowered two levels:
+
+Design docs/paperB_c2_racing_design.md (77d97f3fd131f5fe672a4343d8f21731) and docs/paperB_c2_racing_amendment1.md (d715fde81afef3e926a3c0bf735d05f1, which drops the NLP reproduction from 12.30, built on the 10-epoch reruns of 12.28), both committed before this script was run on real data. Descriptive and retrospective (no new runs), with the verdict rule fixed in the design before the Hyperband and paired-difference numbers existed; the static, early-leader, override, abstention and successive-halving rows were known from 12.27. Hyperband: factor 3, uniform draws from the candidate pool, exact expectation over every draw (regret, compute and zero-regret count are expectations). Regret at full precision, rounded once (ties half away from zero). Intervals: cluster bootstrap over targets (StudentBERT) or tasks (NLP), 10,000 resamples, random.Random(0), percentile 95%.
+
+Inputs: trajectories.tsv e93329cbc69ae8a3af843c544d43793b, reversal_pairs.tsv 8f57558d142869b3e34a35ad18d095f7, tg1_task2_kt_algebra2005.jsonl 268ff75c4c59a23b2fa4d9bcc85b60aa, tg1_task2_kt_algebra2006.jsonl d0f758940ee42bfdd8275e00ff12fe49, tg1_task2_kt_assist2009.jsonl 5823dd2999f96921409b9cce5272d924, tg1_task2_kt_assist2017.jsonl f8a29e8c85e022e3306350ee159e31ff, tg1_task2_kt_bridge2006.jsonl 38235d16b5d18d72d97bb9d8b9a9a0e0, tg1_task2_kt_ednet.jsonl 59096f8a8941896c18ca60515ffdd9f2, tg1_task2_kt_junyi.jsonl bc1af53d5d042f25d57057952795dad0, nlp_head_pairs.tsv d023dd9346eb1020afa11d1dacbaf579, p2_head_pairs.tsv 9123ad27c17496af7f5f51cdb1987bc1, p3_head_pairs.tsv 9bad0afce43c426c8105473a6b8f918c, task4_scores.jsonl 9dfe5d930681ec04d79cb52c149bbc4e, task4_scores_fresh.jsonl 20c403eb43ade91bac987af41538299e, task4_scores_p3.jsonl 34ef47d06f1e7d155c585547a51f9220, regret_compute.tsv d77242c6243450571be358a5661c5ca6. Code: regret_compute.py fd4288700ffd9af74fe92911371935ae, selective_trust.py 561f9d471f9df4686c35bf6f5c7129a0.
+
+#### studentbert (test AUC)
+
+21 decisions, 8 candidates (7 encoders and scratch), epochs 1 to 20.
+
+| method | setting | GPU-minutes per decision | chosen | mean regret [95% cluster CI] | zero regret | on the frontier |
+|---|---|---|---|---|---|---|
+| static H-score |  | 0.46 | 21/21 | 0.0012 [0.0002, 0.0023] | 11 | yes |
+| early leader | epoch 1 | 2.35 | 21/21 | 0.0031 [0.0007, 0.0070] | 8 |  |
+| override rule | epoch 1 | 2.81 | 21/21 | 0.0031 [0.0007, 0.0070] | 8 |  |
+| warning, abstain | epoch 1 | 2.81 | 17/21 | 0.0009 [0.0001, 0.0018] | 8 |  |
+| early leader | epoch 2 | 4.71 | 21/21 | 0.0010 [0.0002, 0.0025] | 13 |  |
+| override rule | epoch 2 | 5.17 | 21/21 | 0.0011 [0.0002, 0.0025] | 13 |  |
+| warning, abstain | epoch 2 | 5.17 | 12/21 | 0.0003 [0.0000, 0.0008] | 8 |  |
+| early leader | epoch 3 | 7.06 | 21/21 | 0.0006 [0.0000, 0.0016] | 18 | yes |
+| override rule | epoch 3 | 7.52 | 21/21 | 0.0006 [0.0001, 0.0016] | 17 |  |
+| warning, abstain | epoch 3 | 7.52 | 12/21 | 0.0009 [0.0000, 0.0024] | 10 |  |
+| early leader | epoch 5 | 11.77 | 21/21 | 0.0006 [0.0000, 0.0016] | 18 | yes |
+| override rule | epoch 5 | 12.23 | 21/21 | 0.0005 [0.0000, 0.0015] | 19 | yes |
+| warning, abstain | epoch 5 | 12.23 | 10/21 | 0.0010 [0.0000, 0.0026] | 9 |  |
+| early leader | epoch 10 | 23.53 | 21/21 | 0.0021 [0.0004, 0.0041] | 11 |  |
+| override rule | epoch 10 | 23.99 | 21/21 | 0.0017 [0.0003, 0.0034] | 13 |  |
+| warning, abstain | epoch 10 | 23.99 | 5/21 | 0.0007 [0.0000, 0.0017] | 3 |  |
+| early leader | epoch 20 | 47.07 | 21/21 | 0.0017 [0.0005, 0.0034] | 8 |  |
+| override rule | epoch 20 | 47.52 | 21/21 | 0.0017 [0.0004, 0.0034] | 7 |  |
+| warning, abstain | epoch 20 | 47.52 | 10/21 | 0.0009 [0.0000, 0.0019] | 5 |  |
+| successive halving | start 1 | 4.67 | 21/21 | 0.0007 [0.0002, 0.0013] | 13 | yes |
+| successive halving | start 2 | 9.41 | 21/21 | 0.0007 [0.0001, 0.0015] | 15 |  |
+| successive halving | start 5 | 23.66 | 21/21 | 0.0013 [0.0004, 0.0024] | 9 |  |
+| successive halving (factor 3) | start 1 | 4.08 | 21/21 | 0.0008 [0.0000, 0.0018] | 15 | yes |
+| successive halving (factor 3) | start 2 | 8.27 | 21/21 | 0.0014 [0.0002, 0.0034] | 11 |  |
+| successive halving (factor 3) | start 5 | 20.61 | 21/21 | 0.0009 [0.0004, 0.0014] | 11 |  |
+| full fine-tuning | best validation | 47.07 | 21/21 | 0.0003 [0.0000, 0.0006] | 15 | yes |
+| Hyperband (factor 3) | R 3 | 3.23 | 21/21 | 0.0030 [0.0016, 0.0044] | 8.9 |  |
+| Hyperband (factor 3) | R 5 | 5.59 | 21/21 | 0.0026 [0.0017, 0.0035] | 9.1 |  |
+| Hyperband (factor 3) | R 10 | 20.80 | 21/21 | 0.0014 [0.0007, 0.0022] | 13.5 |  |
+| Hyperband (factor 3) | R 20 | 43.01 | 21/21 | 0.0016 [0.0007, 0.0029] | 9.4 |  |
+
+##### Matched compute: override rule at epoch 3 against racing
+
+Rule: 7.52 GPU-minutes, mean regret 0.0006 [0.0001, 0.0016]. Comparators: every racing configuration at no more compute. Difference: rule minus comparator (positive: the comparator has lower regret).
+
+| comparator | setting | GPU-minutes | comparator regret | rule minus comparator [95% CI] |
+|---|---|---|---|---|
+| early leader | epoch 1 | 2.35 | 0.0031 | -0.0025 [-0.0054, -0.0004] |
+| early leader | epoch 2 | 4.71 | 0.0010 | -0.0004 [-0.0009, -0.0000] |
+| early leader | epoch 3 | 7.06 | 0.0006 | +0.0000 [+0.0000, +0.0001] |
+| successive halving | start 1 | 4.67 | 0.0007 | -0.0001 [-0.0008, +0.0007] |
+| successive halving (factor 3) | start 1 | 4.08 | 0.0008 | -0.0002 [-0.0008, +0.0002] |
+| Hyperband (factor 3) | R 3 | 3.23 | 0.0030 | -0.0023 [-0.0039, -0.0010] |
+| Hyperband (factor 3) | R 5 | 5.59 | 0.0026 | -0.0019 [-0.0026, -0.0012] |
+
+- Verdict, all racing: racing dominates: lower mean regret than the rule for early leader epoch 3 (inconclusive, interval spans zero).
+- Verdict, successive halving and Hyperband (A4 iii): the rule matches or beats racing (no comparator has lower mean regret).
+
+##### The rule at its other budgets (secondary)
+
+| rule budget | rule regret | comparators at no more compute | with lower mean regret | largest difference [95% CI] |
+|---|---|---|---|---|
+| epoch 1 | 0.0031 | 1 | 0 | early leader epoch 1: +0.0000 [+0.0000, +0.0000] |
+| epoch 2 | 0.0011 | 5 | 3 | successive halving start 1: +0.0004 [-0.0004, +0.0016] |
+| epoch 3 | 0.0006 | 7 | 1 | early leader epoch 3: +0.0000 [+0.0000, +0.0001] |
+| epoch 5 | 0.0005 | 10 | 0 | early leader epoch 5: -0.0001 [-0.0003, +0.0000] |
+| epoch 10 | 0.0017 | 14 | 10 | early leader epoch 5: +0.0011 [-0.0009, +0.0032] |
+| epoch 20 | 0.0017 | 16 | 11 | early leader epoch 5: +0.0011 [-0.0009, +0.0032] |
+
+##### Agreement diagnostic
+
+Agree: no other candidate's validation score after k epochs is above H-score's choice (the rule raises no warning). On agreeing decisions the early leader is H-score's choice.
+
+| epoch | agree | H-score regret, agree | H-score regret, disagree | early leader regret, disagree | H-score minus early leader, disagree |
+|---|---|---|---|---|---|
+| 1 | 17/21 | 0.0009 [0.0001, 0.0018] | 0.0026 [0.0000, 0.0052] | 0.0126 [0.0004, 0.0211] | -0.0100 [-0.0159, -0.0004] |
+| 2 | 12/21 | 0.0003 [0.0000, 0.0008] | 0.0025 [0.0012, 0.0032] | 0.0020 [0.0000, 0.0045] | +0.0005 [-0.0019, +0.0025] |
+| 3 | 12/21 | 0.0009 [0.0000, 0.0024] | 0.0017 [0.0004, 0.0027] | 0.0002 [0.0000, 0.0010] | +0.0015 [-0.0003, +0.0025] |
+| 5 | 10/21 | 0.0010 [0.0000, 0.0026] | 0.0014 [0.0003, 0.0024] | 0.0002 [0.0000, 0.0007] | +0.0012 [-0.0002, +0.0024] |
+| 10 | 5/21 | 0.0007 [0.0000, 0.0017] | 0.0014 [0.0002, 0.0034] | 0.0026 [0.0003, 0.0053] | -0.0012 [-0.0046, +0.0025] |
+| 20 | 10/21 | 0.0009 [0.0000, 0.0019] | 0.0016 [0.0001, 0.0046] | 0.0025 [0.0003, 0.0049] | -0.0009 [-0.0043, +0.0042] |
+
+#### nlp (points)
+
+90 decisions, 7 encoders; the 12.27 curves stop at epoch 3 (the 10-epoch extension of 12.28 is not an input of this design), so every method stops there.
+
+| method | setting | GPU-minutes per decision | chosen | mean regret [95% cluster CI] | zero regret | on the frontier |
+|---|---|---|---|---|---|---|
+| static H-score |  | 1.76 | 90/90 | 2.59 [1.00, 3.93] | 32 | yes |
+| early leader | epoch 1 | 5.11 | 90/90 | 1.64 [0.46, 3.33] | 40 | yes |
+| override rule | epoch 1 | 6.88 | 90/90 | 2.16 [0.60, 4.05] | 34 |  |
+| warning, abstain | epoch 1 | 6.88 | 25/90 | 0.70 [0.00, 2.08] | 17 |  |
+| early leader | epoch 2 | 10.16 | 90/90 | 1.50 [0.43, 3.28] | 38 |  |
+| override rule | epoch 2 | 11.92 | 90/90 | 2.06 [0.47, 3.95] | 35 |  |
+| warning, abstain | epoch 2 | 11.92 | 20/90 | 0.90 [0.00, 3.45] | 16 |  |
+| early leader | epoch 3 | 15.20 | 90/90 | 0.97 [0.27, 2.03] | 48 | yes |
+| override rule | epoch 3 | 16.96 | 90/90 | 1.61 [0.39, 3.09] | 45 |  |
+| warning, abstain | epoch 3 | 16.96 | 24/90 | 0.50 [0.00, 1.56] | 17 |  |
+| successive halving | rungs 1,2,3 | 9.45 | 90/90 | 1.26 [0.43, 2.69] | 41 | yes |
+| successive halving (factor 3) | rungs 1,2,3 | 7.28 | 90/90 | 1.62 [0.42, 3.64] | 36 | yes |
+| Hyperband (factor 3) | R 3 | 7.99 | 90/90 | 1.76 [0.78, 3.12] | 31.2 |  |
+
+##### Matched compute: override rule at epoch 3 against racing
+
+Rule: 16.96 GPU-minutes, mean regret 1.61 [0.39, 3.09]. Comparators: every racing configuration at no more compute. Difference: rule minus comparator (positive: the comparator has lower regret).
+
+| comparator | setting | GPU-minutes | comparator regret | rule minus comparator [95% CI] |
+|---|---|---|---|---|
+| early leader | epoch 1 | 5.11 | 1.64 | -0.03 [-0.38, +0.39] |
+| early leader | epoch 2 | 10.16 | 1.50 | +0.11 [-0.38, +0.63] |
+| early leader | epoch 3 | 15.20 | 0.97 | +0.64 [-0.04, +1.31] |
+| successive halving | rungs 1,2,3 | 9.45 | 1.26 | +0.35 [-0.11, +0.84] |
+| successive halving (factor 3) | rungs 1,2,3 | 7.28 | 1.62 | -0.01 [-0.63, +0.61] |
+| Hyperband (factor 3) | R 3 | 7.99 | 1.76 | -0.15 [-0.77, +0.41] |
+
+- Verdict, all racing: racing dominates: lower mean regret than the rule for early leader epoch 2 (inconclusive, interval spans zero); early leader epoch 3 (inconclusive, interval spans zero); successive halving rungs 1,2,3 (inconclusive, interval spans zero).
+- Verdict, successive halving and Hyperband (A4 iii): racing dominates: lower mean regret than the rule for successive halving rungs 1,2,3 (inconclusive, interval spans zero).
+
+##### The rule at its other budgets (secondary)
+
+| rule budget | rule regret | comparators at no more compute | with lower mean regret | largest difference [95% CI] |
+|---|---|---|---|---|
+| epoch 1 | 2.16 | 1 | 1 | early leader epoch 1: +0.53 [+0.07, +0.92] |
+| epoch 2 | 2.06 | 5 | 5 | successive halving rungs 1,2,3: +0.80 [+0.04, +1.63] |
+| epoch 3 | 1.61 | 6 | 3 | early leader epoch 3: +0.64 [-0.04, +1.31] |
+
+##### Agreement diagnostic
+
+Agree: no other candidate's validation score after k epochs is above H-score's choice (the rule raises no warning). On agreeing decisions the early leader is H-score's choice.
+
+| epoch | agree | H-score regret, agree | H-score regret, disagree | early leader regret, disagree | H-score minus early leader, disagree |
+|---|---|---|---|---|---|
+| 1 | 25/90 | 0.70 [0.00, 2.08] | 3.32 [1.85, 4.38] | 2.00 [0.48, 3.78] | +1.32 [-0.83, +3.40] |
+| 2 | 20/90 | 0.90 [0.00, 3.45] | 3.07 [1.52, 4.34] | 1.66 [0.53, 3.58] | +1.41 [-0.86, +3.36] |
+| 3 | 24/90 | 0.50 [0.00, 1.56] | 3.35 [1.79, 4.43] | 1.14 [0.36, 2.47] | +2.21 [+0.29, +3.78] |
+
+Reproduction checks passed: every StudentBERT and NLP row of regret_compute.tsv (12.27) at full precision; studentbert successive halving start 1 minus static -0.0006 [-0.0011, -0.0001] (12.30, StudentBERT).
+
+_Read: at the rule's operating point (the override rule at epoch 3), on StudentBERT the rule (0.0006
+at 7.52 GPU-minutes) has no higher mean regret than any successive-halving or Hyperband
+configuration at no more compute, so the A4 (iii) verdict is that the rule matches or beats
+successive halving. The all-racing verdict is racing dominates only through the early leader at
+epoch 3 (0.0006 at 7.06 GPU-minutes; 18 zero-regret decisions against the rule's 17), a difference
+that prints +0.0000 with interval [+0.0000, +0.0001]: the report calls it inconclusive, and the
+interval's lower bound is exactly zero rather than below it. On NLP the rule (1.61 at 16.96
+GPU-minutes) has higher mean regret than the early leader at epoch 3 (0.97 at 15.20; +0.64 [-0.04,
++1.31]), the early leader at epoch 2 (1.50; +0.11 [-0.38, +0.63]) and successive halving over rungs
+1,2,3 (1.26 at 9.45; +0.35 [-0.11, +0.84]), so by the verdict rule racing dominates on NLP,
+including for A4 (iii); every one of these intervals spans zero, so none is a clear loss. Hyperband
+is on no frontier: on StudentBERT it is behind successive halving with factor 3 at similar compute
+(0.0030 at 3.23 and 0.0026 at 5.59 against 0.0008 at 4.08), and on NLP it has 1.76 at 7.99.
+Agreement diagnostic at epoch 3: on NLP, H-score and the race agree on 24/90 decisions, where
+H-score's regret is 0.50 [0.00, 1.56]; on the disagreeing decisions H-score's regret is 3.35 against
+the early leader's 1.14, a difference of +2.21 [+0.29, +3.78], the only epoch-3 diagnostic interval
+that excludes zero. On StudentBERT the split points the same way but is inconclusive (12/21 agree;
++0.0015 [-0.0003, +0.0025])._
