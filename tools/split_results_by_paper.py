@@ -8,13 +8,13 @@ one of four derived files, by the explicit table below, and writes an index of w
 
   PAPER_B_RESULTS.md  original reliable-transfer results, estimator comparisons, reversal
                       pipeline, NLP cross-check, fresh-seed validation, warning signal, PARC
-                      (12.3 to 12.21, 12.32, 13, 13.1, 14 and its subsections, 15.1)
+                      (12.3 to 12.21, 12.32, 13, 13.1, 14 and its subsections, 15.1, 15.6)
   PAPER_C_RESULTS.md  trajectories, compute, Quick-Tune, multi-fidelity and selective trust
-                      (12.22 to 12.31, 15.2, and later 12.x by their entry)
+                      (12.22 to 12.31, 15.2, 15.7, and later 12.x by their entry)
   SHARED_RESULTS.md   methods, datasets and the transfer benchmark both papers rest on
-                      (0, 0.1, 12, 12.1, 12.33, 15, 15.3)
+                      (0, 0.1, 12, 12.1, 12.33, 15, 15.3, 15.5)
   OTHER_RESULTS.md    sections of the other papers (Paper A, LAK, the TLT paper; 1 to 11, 12.2,
-                      15.4)
+                      15.4, 15.8)
 
 It stops if any section is unassigned or assigned twice, or if the sections do not reassemble
 RESULTS.md byte for byte, so a new section must be given a paper before the files can be rebuilt.
@@ -44,7 +44,8 @@ ASSIGN = {"head": "S", "0": "S", "0.1": "S",
           **{f"12.{i}": "B" for i in range(3, 22)},
           **{f"12.{i}": "C" for i in range(22, 32)}, "12.32": "B", "12.33": "S",
           "13": "B", "13.1": "B", "14": "B", **{f"14.{i}": "B" for i in range(1, 11)},
-          "15": "S", "15.1": "B", "15.2": "C", "15.3": "S", "15.4": "O"}
+          "15": "S", "15.1": "B", "15.2": "C", "15.3": "S", "15.4": "O",
+          "15.5": "S", "15.6": "B", "15.7": "C", "15.8": "O"}
 HEADING = re.compile(r"^(#{2,3}) (\d+(?:\.\d+)?)[. ]", re.M)
 
 

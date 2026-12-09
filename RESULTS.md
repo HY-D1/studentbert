@@ -5293,3 +5293,267 @@ of zero" and "only survivor" are too strong, although the largest full-scale cro
 +0.0011, against +0.0070 for EdNet in-domain. The rest are 15 exact ties, a stale summary value in
 section 8, wording errors, an unstated table design in section 4, and values with no surviving
 source, now marked._
+
+### 15.5 Follow-up: shared items and the follow-up report (section 0)
+
+Task: Harry (2026-12-08) asked that the open items of section 15 be checked against the cluster's
+logs and data before any fix: section 0's seed and provenance lines, and four soundness questions
+(the 4 dp ties behind PC-1, PB-12 as one comparison among several, whether the Quick-Tune ties of
+PC-5 are ties of the true accuracies, and the section 11 duplicate medians at full precision).
+Evidence class: post hoc, descriptive. analysis/crosscheck_20261208_followup.py recomputes from
+pinned inputs and changes no rule and no result. It aborts unless F2 reproduces the floor 0.0003 and
+the 12.30 seed spread by the recorded rule, F3 the section 11 values as printed (0.0198 and 0.0423
+for assist2017, largest difference 0.0700), and F4 the stored-value cells of the cross-check. It was
+run on md5-verified copies of the cluster inputs while it was written. After the first runs the F4
+statistics were restricted to the runs the cells read and the seed spread was added to F2. After an
+independent review of the first report, on the same data: the F4 tolerance was lowered from 1e-4 to
+1e-5 (at 1e-4 the first fitting n was too small for some runs with large evaluation sets, which
+inflated the reported deviation), a check that each inferred n divides the largest n of its task and
+a count of constant runs were added, F2 gained the gaps between the tied candidates, F2 and F3
+gained the reproduction checks above, and F1 now counts executions, lists the rows outside the
+primary analysis and says StudentBERT instead of KT (its rows include the dropout, next-skill and
+probe tasks, not only knowledge tracing). No cell value changed. This patcher pins the report, and
+on the cluster it checks the report the script writes there against the same md5. Rounding: the
+exact value, rounded once, ties half away from zero.
+
+Files (md5): analysis/crosscheck_20261208_followup.py 16fab9bb52b8936c37a0e93841ce64c6,
+tests/test_crosscheck_20261208_followup.py f9685abf0b12b3a9161c66b2124cd4d7,
+crosscheck_20261208_followup_report.md 77073e607aca31fc100b4611a67eec01; the report is written to
+benchmark_final/ on the cluster.
+
+Corrections:
+
+- PS-3 (0). "up to 6 (42, 1, 2, 3, 4, 5)": in the primary analysis of executions.tsv the StudentBERT
+  fine-tunes (all tasks) use seeds 42 and 1 to 7; seeds 6 and 7 appear only in the W7 dropout runs
+  of the 8.2 grid (6 and 7 executions, 24 and 28 rows; report part F1), rows outside the primary
+  analysis also carry them (16 executions), and 3 executions have no fine-tuning seed. The NLP
+  estimator scores and short fine-tunes use 42 and 1 to 8 (task4_scores.jsonl 1, 2, 42;
+  task4_scores_fresh.jsonl 3, 4, 5; task4_scores_p3.jsonl 6, 7, 8); the estimator scores on
+  StudentBERT (the tg1_task2_kt files) and on Quick-Tune use 42, 1, 2. Read: StudentBERT fine-tuning
+  seeds up to 6 (42 and 1 to 5; some sections use 42, 1, 2 only), except the 8.2 dropout grid (and
+  the section 8 summary and 15.4, which quote it), which uses 42 and 1 to 7; NLP seeds 42 and 1 to
+  8; estimator seeds 42, 1, 2 on StudentBERT and Quick-Tune.
+- PS-4 (0). "each number traces to a W&B run + committed config": not every value does. Section 12
+  records 4 log-only executions among its 1,767 ("1,763 W&B-verified, 4 log-only"); the NLP gold is
+  the published means of the paper's Table 2 (configs/task4/bassignana2022_table2.tsv), and the NLP
+  scripts (scripts/task4_*.py) log nothing to W&B; the Quick-Tune values come from the Quick-Tune
+  meta-dataset; PO-3 (15.4) read the cells of 3.3, 8.2 and 11 on 4 dp log banners (section 11 itself
+  names no basis; 15.8, PO-11); and the values of 15.4, PO-8 have no surviving source. Read: the
+  StudentBERT fine-tunes trace to W&B runs and committed configs, with these exceptions.
+
+Report as written by analysis/crosscheck_20261208_followup.py, its title replaced by this heading
+and its headings lowered two levels:
+
+Post-hoc diagnostic for the cross-check of 2026-12-08; it changes no rule and no result.
+
+Evidence class: post hoc, descriptive. Items: F1 section 0 seeds; F2 PC-1 at full precision; F3 section 11 duplicate medians; F4 PC-5 on snapped Quick-Tune accuracies. Rounding: exact Fractions, rounded once, ties half away from zero.
+
+Inputs: benchmark_final/trajectories.tsv e93329cbc69ae8a3af843c544d43793b, benchmark_final/reversal_pairs.tsv 8f57558d142869b3e34a35ad18d095f7, benchmark_final/executions.tsv 92a3e5250b50727f911fe6f09d4b225b, benchmark_final/regret_compute.tsv d77242c6243450571be358a5661c5ca6, benchmark_final/trajectory_analysis.tsv b6fb4d2fb7d63ce1b2aa8ee7f57e5a85, benchmark_final/qt_reversal.tsv 9fc1b8f63f4978e6b9728edc2d02a1cf, task4_scores.jsonl 9dfe5d930681ec04d79cb52c149bbc4e, task4_scores_fresh.jsonl 20c403eb43ade91bac987af41538299e, task4_scores_p3.jsonl 34ef47d06f1e7d155c585547a51f9220, qt_scores.jsonl b7f48f2f5c6ee9c45ce17201a6d2f9ea, features/extract_log.jsonl 50ea8a9ba8fd20713c25211fd30c6f8e, micro/micro/unnormalized_args_table.csv ae6347588476031b1a4c3d7d90ee464a, micro/micro/eval_top1.json 3a6a9423328d49aa0e24b9ef3a49d839, micro/micro/train_time.json 9e9a7f4709143249f08ddcaa04081606, micro/micro/eval_time.json 5deca7e8e41dcf78fdf15a9994641424, tg1_task2_kt_algebra2005.jsonl 268ff75c4c59a23b2fa4d9bcc85b60aa, tg1_task2_kt_algebra2006.jsonl d0f758940ee42bfdd8275e00ff12fe49, tg1_task2_kt_assist2009.jsonl 5823dd2999f96921409b9cce5272d924, tg1_task2_kt_assist2017.jsonl f8a29e8c85e022e3306350ee159e31ff, tg1_task2_kt_bridge2006.jsonl 38235d16b5d18d72d97bb9d8b9a9a0e0, tg1_task2_kt_ednet.jsonl 59096f8a8941896c18ca60515ffdd9f2, tg1_task2_kt_junyi.jsonl bc1af53d5d042f25d57057952795dad0, benchmark_final/early_ft_epochs.tsv 602d8f8e997384835453edcc45e8e6da, wandb_by_id.jsonl 5e75c932fc9e133b3283502d9f700623, mini/mini/eval_top1.json 9dfcec45df4f9204a09519b8c29bac58, log group s11_n1366 (kt_assist_fromednet_n1366d[12]_src_n3000_seed*.log + kt_junyi_fromednet_n1366d[12]_src_n3000_seed*.log): 48 files, manifest md5 3eac63da7cbb90e26c1a0d5e61c14281.
+
+Code: crosscheck_20261208_paperC.py 98bf5aafc7ca8e36ed2f8aa8b0e34a67, crosscheck_20261208_other.py f5948fae3972890f81d1d9bc4003be60, regret_compute.py fd4288700ffd9af74fe92911371935ae, selective_trust.py 561f9d471f9df4686c35bf6f5c7129a0, noise_floor.py fcc5c16b485fc061a04ff43599851224, trajectory_analysis.py 4e524cb49c5da4fead0aea6ffa0417ac, qt_reversal.py 1877ad66cf8d54f28fddf358aa9c2791.
+
+#### F1. Section 0: seeds used by the recorded runs
+
+StudentBERT executions (benchmark_final/executions.tsv, tasks dropout, kt, kt_baseline, next_skill, probe; rows with valid_for_primary_analysis = yes: 3932 rows, one per metric, of 1767 executions; an execution is a (run_id, log_file, slurm_job_id) triple), by fine-tuning seed:
+
+| fine-tuning seed | executions | rows |
+|---|---|---|
+| 1 | 348 | 772 |
+| 2 | 347 | 768 |
+| 3 | 235 | 518 |
+| 4 | 236 | 522 |
+| 5 | 236 | 522 |
+| 6 | 6 | 24 |
+| 7 | 7 | 28 |
+| 42 | 349 | 772 |
+| (none) | 3 | 6 |
+
+Executions with a fine-tuning seed outside 42, 1, 2, 3, 4, 5:
+
+| campaign | track | task | seed | executions | rows |
+|---|---|---|---|---|---|
+| W7 | C-drop | dropout | 6 | 6 | 24 |
+| W7 | C-drop | dropout | 7 | 7 | 28 |
+
+Rows outside the primary analysis (valid_for_primary_analysis not yes): 1651 rows of 517 executions; those with a fine-tuning seed outside the six:
+
+| campaign | track | task | seed | exclusion reason | executions |
+|---|---|---|---|---|---|
+| W5 |  | next_skill | 6 | no benchmark family matches this run name | 2 |
+| W5 |  | next_skill | 7 | no benchmark family matches this run name | 2 |
+| W7 | C-drop | dropout | 6 | duplicate within 0.0005 of job 8148053 | 1 |
+| W7 | C-drop | dropout | 6 | duplicate within 0.0005 of job 8159616 | 1 |
+| W7 | C-drop | dropout | 6 | duplicate within 0.0005 of job 8160894 | 1 |
+| W7 | C-drop | dropout | 6 | unresolved duplicate: copies differ by 0.1262 > 0.0005; investigate provenance (MRAP F) | 2 |
+| W7 | C-drop | dropout | 6 | unresolved duplicate: copies differ by 0.1795 > 0.0005; investigate provenance (MRAP F) | 2 |
+| W7 | C-drop | dropout | 7 | duplicate within 0.0005 of job 8155938 | 1 |
+| W7 | C-drop | dropout | 7 | duplicate within 0.0005 of job 8159861 | 1 |
+| W7 | C-drop | dropout | 7 | duplicate within 0.0005 of job 8160975 | 1 |
+| W7 | C-drop | dropout | 7 | unresolved duplicate: copies differ by 0.0135 > 0.0005; investigate provenance (MRAP F) | 2 |
+
+NLP estimator scores (each NLP short fine-tune uses its estimator seed):
+
+| file | seeds | records |
+|---|---|---|
+| task4_scores.jsonl | 1, 2, 42 | 630 |
+| task4_scores_fresh.jsonl | 3, 4, 5 | 630 |
+| task4_scores_p3.jsonl | 6, 7, 8 | 630 |
+
+Quick-Tune estimator seeds (qt_scores.jsonl): 1, 2, 42. StudentBERT estimator seeds (the 7 tg1_task2_kt files): 1, 2, 42.
+
+check: F1 StudentBERT fine-tuning seeds 1, 2, 3, 4, 5, 6, 7, 42; outside the six: W7 C-drop dropout seed 6 6 executions; W7 C-drop dropout seed 7 7 executions; NLP estimator seeds 1, 2, 3, 4, 5, 6, 7, 8, 42; Quick-Tune estimator seeds 1, 2, 42; StudentBERT estimator seeds 1, 2, 42; outside the primary analysis 1651 rows, seeds outside the six in 16 executions
+
+#### F2. PC-1: the decisions tied at 4 dp, at full precision
+
+21 StudentBERT decisions (regret_compute.studentbert). Full precision: best_val_auc of benchmark_final/early_ft_epochs.tsv (source "W&B full precision", the W&B best/val_auc), which rounds to the 4 dp maximum of the stored validation AUC for every candidate of every decision. Rule F: the floor's rule (ties by H-score order); rule N: ties by candidate name.
+
+| decision | candidates tied at 4 dp | full-precision best validation AUC | higher at full precision | gap (higher minus the next) | pick, rule F | pick, rule N |
+|---|---|---|---|---|---|---|
+| assist2009/2 | src:algebra2006, src:assist2009 | src:algebra2006 0.8898129580291839; src:assist2009 0.8898185717070637 | src:assist2009 | 5.6e-06 | src:assist2009 | src:algebra2006 |
+| assist2009/42 | src:ednet, src:junyi | src:ednet 0.8900517360885482; src:junyi 0.890141957458791 | src:junyi | 9e-05 | src:junyi | src:ednet |
+| bridge2006/2 | src:algebra2006, src:bridge2006 | src:algebra2006 0.7881806954865563; src:bridge2006 0.7881895089572664 | src:bridge2006 | 8.8e-06 | src:bridge2006 | src:algebra2006 |
+
+Decisions with a single maximum at full precision: 21 of 21. The full-precision maximum is the pick of rule F in 21 of 21 and the pick of rule N in 18 of 21.
+
+Floor with the full-precision maximum as the pick: mean regret 0.000252089, rounded once 0.0003, zero regret 15 of 21; rule F gives 0.000252089 (0.0003).
+
+Spread over the fine-tuning seeds (12.30: each seed's pick by best validation AUC, mean regret over the 7 targets). Recorded rule: the 4 dp stored values, ties to the candidate name (noise_floor.sb_spread); full precision: the W&B best validation AUC.
+
+| fine-tuning seed | spread, recorded rule (4 places) | spread, full precision (9 places) | rounded once |
+|---|---|---|---|
+| 1 | 0.0004 | 0.000378134 | 0.0004 |
+| 2 | 0.0009 | 0.000321901 | 0.0003 |
+| 3 | 0.0001 | 0.000075220 | 0.0001 |
+| 4 | 0.0001 | 0.000075220 | 0.0001 |
+| 5 | 0.0004 | 0.000378134 | 0.0004 |
+| 42 | 0.0003 | 0.000056233 | 0.0001 |
+
+Target-seed cells: 42; tied at 4 dp: 3 (assist2009/2, bridge2006/2, assist2009/42); with more than one maximum at full precision: 0; pick changed at full precision: 3 (assist2009/2, bridge2006/2, assist2009/42). Range of the spread: recorded rule 0.0001 to 0.0009, full precision 0.0001 to 0.0004.
+
+check: F2 3 decisions tied at 4 dp, 21 of 21 with a single maximum at full precision; full-precision pick equals rule F in 21 and rule N in 18 of 21; floor 0.0003 (0.000252089), zero regret 15 of 21; spread cells tied at 4 dp 3 of 42, picks changed 3; spread range recorded rule 0.0001 to 0.0009, full precision 0.0001 to 0.0004
+
+#### F3. Section 11, the 1,366 row: duplicate-execution medians on both bases
+
+48 executions joined (log View run id to the W&B export; every 4 dp log banner equals its W&B test/auc rounded to 4 dp). Per target and pretraining draw: the median and the largest absolute difference over the 6 seed pairs. Exact values, then rounded once to 4 dp (ties half away from zero).
+
+| target, draw | median, banners (exact) | rounded | median, W&B full precision (9 places) | rounded | max, banners | max, W&B (6 places) |
+|---|---|---|---|---|---|---|
+| assist2017 d1 | 0.01985 | 0.0199 | 0.019897558 | 0.0199 | 0.0700 | 0.069925 |
+| assist2017 d2 | 0.04225 | 0.0423 | 0.042239397 | 0.0422 | 0.0573 | 0.057324 |
+| junyi d1 | 0.0403 | 0.0403 | 0.040351657 | 0.0404 | 0.0480 | 0.047981 |
+| junyi d2 | 0.0209 | 0.0209 | 0.020853506 | 0.0209 | 0.0497 | 0.049791 |
+
+Range of the medians: banners 0.0199 to 0.0423, largest difference 0.0700; W&B full precision 0.0199 to 0.0422, largest difference 0.0699.
+
+check: F3 duplicate medians, banners 0.0199 to 0.0423 (max 0.0700); W&B full precision 0.0199 to 0.0422 (max 0.0699); assist2017 d2 0.042239397 at full precision
+
+#### F4. PC-5: the Quick-Tune ties on the snapped accuracies
+
+Snapped accuracy: 100 k / n with n the smallest evaluation-set size (up to 20000) for which all 50 stored values of the run lie within 1e-05 of a multiple of 100 / n; n is inferred from the values, not read from Quick-Tune's split code. Cells C3 to C10 of PC-5 are recomputed exactly on the snapped values, with the same rules and the same regret_compute.boot_ci resamples. The statistics below cover only the runs those cells read. Largest n: the largest inferred n over the runs read; runs whose n does not divide the largest n of their task: a run on a different evaluation set would show here. A run whose 50 values are all equal fits the coarsest grid that holds its value, so for a constant run n is not an evaluation-set size.
+
+| runs read | runs | tasks | values | stored value is the nearest double of the snapped value | largest deviation | largest n | runs whose n does not divide their task's largest n | constant runs | smallest n of a non-constant run | inferred n (runs) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| mini, trajectories.tsv (C3) | 638 | 30 | 31900 | 24832 | 3.09e-06 | 5648 | 0 | 11 | 152 | 21 (1), 36 (1), 38 (1), 50 (1), 78 (1), 152 (24), 156 (1), 168 (46), 200 (71), 208 (24), 216 (22), 232 (24), 264 (23), 304 (47), 312 (22), 360 (44), 376 (24), 392 (1), 400 (23), 512 (22), 584 (23), 688 (21), 816 (42), 832 (21), 960 (20), 1568 (17), 2000 (18), 2520 (15), 5624 (13), 5648 (25) |
+| micro, trajectories.tsv (C4 to C6) | 674 | 30 | 33700 | 32593 | 2.41e-06 | 160 | 0 | 18 | 80 | 20 (1), 32 (1), 38 (1), 40 (1), 80 (8), 152 (45), 160 (617) |
+| micro, the median curves of regret_compute.quicktune (C8 to C10) | 6053 | 30 | 302650 | 292972 | 3.61e-06 | 160 | 0 | 152 | 76 | 1 (2), 10 (2), 16 (8), 19 (1), 20 (15), 32 (16), 38 (2), 40 (12), 76 (6), 80 (24), 152 (423), 160 (5542) |
+
+| cell | exact on the stored binary values | exact on the snapped values | equal | exact tie at 2 places | record's rule | note |
+|---|---|---|---|---|---|---|
+| C3 | 3/40 | 3/40 | yes | yes | 0.08 | 30 tasks; leader changes on the snapped values: 0 |
+| C4 | 205/8 | 205/8 | yes | yes | 25.63 | budget 1; followed 3, on the snapped values 3 (the same set) |
+| C5 | 205/8 | 205/8 | yes | yes | 25.63 | budget 2; followed 3, on the snapped values 3 (the same set) |
+| C6 | 205/8 | 205/8 | yes | yes | 25.63 | budget 3; followed 3, on the snapped values 3 (the same set) |
+| C8 | 189/8 | 189/8 | yes | yes | 23.63 | override rule, epoch 1, CI lower end; choices changed on the snapped values: 0 of 90 |
+| C9 | 5/8 | 5/8 | yes | yes | 0.63 | early leader, epoch 30, CI upper end; choices changed on the snapped values: 0 of 90 |
+| C10 | 5/8 | 5/8 | yes | yes | 0.63 | override rule, epoch 30, CI upper end; choices changed on the snapped values: 0 of 90 |
+
+Cells: 7; equal on both readings 7; exact ties at 2 places on the snapped values 7. Largest deviation of a value read 3.61e-06, against the tolerance 1e-05 and the smallest grid spacing 100 / 5648 = 0.0177; runs off their task's grid: 0.
+
+check: F4 7 Quick-Tune cells, 7 equal on the stored and the snapped values, 7 exact ties at 2 places on the snapped values; largest deviation of a value read 3.61e-06 (tolerance 1e-05, smallest spacing 0.0177); runs off their task's grid 0; C3 0.08; C4 25.63; C5 25.63; C6 25.63; C8 23.63; C9 0.63; C10 0.63
+
+#### Check lines
+
+check: F1 StudentBERT fine-tuning seeds 1, 2, 3, 4, 5, 6, 7, 42; outside the six: W7 C-drop dropout seed 6 6 executions; W7 C-drop dropout seed 7 7 executions; NLP estimator seeds 1, 2, 3, 4, 5, 6, 7, 8, 42; Quick-Tune estimator seeds 1, 2, 42; StudentBERT estimator seeds 1, 2, 42; outside the primary analysis 1651 rows, seeds outside the six in 16 executions
+check: F2 3 decisions tied at 4 dp, 21 of 21 with a single maximum at full precision; full-precision pick equals rule F in 21 and rule N in 18 of 21; floor 0.0003 (0.000252089), zero regret 15 of 21; spread cells tied at 4 dp 3 of 42, picks changed 3; spread range recorded rule 0.0001 to 0.0009, full precision 0.0001 to 0.0004
+check: F3 duplicate medians, banners 0.0199 to 0.0423 (max 0.0700); W&B full precision 0.0199 to 0.0422 (max 0.0699); assist2017 d2 0.042239397 at full precision
+check: F4 7 Quick-Tune cells, 7 equal on the stored and the snapped values, 7 exact ties at 2 places on the snapped values; largest deviation of a value read 3.61e-06 (tolerance 1e-05, smallest spacing 0.0177); runs off their task's grid 0; C3 0.08; C4 25.63; C5 25.63; C6 25.63; C8 23.63; C9 0.63; C10 0.63
+
+_Read: section 0's seed line understates the seeds used (StudentBERT fine-tunes 42 and 1 to 7, NLP
+42 and 1 to 8), and its provenance line holds for the StudentBERT fine-tunes, with the exceptions
+listed in PS-4._
+
+### 15.6 Follow-up: Paper B (section 14.10)
+
+Task: the PB-12 question of 15.5. Evidence class: post hoc, read from RESULTS.md 14.10,
+docs/paperB_c2_racing_design.md and docs/paperB_c2_racing_amendment1.md; nothing is recomputed.
+
+Corrections:
+
+- PB-14 (14.10; 15.1, PB-12). PB-12 is one of 7 paired comparisons in the StudentBERT
+  matched-compute table of 14.10 (6 on NLP), each with a 95% cluster-bootstrap interval for that
+  comparison alone. Neither 14.10, docs/paperB_c2_racing_design.md nor its amendment 1 adjusts for
+  multiple comparisons; the design (lines 88 to 90) notes that several comparators are checked and
+  only says that a single dominating comparator whose interval spans zero is reported as such, not
+  as a clear loss. PB-12's upper end, -0.000025, is close to zero, and whether it excludes zero
+  after an adjustment was not computed. Read PB-12's "the interval excludes zero" as unadjusted.
+
+_Read: PB-12 is an unadjusted interval, one of 7 StudentBERT comparisons in 14.10; no adjusted
+interval was computed._
+
+### 15.7 Follow-up: Paper C (sections 12.30, 12.31; 15.2)
+
+Task: the PC-1 and PC-5 questions of 15.5. Evidence class: post hoc; the values are in parts F2 and
+F4 of the report in 15.5.
+
+Corrections:
+
+- PC-6 (15.2, PC-1; 12.30). At full precision (the W&B best validation AUC; report part F2) the 3
+  decisions tied at 4 dp are not tied: assist2009/2 src:assist2009 0.8898185717070637 against
+  src:algebra2006 0.8898129580291839 (gap 5.6e-06); assist2009/42 src:junyi 0.890141957458791
+  against src:ednet 0.8900517360885482 (gap 9e-05); bridge2006/2 src:bridge2006 0.7881895089572664
+  against src:algebra2006 0.7881806954865563 (gap 8.8e-06). In each the higher one is the pick of
+  the floor's rule (H-score order), so at full precision no decision is tied, the pick is that of
+  the floor's rule in 21 of 21, and the floor is 0.0003 (0.000252089, zero regret on 15 of 21).
+  PC-1's candidate-name value 0.0005 comes only from the 4 dp values; the gaps are small, so the
+  full-precision order itself is a difference of a few millionths of AUC in two of the three.
+- PC-7 (12.30, 12.30 Read). The spread over the 6 fine-tuning seeds, "seed 1 0.0004, seed 2 0.0009,
+  seed 3 0.0001, seed 4 0.0001, seed 5 0.0004, seed 42 0.0003; range 0.0001 to 0.0009", rests on the
+  same 3 ties (3 of the 42 target-seed cells tie at 4 dp, and the candidate name picks the source
+  with the lower full-precision AUC in each). At full precision no cell ties and the spread is seed
+  1 0.0004, seed 2 0.0003, seed 3 0.0001, seed 4 0.0001, seed 5 0.0004, seed 42 0.0001; range 0.0001
+  to 0.0004. Both readings are in the report; the 12.30 Read's "0.0001 to 0.0009 over the 6 seeds"
+  is the recorded rule's, and at full precision it is 0.0001 to 0.0004.
+- PC-8 (15.2, PC-5). Each stored Quick-Tune accuracy the PC-5 cells read lies within 3.61e-06 of 100
+  k / n, with n the smallest evaluation-set size (up to 20000) at which all 50 stored values of the
+  run lie within 1e-05 of such a multiple (report part F4). n is inferred from the values, not read
+  from Quick-Tune's split code. A run whose values are all equal (11, 18 and 152 runs in the three
+  sets) fits a coarser grid, so for it n is not an evaluation-set size; every other run has n of at
+  least 76. Every inferred n divides the largest n of its task, and the largest deviation is far
+  below the smallest grid spacing (0.0177). On these snapped values every Quick-Tune cell of PC-5
+  (C3, C4 to C6, C8 to C10) has the same exact value as on the stored binary values, with no change
+  of leader, choice or followed set, so the 7 ties hold on both readings. The snapped values remain
+  an inference, not a measurement.
+
+_Read: at full precision the 3 ties behind the StudentBERT floor resolve to the floor's own picks,
+so the floor is 0.0003 with no ties; the seed spread is 0.0001 to 0.0004 at full precision against
+0.0001 to 0.0009 by the recorded rule; the 7 Quick-Tune ties of PC-5 hold on the snapped
+accuracies._
+
+### 15.8 Follow-up: other papers (section 11; 15.4)
+
+Task: the section 11 question of 15.5. Evidence class: post hoc; the values are in part F3 of the
+report in 15.5.
+
+Corrections:
+
+- PO-11 (11; 15.4, PO-3). "differ by up to 0.0700 AUC, median 0.0198 to 0.0423 depending on the
+  cell" describes the 24 duplicated runs of the 1,366 row (48 executions); section 11 names no
+  basis. On the 4 dp log banners (report part F3) the medians are 0.0199 (assist2017 d1, exact
+  0.01985, printed toward zero as 0.0198; PO-3), 0.0423 (assist2017 d2, exact 0.04225), 0.0403
+  (junyi d1) and 0.0209 (junyi d2), largest difference 0.0700; on the full-precision W&B values they
+  are 0.0199, 0.0422, 0.0404 and 0.0209, largest difference 0.0699. PO-3's "the 3.3 and 11 cells
+  were not recomputed at full precision" no longer holds for section 11. Read: differ by up to
+  0.0699 AUC, median 0.0199 to 0.0422 depending on the cell (W&B full precision).
+
+_Read: at full precision the 24 duplicated runs of the 1,366 row (48 executions) differ by up to
+0.0699 AUC, with medians 0.0199 to 0.0422 by cell._

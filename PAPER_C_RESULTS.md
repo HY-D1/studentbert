@@ -1,6 +1,6 @@
 # Paper C: trajectories, compute, Quick-Tune, multi-fidelity and selective trust
 
-Generated from RESULTS.md (md5 467a06198d78b0296bbb8f6486c9363b) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 9f17093ecde59139acda934606b82b1a) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 12.22: 6392724f81af44ab39099997ca3282d3
 - 12.23: 93b91e8062ad824a3ccfde33ef9b5980
@@ -13,6 +13,7 @@ Generated from RESULTS.md (md5 467a06198d78b0296bbb8f6486c9363b) by tools/split_
 - 12.30: 31c2e841fff3d5946d105ce993a5925d
 - 12.31: 4f712713ef0b12879146f0ce0dd81cd7
 - 15.2: 790b4223bcb977a1dc097691ce348e27
+- 15.7: 1976822dc878fc4fb0450d5c7f7495ec
 
 ---
 
@@ -1310,4 +1311,43 @@ _Read: apart from exact ties, no Paper C table contradicts its data. The floor's
 moves it from 0.0003 to 0.0005 on 3 tied decisions; 12.31's item 5(b) holds for the 10-epoch reruns,
 and on the recorded 3-epoch runs only for the early leader at epoch 3; 20 exact ties are printed
 toward zero._
+
+### 15.7 Follow-up: Paper C (sections 12.30, 12.31; 15.2)
+
+Task: the PC-1 and PC-5 questions of 15.5. Evidence class: post hoc; the values are in parts F2 and
+F4 of the report in 15.5.
+
+Corrections:
+
+- PC-6 (15.2, PC-1; 12.30). At full precision (the W&B best validation AUC; report part F2) the 3
+  decisions tied at 4 dp are not tied: assist2009/2 src:assist2009 0.8898185717070637 against
+  src:algebra2006 0.8898129580291839 (gap 5.6e-06); assist2009/42 src:junyi 0.890141957458791
+  against src:ednet 0.8900517360885482 (gap 9e-05); bridge2006/2 src:bridge2006 0.7881895089572664
+  against src:algebra2006 0.7881806954865563 (gap 8.8e-06). In each the higher one is the pick of
+  the floor's rule (H-score order), so at full precision no decision is tied, the pick is that of
+  the floor's rule in 21 of 21, and the floor is 0.0003 (0.000252089, zero regret on 15 of 21).
+  PC-1's candidate-name value 0.0005 comes only from the 4 dp values; the gaps are small, so the
+  full-precision order itself is a difference of a few millionths of AUC in two of the three.
+- PC-7 (12.30, 12.30 Read). The spread over the 6 fine-tuning seeds, "seed 1 0.0004, seed 2 0.0009,
+  seed 3 0.0001, seed 4 0.0001, seed 5 0.0004, seed 42 0.0003; range 0.0001 to 0.0009", rests on the
+  same 3 ties (3 of the 42 target-seed cells tie at 4 dp, and the candidate name picks the source
+  with the lower full-precision AUC in each). At full precision no cell ties and the spread is seed
+  1 0.0004, seed 2 0.0003, seed 3 0.0001, seed 4 0.0001, seed 5 0.0004, seed 42 0.0001; range 0.0001
+  to 0.0004. Both readings are in the report; the 12.30 Read's "0.0001 to 0.0009 over the 6 seeds"
+  is the recorded rule's, and at full precision it is 0.0001 to 0.0004.
+- PC-8 (15.2, PC-5). Each stored Quick-Tune accuracy the PC-5 cells read lies within 3.61e-06 of 100
+  k / n, with n the smallest evaluation-set size (up to 20000) at which all 50 stored values of the
+  run lie within 1e-05 of such a multiple (report part F4). n is inferred from the values, not read
+  from Quick-Tune's split code. A run whose values are all equal (11, 18 and 152 runs in the three
+  sets) fits a coarser grid, so for it n is not an evaluation-set size; every other run has n of at
+  least 76. Every inferred n divides the largest n of its task, and the largest deviation is far
+  below the smallest grid spacing (0.0177). On these snapped values every Quick-Tune cell of PC-5
+  (C3, C4 to C6, C8 to C10) has the same exact value as on the stored binary values, with no change
+  of leader, choice or followed set, so the 7 ties hold on both readings. The snapped values remain
+  an inference, not a measurement.
+
+_Read: at full precision the 3 ties behind the StudentBERT floor resolve to the floor's own picks,
+so the floor is 0.0003 with no ties; the seed spread is 0.0001 to 0.0004 at full precision against
+0.0001 to 0.0009 by the recorded rule; the 7 Quick-Tune ties of PC-5 hold on the snapped
+accuracies._
 

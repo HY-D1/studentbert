@@ -1,6 +1,6 @@
 # Other papers (Paper A, LAK, TLT): sections outside Papers B and C
 
-Generated from RESULTS.md (md5 467a06198d78b0296bbb8f6486c9363b) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 9f17093ecde59139acda934606b82b1a) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 1: 6cbefe62839a6584fd0fe22184804b29
 - 1.1: dd4d8bd7185a656b88f805284d1d9ddf
@@ -25,7 +25,8 @@ Generated from RESULTS.md (md5 467a06198d78b0296bbb8f6486c9363b) by tools/split_
 - 11: 653fe9217873cd5723f24a6aac26f52e
 - 11.1: ab948da478cf648b544f594e282e941c
 - 12.2: cfb8a894a27caed48851d69e0ab2ffca
-- 15.4: 858c963683634f0994c74842d208c114
+- 15.4: 51f16669bcb828773e05ba3cc76811dc
+- 15.8: 774a962a78ead6a6b731b2da69577e4b
 
 ---
 
@@ -889,3 +890,22 @@ of zero" and "only survivor" are too strong, although the largest full-scale cro
 +0.0011, against +0.0070 for EdNet in-domain. The rest are 15 exact ties, a stale summary value in
 section 8, wording errors, an unstated table design in section 4, and values with no surviving
 source, now marked._
+
+### 15.8 Follow-up: other papers (section 11; 15.4)
+
+Task: the section 11 question of 15.5. Evidence class: post hoc; the values are in part F3 of the
+report in 15.5.
+
+Corrections:
+
+- PO-11 (11; 15.4, PO-3). "differ by up to 0.0700 AUC, median 0.0198 to 0.0423 depending on the
+  cell" describes the 24 duplicated runs of the 1,366 row (48 executions); section 11 names no
+  basis. On the 4 dp log banners (report part F3) the medians are 0.0199 (assist2017 d1, exact
+  0.01985, printed toward zero as 0.0198; PO-3), 0.0423 (assist2017 d2, exact 0.04225), 0.0403
+  (junyi d1) and 0.0209 (junyi d2), largest difference 0.0700; on the full-precision W&B values they
+  are 0.0199, 0.0422, 0.0404 and 0.0209, largest difference 0.0699. PO-3's "the 3.3 and 11 cells
+  were not recomputed at full precision" no longer holds for section 11. Read: differ by up to
+  0.0699 AUC, median 0.0199 to 0.0422 depending on the cell (W&B full precision).
+
+_Read: at full precision the 24 duplicated runs of the 1,366 row (48 executions) differ by up to
+0.0699 AUC, with medians 0.0199 to 0.0422 by cell._

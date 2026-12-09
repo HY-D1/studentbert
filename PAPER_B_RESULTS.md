@@ -1,6 +1,6 @@
 # Paper B: reliable transfer guidance (estimators, warning signal, fresh-seed validation)
 
-Generated from RESULTS.md (md5 467a06198d78b0296bbb8f6486c9363b) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 9f17093ecde59139acda934606b82b1a) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 12.3: a990d4030a606f0669466ec1b8ceb3c4
 - 12.4: 9c1bf912b795dbb1c64da6500d423ae1
@@ -36,6 +36,7 @@ Generated from RESULTS.md (md5 467a06198d78b0296bbb8f6486c9363b) by tools/split_
 - 14.9: 7feb0329f73872b276d963a3b32b2442
 - 14.10: ae0d4f14a5451f8eb7be20bcded1dbf9
 - 15.1: ef8cf9fcf91f18ccd8c98c3287b171fc
+- 15.6: bb52bb11ca7377b51f9a6b4f0bee0f77
 
 ---
 
@@ -3002,4 +3003,22 @@ the sign source: one cell (junyi n3000 src:assist2017) is negative by the builde
 spans zero by the evaluator's, which moves the negative-pick counts of 26 estimator and view rows by
 1 to 3. The rest are 18 exact ties printed toward zero (4 in 12.20, 14 in section 14),
 cross-references and readings that leave out an interval that excludes zero (PB-10, PB-12)._
+
+### 15.6 Follow-up: Paper B (section 14.10)
+
+Task: the PB-12 question of 15.5. Evidence class: post hoc, read from RESULTS.md 14.10,
+docs/paperB_c2_racing_design.md and docs/paperB_c2_racing_amendment1.md; nothing is recomputed.
+
+Corrections:
+
+- PB-14 (14.10; 15.1, PB-12). PB-12 is one of 7 paired comparisons in the StudentBERT
+  matched-compute table of 14.10 (6 on NLP), each with a 95% cluster-bootstrap interval for that
+  comparison alone. Neither 14.10, docs/paperB_c2_racing_design.md nor its amendment 1 adjusts for
+  multiple comparisons; the design (lines 88 to 90) notes that several comparators are checked and
+  only says that a single dominating comparator whose interval spans zero is reported as such, not
+  as a clear loss. PB-12's upper end, -0.000025, is close to zero, and whether it excludes zero
+  after an adjustment was not computed. Read PB-12's "the interval excludes zero" as unadjusted.
+
+_Read: PB-12 is an unadjusted interval, one of 7 StudentBERT comparisons in 14.10; no adjusted
+interval was computed._
 
