@@ -1,4 +1,4 @@
-"""DKT — Deep Knowledge Tracing (Piech et al., NeurIPS 2015).
+"""DKT: Deep Knowledge Tracing (Piech et al., NeurIPS 2015).
 
 Single-layer LSTM over interaction embeddings. At each step t the model has seen
 interactions 1..t and predicts P(correct) for the NEXT interaction's skill.

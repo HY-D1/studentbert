@@ -2,9 +2,9 @@
 
 BERT-style pretrained foundation model for student learning sequences.
 
-A transformer is pretrained on student interaction sequences, `(skill, correctness, response_time_bin)` tuples, with masked-interaction modeling, then fine-tuned for downstream educational tasks: knowledge tracing (next-step correctness), early-dropout prediction, and next-skill prediction. The research contribution is a systematic transferability study: what governs cross-dataset educational pretraining transfer, where the gains live (low-resource targets), where they vanish (full target scale), and a mechanistic account via masked-skill probing and objective ablation.
+A transformer is pretrained on student interaction sequences, `(skill, correctness, response_time_bin)` tuples, with masked-interaction modeling, then fine-tuned for downstream educational tasks: knowledge tracing (next-step correctness), early-dropout prediction, and next-skill prediction. The research contribution is a systematic transferability study: what governs cross-dataset educational pretraining transfer, where the gains live (low-resource targets), where they vanish (full target scale), and a mechanistic account via masked-skill probing and objective ablation. The repository also holds the transferability-estimation experiments: frozen-feature scores (LogME, H-score, NLEEP, PARC and others) compared with fine-tuned rankings on knowledge tracing, NLP (Task 4) and image models, and their use in compute-limited model selection (RESULTS.md sections 12 to 14; corrections in section 15).
 
-**All headline numbers, per experiment, live in [`RESULTS.md`](RESULTS.md)**. Its base sections came from `analysis/collect_all_results.py`; every later section was added by an audited patch in `tools/patches/` (`patch_results_*.py`), and the collector refuses to overwrite those. Experiment index (week 6 only): [`EXPERIMENTS.md`](EXPERIMENTS.md).
+**All headline numbers, per experiment, live in [`RESULTS.md`](RESULTS.md)**. Its base sections came from `analysis/collect_all_results.py`; every later section was added by an audited patch in `tools/patches/` (`patch_results_*.py`; sections 3.2 and 3.3 by `add_paired_seed_section.py` and `add_macrotop1_section.py`), and the collector refuses to overwrite those. Experiment index (week 6 only): [`EXPERIMENTS.md`](EXPERIMENTS.md).
 
 ## Datasets (7)
 
@@ -39,12 +39,12 @@ studentbert/
 ├── slurm/                  # archived sbatch job scripts
 │   └── generators/         # gen_*.sh that emit one-condition-x-seed sbatch batches
 ├── tools/                  # cluster helpers: drip_submit / drip_multi, tg1_final_build,
-│   │                       #   reversal_pipeline, collect_poster_gaps, probe_rerun_info
+│   │                       #   reversal_pipeline, probe_rerun_info
 │   └── patches/            # audited one-shot patches to scripts, generators, .gitignore and
 │                           #   RESULTS.md sections (kept for provenance)
-├── configs/                # Paper B encoder recipes log, Task 4 published tables
-├── docs/                   # design files committed before each pre-specified analysis
-├── poster/                 # showcase_poster_2026-11-10.pdf (student showcase poster)
+├── configs/                # pretrain.yaml, Paper B encoder recipes log, Task 4 published tables
+├── docs/                   # design files committed before each pre-specified analysis;
+│                           #   the 2026-10-20 pipeline results snapshot and its md5 manifest
 ├── tests/
 ├── RESULTS.md              # canonical consolidated results
 ├── PAPER_B_RESULTS.md, PAPER_C_RESULTS.md, SHARED_RESULTS.md, OTHER_RESULTS.md
@@ -68,7 +68,7 @@ On the cluster, jobs do not use the `studentbert` env name: they call the absolu
 
 ## Reproducing the pipeline
 
-1. **Preprocess** a dataset to the shared schema: `scripts/preprocess_<dataset>.py` (EdNet reads directly from `EdNet-KT1.zip`, no extraction).
+1. **Preprocess** a dataset to the shared schema: `scripts/preprocess_<dataset>.py` (EdNet reads directly from `EdNet-KT1.zip`, no extraction; the KDD Cup 2010 sets, Algebra 2005, Bridge to Algebra 2006 and Algebra 2006, use `scripts/preprocess_algebra2005.py --txt <file> --out_dir <dir>`, whose stats title follows `--out_dir`).
 2. **Pretrain** the encoder: `scripts/pretrain_edubert.py` (masked-interaction MLM; predicts masked skill and correctness; `--objective {full,skill_only,correct_only}` for the ablation).
 3. **Fine-tune / evaluate**: `scripts/finetune_edubert.py` (KT, causal attention mask at fine-tune) and `scripts/downstream_edubert.py` (`--task dropout|next_skill`, with `--window_censor` and `macro_top1` for leakage-safe dropout and frequency-normalized next-skill).
 4. **Probe** representations: `scripts/probe_edubert_v2.py` (masked-skill decodability; v1 is deprecated as circular).

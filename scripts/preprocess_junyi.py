@@ -1,7 +1,7 @@
 """Preprocess Junyi Academy problem logs into student interaction sequences of
 (skill_idx, correct, time_bin) tuples for StudentBERT.
 
-IMPORTANT — there are TWO different Junyi releases with DIFFERENT columns:
+IMPORTANT: there are TWO different Junyi releases with DIFFERENT columns:
   (A) EduData / 2015 'junyi_ProblemLog_original.csv':
         columns include: user_id, exercise, correct, time_done, time_taken
   (B) Kaggle 2020 'Junyi Academy Online Learning Activity Dataset':
@@ -158,7 +158,7 @@ def main() -> None:
 
     sl = np.array(seq_lengths)
     frac_correct = float(np.mean(correct_arr)) if correct_arr else 0.0
-    stats = f"""# Junyi Academy — vocabulary statistics
+    stats = f"""# Junyi Academy: vocabulary statistics
 
 Raw rows                  : {n_raw:,}
 Rows after cleaning       : {n_clean:,}

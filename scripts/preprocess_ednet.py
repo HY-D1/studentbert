@@ -61,7 +61,7 @@ def load_question_meta(questions_csv: str) -> dict:
     for qid, ans, tags in zip(qm["question_id"], qm["correct_answer"], qm["tags"]):
         first_tag = "UNK"
         if isinstance(tags, str) and tags.strip():
-            # tags look like '1;2;179' or '1' — take first
+            # tags look like '1;2;179' or '1'; take first
             first_tag = tags.replace(",", ";").split(";")[0].strip() or "UNK"
         out[str(qid)] = (str(ans).strip(), first_tag)
     return out
@@ -160,7 +160,7 @@ def main() -> None:
         n_kept_rows += len(df)
 
     if not student_ids:
-        raise SystemExit("No students passed filters — check paths / metadata join.")
+        raise SystemExit("No students passed filters; check paths / metadata join.")
 
     # student-level split
     n_students = len(student_ids)
@@ -186,7 +186,7 @@ def main() -> None:
 
     sl = np.array(seq_lengths)
     frac_correct = float(np.mean(correct_arr)) if correct_arr else 0.0
-    stats = f"""# EdNet-KT1 — vocabulary statistics
+    stats = f"""# EdNet-KT1: vocabulary statistics
 
 Per-student CSV files scanned : {len(files):,}
 Raw rows read                 : {n_raw_rows:,}

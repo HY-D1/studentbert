@@ -7,7 +7,7 @@ Two modes:
   --init pretrained --encoder_ckpt <path>  : load pretrained encoder, then fine-tune
   --init scratch                           : random init (the control)
 
-CRITICAL — causal masking during KT fine-tuning:
+CRITICAL: causal masking during KT fine-tuning:
 EduBERT's encoder is bidirectional (BERT-style, for the MLM pretraining objective).
 But knowledge tracing predicts step t+1 from history up to t, and the model must
 NOT see the token it is predicting (that would leak the label). So at fine-tune
@@ -222,7 +222,7 @@ def main() -> None:
     # For cross-dataset transfer (disjoint vocab, different K) this automatically
     # SKIPS skill_emb + skill_head (size mismatch) and transfers the shared parts:
     # encoder layers, pos_emb, time_emb, outcome_emb, emb_norm. The skill table is
-    # then (re)learned fresh on the target dataset — the correct behavior, since a
+    # then (re)learned fresh on the target dataset, the correct behavior, since a
     # skill id means different things across datasets.
     if args.init == "pretrained":
         ck = torch.load(args.encoder_ckpt, map_location=device)

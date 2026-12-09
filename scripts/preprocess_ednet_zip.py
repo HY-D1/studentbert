@@ -1,5 +1,5 @@
 """Preprocess EdNet-KT1 into student interaction sequences of
-(skill_idx, correct, time_bin) tuples for StudentBERT — reading DIRECTLY FROM
+(skill_idx, correct, time_bin) tuples for StudentBERT, reading DIRECTLY FROM
 THE ZIP (no extraction of 784K tiny files).
 
 Identical output to preprocess_ednet.py: sequences.npz, skill_vocab.json,
@@ -170,7 +170,7 @@ def main() -> None:
     zf.close()
 
     if not student_ids:
-        raise SystemExit("No students passed filters — check paths / metadata join.")
+        raise SystemExit("No students passed filters; check paths / metadata join.")
 
     n_students = len(student_ids)
     perm = rng.permutation(n_students)
@@ -195,7 +195,7 @@ def main() -> None:
 
     sl = np.array(seq_lengths)
     frac_correct = float(np.mean(correct_arr)) if correct_arr else 0.0
-    stats = f"""# EdNet-KT1 — vocabulary statistics
+    stats = f"""# EdNet-KT1: vocabulary statistics
 
 Member CSVs scanned (in zip)  : {len(members):,}
 Raw rows read                 : {n_raw_rows:,}

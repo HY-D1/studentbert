@@ -146,7 +146,7 @@ def main() -> None:
     # --- Vocab stats ---
     seq_lengths_np = np.array(seq_lengths)
     frac_correct = float(np.mean(correct_arr)) if correct_arr else 0.0
-    stats = f"""# ASSISTments 2017 — vocabulary statistics
+    stats = f"""# ASSISTments 2017: vocabulary statistics
 
 Source CSV rows (raw)       : {n_raw:,}
 Rows after cleaning         : {n_clean:,}

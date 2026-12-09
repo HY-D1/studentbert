@@ -132,7 +132,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--logdir", default=".")
     ap.add_argument("--results", default="RESULTS.md")
-    ap.add_argument("--poster", default="poster/make_poster.py")
+    ap.add_argument("--poster", default=None,
+                    help="poster source to cross-check (section E); kept outside the repo")
     ap.add_argument("--processed", default="../processed")
     ap.add_argument("--out", default="audit_report.txt")
     args = ap.parse_args()
@@ -355,7 +356,7 @@ def main():
             say(PASS, "3.2 paired means agree with 3.1 gap of means everywhere")
 
     head("E. POSTER VALUES vs RESULTS.md")
-    if os.path.exists(args.poster):
+    if args.poster and os.path.exists(args.poster):
         src = open(args.poster, errors="replace").read()
         # only the declared data arrays; layout constants are not data
         data_blocks = []
@@ -391,8 +392,10 @@ def main():
         say(INFO, "poster source checked: " + args.poster +
              "  (this is the REPO copy; if it is behind the delivered poster, "
              "these FAILs describe the repo, not the printed file)")
-    else:
+    elif args.poster:
         say(WARN, f"{args.poster} not found; skipped poster cross-check")
+    else:
+        say(INFO, "no --poster given; skipped poster cross-check")
 
     head("F. COVERAGE AND UNVERIFIABLE CLAIMS")
     for claim, pat in [

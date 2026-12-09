@@ -1,8 +1,8 @@
-"""SAINT+ — Choi et al. (SAINT, L@S 2020) + Shin et al. (SAINT+, LAK 2021).
+"""SAINT+: Choi et al. (SAINT, L@S 2020) + Shin et al. (SAINT+, LAK 2021).
 
 Encoder-decoder Transformer for knowledge tracing.
-  Encoder input  : the EXERCISE stream (skill ids) — "what was asked"
-  Decoder input  : the RESPONSE stream (correctness + elapsed/time features) —
+  Encoder input  : the EXERCISE stream (skill ids), "what was asked"
+  Decoder input  : the RESPONSE stream (correctness + elapsed/time features),
                    "how the student did", shifted so step t predicts step t.
   Output         : P(correct) for each position.
 

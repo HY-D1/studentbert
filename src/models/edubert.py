@@ -1,4 +1,4 @@
-"""EduBERT — BERT-style encoder skeleton for student interaction sequences.
+"""EduBERT: BERT-style encoder skeleton for student interaction sequences.
 
 This is the backbone for StudentBERT pretraining. Week-2 scope: embedding +
 positional encoding + standard transformer encoder + a forward pass that runs
@@ -9,7 +9,7 @@ Embedding (factored): each interaction token = sum of three learned embeddings
   skill_emb(skill) + outcome_emb(correct) + time_emb(time_bin)
 plus a learned positional embedding. Factored embeddings (vs one compound
 vocabulary of size num_skills*2*num_time_bins) keep the table small and let the
-model share structure across skills/outcomes — and generalize across datasets
+model share structure across skills/outcomes, and generalize across datasets
 with different skill counts.
 
 Shapes (B, L, ...):
