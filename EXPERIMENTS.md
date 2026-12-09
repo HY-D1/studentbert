@@ -1,5 +1,9 @@
 # Week 6 Experiments Map
 
+Historical map of the Week 6 campaigns, written on 2026-07-03 (commit 0716cee) and not updated
+since. RESULTS.md is the record and supersedes it; for example, the AKT baselines below are
+replaced by the base2 campaign (RESULTS.md section 1).
+
 ## Baselines (Task 3)
 - w6_akt_baseline / w6_akt_ednet / w6_akt_junyi / w6_akt_ednet_s2: AKT (Ghosh 2020) on assist2017/ednet/junyi, 3 seeds.
 

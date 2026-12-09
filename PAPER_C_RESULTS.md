@@ -1,6 +1,6 @@
 # Paper C: trajectories, compute, Quick-Tune, multi-fidelity and selective trust
 
-Generated from RESULTS.md (md5 9d78685f46477fb34dd6c65d3403d076) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 467a06198d78b0296bbb8f6486c9363b) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 12.22: 6392724f81af44ab39099997ca3282d3
 - 12.23: 93b91e8062ad824a3ccfde33ef9b5980
@@ -12,6 +12,7 @@ Generated from RESULTS.md (md5 9d78685f46477fb34dd6c65d3403d076) by tools/split_
 - 12.29: 1941de4498107feb47c7ffbb55f2069f
 - 12.30: 31c2e841fff3d5946d105ce993a5925d
 - 12.31: 4f712713ef0b12879146f0ce0dd81cd7
+- 15.2: 790b4223bcb977a1dc097691ce348e27
 
 ---
 
@@ -1131,3 +1132,182 @@ optimistic); items 1, 2 and 8 correct statements of fact. What stands: on NLP th
 5 and 10 epochs, the override rule at 5 and successive halving at its largest setting have lower
 regret than the static choice with intervals that exclude zero, and on StudentBERT successive
 halving started at 1 epoch does._
+### 15.2 Paper C corrections (sections 12.22 to 12.31)
+
+Task: the Paper C items of the cross-check (sections 12.22 to 12.31). Evidence class: post hoc;
+analysis/crosscheck_20261208_paperC.py recomputes the floor under both tie-breaking rules, the 12.27
+differences from the static choice, the LogME scores by feature dimension and number of images, and
+the exact ties, and aborts unless it reproduces the values 12.22 to 12.31 print.
+
+Files (md5): analysis/crosscheck_20261208_paperC.py 98bf5aafc7ca8e36ed2f8aa8b0e34a67,
+tests/test_crosscheck_20261208_paperC.py 3a1924df5b5f2f3dab3fec0515049049,
+crosscheck_20261208_paperC_report.md d225580fa37b50b8073006e2b16880c0; the report is written to
+benchmark_final/ on the cluster.
+
+Corrections:
+
+- PC-1 (12.30, 12.31). The StudentBERT floor (0.0003, zero regret on 15 of 21 decisions) breaks ties
+  in best validation AUC by H-score order (regret_compute.full_best_val); the spread over the
+  fine-tuning seeds breaks them by candidate name (noise_floor.argmax_by_name), as its text says. 3
+  of the 21 decisions tie at the 4 dp of the recorded validation AUC (assist2009/2, assist2009/42,
+  bridge2006/2). By candidate name the floor is 0.0005 (0.000521290) with zero regret on 14 of 21;
+  by H-score order 0.0003 (0.000252089) with 15 of 21. Both printed values are right for their rule;
+  the floor's rule was not stated, so the floor and the seed spread are not on the same rule.
+- PC-2 (12.31, item 5(b)). It corrects the 12.27 reading, which is on the recorded 3-epoch NLP runs,
+  with 12.30's NLP differences, which come from the 10-epoch reruns (12.29). On the recorded 3-epoch
+  runs (table PC-2 below) only the early leader at epoch 3 has an interval that excludes zero, -1.62
+  [-3.23, -0.15]; the override rule at epoch 3 is -0.98 [-2.67, 0.38] and successive halving over
+  rungs 1,2,3 -1.33 [-2.99, 0.28]. Item 5(b) holds for the reruns; for the 12.27 campaign it holds
+  only for the early leader at epoch 3.
+- PC-3 (12.29). "Near 0.25 to 0.28 GPU-hours ... successive halving 0.392 to 0.399": those
+  successive-halving points are at 0.315 (factor 3, start 2, 0.392) and 0.363 (start 2, 0.399)
+  GPU-hours in the 12.29 table, not near 0.25 to 0.28.
+- PC-4 (12.25). "LogME is undefined for 876 of the 2,022 candidate scores, where the feature
+  dimension is at least the number of images": 882 of the 2,022 scores have feature dimension at
+  least the number of images; LogME is undefined for 876 of them and defined for 6 (mobilevitv2_075
+  on DOG and PNU, dimension 384, 380 images, seeds 1, 2, 42), and no score with dimension below the
+  number of images is undefined. Read: LogME is undefined for 876 of the 2,022 candidate scores, all
+  of them with feature dimension at least the number of images.
+- PC-5 (12.22 to 12.31). 20 cells are exact decimal ties printed toward zero (table PC-5 below, each
+  with its value by the rule), among them the NLP mean regret 181/200 (printed 0.90, by the rule
+  0.91) of 12.27, 12.28 and 12.29, and 25.625 (printed 25.62, by the rule 25.63) at budgets 1 to 3
+  in 12.25. Each changes the printed value by one unit in its last place.
+
+Report as written by analysis/crosscheck_20261208_paperC.py, its title replaced by this heading and
+its headings lowered two levels:
+
+Post-hoc diagnostic for the cross-check of 2026-12-08; it changes no rule and no result.
+
+Evidence class: post hoc, descriptive. Fix-list items PC-1, PC-2, PC-4 and PC-5 (PC-3 needs no computation). Rounding: exact Fractions, rounded once, ties half away from zero (Decimal ROUND_HALF_UP). Intervals: regret_compute.boot_ci, cluster bootstrap over targets or tasks, 10,000 resamples, random.Random(0), percentile 95%.
+
+Inputs: benchmark_final/trajectories.tsv e93329cbc69ae8a3af843c544d43793b, benchmark_final/reversal_pairs.tsv 8f57558d142869b3e34a35ad18d095f7, benchmark_final/executions.tsv 92a3e5250b50727f911fe6f09d4b225b, benchmark_final/nlp_head_pairs.tsv d023dd9346eb1020afa11d1dacbaf579, benchmark_final/p2_head_pairs.tsv 9123ad27c17496af7f5f51cdb1987bc1, benchmark_final/p3_head_pairs.tsv 9bad0afce43c426c8105473a6b8f918c, benchmark_final/regret_compute.tsv d77242c6243450571be358a5661c5ca6, benchmark_final/noise_floor.tsv 39a48176dd549371d5b56cd89a781834, benchmark_final/selective_trust.tsv afde26b12e7cf0a30472b35febc94e65, benchmark_final/trajectory_analysis.tsv b6fb4d2fb7d63ce1b2aa8ee7f57e5a85, benchmark_final/kt_finetune_cost.tsv 8d48cdbf826faab22a1cccce4fd81d89, benchmark_final/qt_reversal.tsv 9fc1b8f63f4978e6b9728edc2d02a1cf, tg1_task2_kt_algebra2005.jsonl 268ff75c4c59a23b2fa4d9bcc85b60aa, tg1_task2_kt_algebra2006.jsonl d0f758940ee42bfdd8275e00ff12fe49, tg1_task2_kt_assist2009.jsonl 5823dd2999f96921409b9cce5272d924, tg1_task2_kt_assist2017.jsonl f8a29e8c85e022e3306350ee159e31ff, tg1_task2_kt_bridge2006.jsonl 38235d16b5d18d72d97bb9d8b9a9a0e0, tg1_task2_kt_ednet.jsonl 59096f8a8941896c18ca60515ffdd9f2, tg1_task2_kt_junyi.jsonl bc1af53d5d042f25d57057952795dad0, task4_scores.jsonl 9dfe5d930681ec04d79cb52c149bbc4e, task4_scores_fresh.jsonl 20c403eb43ade91bac987af41538299e, task4_scores_p3.jsonl 34ef47d06f1e7d155c585547a51f9220, qt_scores.jsonl b7f48f2f5c6ee9c45ce17201a6d2f9ea, features/extract_log.jsonl 50ea8a9ba8fd20713c25211fd30c6f8e, micro/micro/unnormalized_args_table.csv ae6347588476031b1a4c3d7d90ee464a, micro/micro/eval_top1.json 3a6a9423328d49aa0e24b9ef3a49d839, micro/micro/train_time.json 9e9a7f4709143249f08ddcaa04081606, micro/micro/eval_time.json 5deca7e8e41dcf78fdf15a9994641424.
+
+NLP run folders (manifest md5 over the run files the 90 decisions read): early_ft 276749db158d4e289dd9a66c154968f2, early_ft10 03722c008cfa70adbf8a91c592a8ba68, early_ft_fresh cc28bb00ad46807d18523f285fa97eea, early_ft10_fresh 1163176cc8046a6fc1ed9ed5470da142, early_ft_p3 e7cefaa9a159a781f016c9a2ef3894f4, early_ft10_p3 95b2925aae20af771c20a6cbcdf86061.
+
+Code: regret_compute.py fd4288700ffd9af74fe92911371935ae, selective_trust.py 561f9d471f9df4686c35bf6f5c7129a0, noise_floor.py fcc5c16b485fc061a04ff43599851224, nlp_budget_extension.py 39d08a0959e4f99f5c01510912b2b840, reversal_table.py 6f56ff64bd2bc6b86637c4a8eb464b51, compare_ft_epochs.py 16fbc8a6b27de3bec529729e1dec032e, trajectory_analysis.py 4e524cb49c5da4fead0aea6ffa0417ac, kt_finetune_cost.py f0470c7cd0b60990e8955bb9439d846d, qt_reversal.py 1877ad66cf8d54f28fddf358aa9c2791, qt_model_level.py 498ccccb5d9ed6de7a71417d1a1c40b2, qt_diagnostics.py 8bb9857c7a93b2825c300085d902a585.
+
+#### 1. PC-1: the StudentBERT floor and its tie-breaking rule (RESULTS.md 12.30)
+
+21 decisions (7 targets x estimator seeds 42, 1, 2). Best validation AUC: the highest validation AUC of each candidate over its 20 epochs at the decision's seed. Rule F, the floor's rule: regret_compute.full_best_val, ties by H-score order. Rule N, the rule of the per-seed spread: noise_floor.argmax_by_name, ties by candidate name. Regret in test AUC, exact, shown at 6 places.
+
+| decision | best validation AUC | candidates at the top | pick, rule F | regret, rule F | pick, rule N | regret, rule N | picks differ |
+|---|---|---|---|---|---|---|---|
+| algebra2005/1 | 0.7936 | src:junyi | src:junyi | 0.000000 | src:junyi | 0.000000 |  |
+| algebra2005/2 | 0.7956 | src:junyi | src:junyi | 0.000000 | src:junyi | 0.000000 |  |
+| algebra2005/42 | 0.7978 | src:junyi | src:junyi | 0.000000 | src:junyi | 0.000000 |  |
+| algebra2006/1 | 0.7932 | src:algebra2006 | src:algebra2006 | 0.001727 | src:algebra2006 | 0.001727 |  |
+| algebra2006/2 | 0.7913 | src:algebra2006 | src:algebra2006 | 0.001727 | src:algebra2006 | 0.001727 |  |
+| algebra2006/42 | 0.7956 | src:junyi | src:junyi | 0.000000 | src:junyi | 0.000000 |  |
+| assist2009/1 | 0.8891 | src:junyi | src:junyi | 0.000394 | src:junyi | 0.000394 |  |
+| assist2009/2 | 0.8898 | src:algebra2006, src:assist2009 | src:assist2009 | 0.000000 | src:algebra2006 | 0.001845 | yes |
+| assist2009/42 | 0.8901 | src:ednet, src:junyi | src:junyi | 0.000394 | src:ednet | 0.002017 | yes |
+| assist2017/1 | 0.7009 | src:ednet | src:ednet | 0.000000 | src:ednet | 0.000000 |  |
+| assist2017/2 | 0.701 | src:ednet | src:ednet | 0.000000 | src:ednet | 0.000000 |  |
+| assist2017/42 | 0.7054 | src:ednet | src:ednet | 0.000000 | src:ednet | 0.000000 |  |
+| bridge2006/1 | 0.7888 | src:bridge2006 | src:bridge2006 | 0.000527 | src:bridge2006 | 0.000527 |  |
+| bridge2006/2 | 0.7882 | src:algebra2006, src:bridge2006 | src:bridge2006 | 0.000527 | src:algebra2006 | 0.002711 | yes |
+| bridge2006/42 | 0.7883 | src:junyi | src:junyi | 0.000000 | src:junyi | 0.000000 |  |
+| ednet/1 | 0.6727 | src:ednet | src:ednet | 0.000000 | src:ednet | 0.000000 |  |
+| ednet/2 | 0.6741 | src:ednet | src:ednet | 0.000000 | src:ednet | 0.000000 |  |
+| ednet/42 | 0.6734 | src:ednet | src:ednet | 0.000000 | src:ednet | 0.000000 |  |
+| junyi/1 | 0.7404 | src:ednet | src:ednet | 0.000000 | src:ednet | 0.000000 |  |
+| junyi/2 | 0.7411 | src:ednet | src:ednet | 0.000000 | src:ednet | 0.000000 |  |
+| junyi/42 | 0.74 | src:ednet | src:ednet | 0.000000 | src:ednet | 0.000000 |  |
+
+Decisions whose picks differ: 3 of 21 (assist2009/2, assist2009/42, bridge2006/2); each has 2 or more candidates tied at the top.
+
+| rule | mean regret over the 21 decisions (exact, 9 places) | rounded once (4 places) | zero regret |
+|---|---|---|---|
+| F, H-score order (the floor) | 0.000252089 | 0.0003 | 15 of 21 |
+| N, candidate name | 0.000521290 | 0.0005 | 14 of 21 |
+
+| estimator seed | floor, rule F (mean over its 7 decisions) | per-seed spread, rule N (mean over the 7 targets) |
+|---|---|---|
+| 1 | 0.000378134 (0.0004) | 0.000378134 (0.0004) |
+| 2 | 0.000321901 (0.0003) | 0.000897573 (0.0009) |
+| 42 | 0.000056233 (0.0001) | 0.000288164 (0.0003) |
+
+Mean of the per-seed spread at seeds 1, 2, 42: 0.000521290 (0.0005), equal to the rule N mean above.
+
+check: PC-1 floor by H-score order 0.0003 (0.000252089), by candidate name 0.0005 (0.000521290); zero regret 15 and 14 of 21; 3 decisions differ (assist2009/2, assist2009/42, bridge2006/2)
+
+#### 2. PC-2: difference from the static H-score choice on the recorded 3-epoch NLP runs (the 12.27 campaign)
+
+90 decisions on the recorded runs of 12.27 (curves to epoch 3). Difference: the method's regret minus the static choice's regret, in points (negative: the method has lower regret). Interval as in 12.30: regret_compute.boot_ci, cluster bootstrap over the 5 tasks, 10,000 resamples, random.Random(0), percentile 95%. The last column is the same computation on the 10-epoch reruns of 12.30 (it reproduces 12.30).
+
+| method | setting | recorded 3-epoch runs [95% CI] | interval excludes zero | 10-epoch reruns (12.30) [95% CI] |
+|---|---|---|---|---|
+| early leader | epoch 1 | -0.95 [-2.65, 0.54] | no | -0.95 [-2.53, 0.47] |
+| early leader | epoch 2 | -1.09 [-2.85, 0.55] | no | -1.37 [-2.93, 0.16] |
+| early leader | epoch 3 | -1.62 [-3.23, -0.15] | yes | -1.59 [-3.21, -0.17] |
+| override rule | epoch 1 | -0.43 [-2.22, 1.17] | no | -0.57 [-2.13, 0.59] |
+| override rule | epoch 2 | -0.53 [-2.41, 1.06] | no | -0.46 [-2.40, 1.52] |
+| override rule | epoch 3 | -0.98 [-2.67, 0.38] | no | -0.99 [-2.71, 0.38] |
+| successive halving | rungs 1,2,3 | -1.33 [-2.99, 0.28] | no | -1.24 [-2.96, 0.43] |
+| successive halving (factor 3) | rungs 1,2,3 | -0.97 [-2.83, 0.85] | no | -1.03 [-2.84, 0.70] |
+
+Exact decimal arithmetic and the 12.30 path (binary values, regret_compute.boot_ci floats) print the same text in every cell.
+
+check: PC-2 on the recorded 3-epoch runs 1 of 8 intervals exclude zero: early leader epoch 3 -1.62 [-3.23, -0.15]
+
+#### 3. PC-4: LogME and the number of images on Quick-Tune micro (RESULTS.md 12.25)
+
+Rule A candidates: 674 (task, model) pairs; LogME scores on them: 2022 (3 seeds). Number of images: the field n of each score record (the images scored); feature dimension: its field dim, equal to the extraction log for every score.
+
+| LogME scores | count |
+|---|---|
+| all | 2022 |
+| feature dimension at least the number of images | 882 |
+| of these, LogME undefined | 876 |
+| of these, LogME defined | 6 |
+| LogME undefined with feature dimension below the number of images | 0 |
+
+Defined although the feature dimension is at least the number of images: mobilevitv2_075 on DOG (dimension 384, 380 images; seeds 1, 2, 42); mobilevitv2_075 on PNU (dimension 384, 380 images; seeds 1, 2, 42).
+
+check: PC-4 882 of 2022 LogME scores have feature dimension at least the number of images; LogME undefined for 876 of them, defined for 6 (mobilevitv2_075 on DOG (dimension 384, 380 images; seeds 1, 2, 42); mobilevitv2_075 on PNU (dimension 384, 380 images; seeds 1, 2, 42)); undefined with dimension below the image count 0
+
+#### 4. PC-5: exact decimal ties printed toward zero (RESULTS.md 12.22 to 12.31)
+
+Each value is recomputed from the inputs in exact arithmetic: NLP outcomes as the 2-place decimals they are, Quick-Tune values as their exact binary values, elapsed times as whole seconds, StudentBERT compute as the exact sum of the recorded per-epoch costs; interval endpoints are the exact means of the same regret_compute.boot_ci resamples. Stored: the value the section's code formats, as a float. Printed: the section's formatter applied to the stored value; it equals the text of RESULTS.md (md5 9d78685f46477fb34dd6c65d3403d076) in every cell. Record's rule: the exact value rounded once, ties half away from zero. Every listed cell is an exact tie at its printed precision.
+
+| cell | section | row | column | exact (Fraction) | exact (6 places) | stored | printed | record's rule | note |
+|---|---|---|---|---|---|---|---|---|---|
+| C1 | 12.22 | junyi | minutes per fine-tune, lower end | 131/20 | 6.550000 | 6.55 | 6.5 | 6.6 | elapsed times in whole seconds |
+| C2 | 12.24 StudentBERT | not overtaken (14) | compute at settling as a share of 20 epochs, median | 21/40 | 0.525000 | 0.5249999999999999 | 0.52 | 0.53 | exact cumulative compute: the running sum of the recorded per-epoch cost epoch_s; the stored cumulative_s is that sum in floating point |
+| C3 | 12.24 Quick-Tune mini | budget 40 | early leader regret (points) | 3/40 | 0.075000 | 0.075 | 0.07 | 0.08 |  |
+| C4 | 12.25 warning rule on shrunk H-score's choice | budget 1 | regret of followed (points) | 205/8 | 25.625000 | 25.625 | 25.62 | 25.63 | an exact binary value; Python's format rounds the half to even |
+| C5 | 12.25 warning rule on shrunk H-score's choice | budget 2 | regret of followed (points) | 205/8 | 25.625000 | 25.625 | 25.62 | 25.63 | an exact binary value; Python's format rounds the half to even |
+| C6 | 12.25 warning rule on shrunk H-score's choice | budget 3 | regret of followed (points) | 205/8 | 25.625000 | 25.625 | 25.62 | 25.63 | an exact binary value; Python's format rounds the half to even |
+| C7 | 12.27 nlp (points) | warning, abstain, epoch 2 | mean regret | 181/200 | 0.905000 | 0.9049999999999983 | 0.90 | 0.91 |  |
+| C8 | 12.27 quicktune (top-1 points) | override rule, epoch 1 | mean regret 95% cluster CI, lower end | 189/8 | 23.625000 | 23.625 | 23.62 | 23.63 | an exact binary value; Python's format rounds the half to even |
+| C9 | 12.27 quicktune (top-1 points) | early leader, epoch 30 | mean regret 95% cluster CI, upper end | 5/8 | 0.625000 | 0.625 | 0.62 | 0.63 | an exact binary value; Python's format rounds the half to even |
+| C10 | 12.27 quicktune (top-1 points) | override rule, epoch 30 | mean regret 95% cluster CI, upper end | 5/8 | 0.625000 | 0.625 | 0.62 | 0.63 | an exact binary value; Python's format rounds the half to even |
+| C11 | 12.28 nlp (points) | epoch 2 (t = 0) | selective regret | 181/200 | 0.905000 | 0.9049999999999983 | 0.90 | 0.91 |  |
+| C12 | 12.29 the new runs against the recorded 3-epoch runs | epoch 2 | RESULTS.md 12.28 | 181/200 | 0.905000 | 0.9049999999999983 | 0.90 | 0.91 | the 12.28 value, printed from selective_trust.EXPECTED_T0 |
+| C13 | 12.29 1. Per budget | epoch 10 (t = 0) | selective regret 95% CI, upper end | 363/200 | 1.815000 | 1.8149999999999953 | 1.81 | 1.82 |  |
+| C14 | 12.30 nlp (points) | spread over the 9 estimator seeds | seed 6 | 67/200 | 0.335000 | 0.3349999999999994 | 0.33 | 0.34 |  |
+| C15 | 12.30 nlp (points) | spread over the 9 estimator seeds | range, lower end | 67/200 | 0.335000 | 0.3349999999999994 | 0.33 | 0.34 |  |
+| C16 | 12.30 nlp (points) | early leader, epoch 2 | excess over the floor 95% CI, lower end | -31/200 | -0.155000 | -0.1549999999999994 | -0.15 | -0.16 |  |
+| C17 | 12.30 nlp (points) | warning, abstain, epoch 2 | excess over the floor | 49/200 | 0.245000 | 0.24499999999999958 | 0.24 | 0.25 |  |
+| C18 | 12.30 nlp (points) | warning, abstain, epoch 2 | excess over the floor 95% CI, lower end | -41/200 | -0.205000 | -0.20499999999999902 | -0.20 | -0.21 |  |
+| C19 | 12.30 nlp (points) | successive halving (factor 3), start 2 | difference from the static choice 95% CI, lower end | -119/40 | -2.975000 | -2.974999999999997 | -2.97 | -2.98 |  |
+| C20 | 12.31 | NLP floor sentence (over the 9 seeds) | range, lower end | 67/200 | 0.335000 | 0.3349999999999994 | 0.33 | 0.34 | the 12.30 range, repeated |
+
+Cells: 20; printed one unit toward zero in 20 of them.
+
+Bootstrap intervals of 12.24 to 12.26: these sections print none (their modules, trajectory_analysis.py, qt_reversal.py, qt_model_level.py, qt_diagnostics.py, draw no resamples), so there were no interval cells to scan. Interval cells of 12.27 to 12.30 other than those listed were not scanned by this script.
+
+check: PC-5 20 exact-tie cells, 20 printed toward zero; C1 12.22, junyi, minutes per fine-tune, lower end: 6.5 -> 6.6; C2 12.24 StudentBERT, not overtaken (14), compute at settling as a share of 20 epochs, median: 0.52 -> 0.53; C3 12.24 Quick-Tune mini, budget 40, early leader regret (points): 0.07 -> 0.08; C4 12.25 warning rule on shrunk H-score's choice, budget 1, regret of followed (points): 25.62 -> 25.63; C5 12.25 warning rule on shrunk H-score's choice, budget 2, regret of followed (points): 25.62 -> 25.63; C6 12.25 warning rule on shrunk H-score's choice, budget 3, regret of followed (points): 25.62 -> 25.63; C7 12.27 nlp (points), warning, abstain, epoch 2, mean regret: 0.90 -> 0.91; C8 12.27 quicktune (top-1 points), override rule, epoch 1, mean regret 95% cluster CI, lower end: 23.62 -> 23.63; C9 12.27 quicktune (top-1 points), early leader, epoch 30, mean regret 95% cluster CI, upper end: 0.62 -> 0.63; C10 12.27 quicktune (top-1 points), override rule, epoch 30, mean regret 95% cluster CI, upper end: 0.62 -> 0.63; C11 12.28 nlp (points), epoch 2 (t = 0), selective regret: 0.90 -> 0.91; C12 12.29 the new runs against the recorded 3-epoch runs, epoch 2, RESULTS.md 12.28: 0.90 -> 0.91; C13 12.29 1. Per budget, epoch 10 (t = 0), selective regret 95% CI, upper end: 1.81 -> 1.82; C14 12.30 nlp (points), spread over the 9 estimator seeds, seed 6: 0.33 -> 0.34; C15 12.30 nlp (points), spread over the 9 estimator seeds, range, lower end: 0.33 -> 0.34; C16 12.30 nlp (points), early leader, epoch 2, excess over the floor 95% CI, lower end: -0.15 -> -0.16; C17 12.30 nlp (points), warning, abstain, epoch 2, excess over the floor: 0.24 -> 0.25; C18 12.30 nlp (points), warning, abstain, epoch 2, excess over the floor 95% CI, lower end: -0.20 -> -0.21; C19 12.30 nlp (points), successive halving (factor 3), start 2, difference from the static choice 95% CI, lower end: -2.97 -> -2.98; C20 12.31, NLP floor sentence (over the 9 seeds), range, lower end: 0.33 -> 0.34
+
+#### Check lines
+
+check: PC-1 floor by H-score order 0.0003 (0.000252089), by candidate name 0.0005 (0.000521290); zero regret 15 and 14 of 21; 3 decisions differ (assist2009/2, assist2009/42, bridge2006/2)
+check: PC-2 on the recorded 3-epoch runs 1 of 8 intervals exclude zero: early leader epoch 3 -1.62 [-3.23, -0.15]
+check: PC-4 882 of 2022 LogME scores have feature dimension at least the number of images; LogME undefined for 876 of them, defined for 6 (mobilevitv2_075 on DOG (dimension 384, 380 images; seeds 1, 2, 42); mobilevitv2_075 on PNU (dimension 384, 380 images; seeds 1, 2, 42)); undefined with dimension below the image count 0
+check: PC-5 20 exact-tie cells, 20 printed toward zero; C1 12.22, junyi, minutes per fine-tune, lower end: 6.5 -> 6.6; C2 12.24 StudentBERT, not overtaken (14), compute at settling as a share of 20 epochs, median: 0.52 -> 0.53; C3 12.24 Quick-Tune mini, budget 40, early leader regret (points): 0.07 -> 0.08; C4 12.25 warning rule on shrunk H-score's choice, budget 1, regret of followed (points): 25.62 -> 25.63; C5 12.25 warning rule on shrunk H-score's choice, budget 2, regret of followed (points): 25.62 -> 25.63; C6 12.25 warning rule on shrunk H-score's choice, budget 3, regret of followed (points): 25.62 -> 25.63; C7 12.27 nlp (points), warning, abstain, epoch 2, mean regret: 0.90 -> 0.91; C8 12.27 quicktune (top-1 points), override rule, epoch 1, mean regret 95% cluster CI, lower end: 23.62 -> 23.63; C9 12.27 quicktune (top-1 points), early leader, epoch 30, mean regret 95% cluster CI, upper end: 0.62 -> 0.63; C10 12.27 quicktune (top-1 points), override rule, epoch 30, mean regret 95% cluster CI, upper end: 0.62 -> 0.63; C11 12.28 nlp (points), epoch 2 (t = 0), selective regret: 0.90 -> 0.91; C12 12.29 the new runs against the recorded 3-epoch runs, epoch 2, RESULTS.md 12.28: 0.90 -> 0.91; C13 12.29 1. Per budget, epoch 10 (t = 0), selective regret 95% CI, upper end: 1.81 -> 1.82; C14 12.30 nlp (points), spread over the 9 estimator seeds, seed 6: 0.33 -> 0.34; C15 12.30 nlp (points), spread over the 9 estimator seeds, range, lower end: 0.33 -> 0.34; C16 12.30 nlp (points), early leader, epoch 2, excess over the floor 95% CI, lower end: -0.15 -> -0.16; C17 12.30 nlp (points), warning, abstain, epoch 2, excess over the floor: 0.24 -> 0.25; C18 12.30 nlp (points), warning, abstain, epoch 2, excess over the floor 95% CI, lower end: -0.20 -> -0.21; C19 12.30 nlp (points), successive halving (factor 3), start 2, difference from the static choice 95% CI, lower end: -2.97 -> -2.98; C20 12.31, NLP floor sentence (over the 9 seeds), range, lower end: 0.33 -> 0.34
+
+_Read: apart from exact ties, no Paper C table contradicts its data. The floor's tie-breaking rule
+moves it from 0.0003 to 0.0005 on 3 tied decisions; 12.31's item 5(b) holds for the 10-epoch reruns,
+and on the recorded 3-epoch runs only for the early leader at epoch 3; 20 exact ties are printed
+toward zero._
+

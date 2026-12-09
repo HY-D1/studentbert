@@ -1,6 +1,6 @@
 # Other papers (Paper A, LAK, TLT): sections outside Papers B and C
 
-Generated from RESULTS.md (md5 9d78685f46477fb34dd6c65d3403d076) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 467a06198d78b0296bbb8f6486c9363b) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 1: 6cbefe62839a6584fd0fe22184804b29
 - 1.1: dd4d8bd7185a656b88f805284d1d9ddf
@@ -25,6 +25,7 @@ Generated from RESULTS.md (md5 9d78685f46477fb34dd6c65d3403d076) by tools/split_
 - 11: 653fe9217873cd5723f24a6aac26f52e
 - 11.1: ab948da478cf648b544f594e282e941c
 - 12.2: cfb8a894a27caed48851d69e0ab2ffca
+- 15.4: 858c963683634f0994c74842d208c114
 
 ---
 
@@ -680,3 +681,211 @@ product of the recipe mismatch in the original single-signal encoders, and corre
 scratch on the four later datasets. Decision uncertainty in this benchmark comes mainly from
 fine-tune seeds, not encoder builds._
 
+### 15.4 Other papers' corrections (sections 1 to 11.1, 12.2, EXPERIMENTS.md)
+
+Task: the other papers' items of the cross-check (sections 1 to 11.1, 12.2, EXPERIMENTS.md).
+Evidence class: post hoc; analysis/crosscheck_20261208_other.py recomputes the full-scale section 3
+gains from W&B values at full precision, the listed exact ties of sections 3 to 11 (a full scan of
+3.2 only), the 12.2 top-equivalent set and the chance-level losses, and aborts unless it reproduces
+the values these sections print where it overlaps them.
+
+Files (md5): analysis/crosscheck_20261208_other.py f5948fae3972890f81d1d9bc4003be60,
+tests/test_crosscheck_20261208_other.py 927d77d10fcfdba104456d7d180d07b8,
+crosscheck_20261208_other_report.md 02308ef54408308a9ed964180a6808e2; the report is written to
+benchmark_final/ on the cluster.
+
+Corrections:
+
+- PO-1 (3). "at full target scale every cross-dataset gain falls to within noise of zero" and "Only
+  survivor at full scale": on the full-scale runs (table PO-1 below; W&B values at full precision,
+  the bootstrap of analysis/paired_bootstrap_pair.py) EdNet from Junyi is +0.0011 [+0.0008, +0.0014]
+  6/6 and Junyi from ASSIST -0.0003 [-0.0005, -0.0000] 1/6 (exact upper end -0.000002), so two
+  cross-dataset intervals exclude zero, and Junyi in-domain +0.0010 [+0.0008, +0.0012] 6/6 is a
+  second in-domain survivor beside EdNet in-domain +0.0070 [+0.0066, +0.0075] 6/6. The Junyi from
+  ASSIST interval excludes zero by 0.000002 on 6 seeds, so it is borderline. Read: at full target
+  scale the largest cross-dataset gain is +0.0011 (EdNet from Junyi), against in-domain +0.0070
+  (EdNet) and +0.0010 (Junyi).
+- PO-2 (5). "| Bridge2006 | 2.790 |": 1373.0 / 492 = 2.79065, so 2.791 at 3 dp, as section 0.1
+  prints.
+- PO-3 (3.1, 3.2, 3.3, 8.2, 11). 15 cells are exact decimal ties printed toward zero (table PO-3
+  below, each with its value by the rule), on the basis each section used: 5 dp W&B summaries for
+  3.1 and 3.2, 4 dp log banners for 3.3, 8.2 and 11. On full-precision W&B values the 8.2 mean is
+  0.5476 (not a tie); the 3.3 and 11 cells were not recomputed at full precision. Each changes the
+  printed value by one unit in its last place.
+- PO-4 (8). The section 8 summary still quotes in-domain K=5 +0.0968 [+0.0295,+0.1637] 6/8, the
+  first-copy value; on the corrected grid of 8.2 it is +0.0902 [+0.0153, +0.1601] 4/6 (seeds 4 and 5
+  dropped).
+- PO-5 (12.2). The assist2009 row lists the top-equivalent set as "full, scratch"; skill_only trails
+  full by 0.000927, inside the 0.001 practical tie, and gold_cells.tsv marks it top_equivalent no,
+  top_equivalent_practical yes (table PO-5 below). The column is the strict set; the practical set
+  is full, skill_only, scratch.
+- PO-6 (12.2). "Every build SD is at most 0.0012, against seed SDs of 0.0007 to 0.0045": the record
+  does not define the build SD or the seed SD, and the cross-check could reproduce them only under
+  one assumed decomposition. Treat both definitions as unrecorded.
+- PO-7 (wording). (a) Section 5: "the ordering and the regime split are identical under both
+  definitions": under the 512-step cap Bridge2006 (1.041) falls below Algebra2006 (1.058), while on
+  raw length it is above (2.791 against 2.414); the regime split is unchanged. (b) Section 8: "WORSE
+  than scratch at every clean K": the K=50 interval, -0.0373 [-0.0651,+0.0007], spans zero, which
+  the 8.1 Read notes after opening with the same "every clean K" claim; and "ASSIST dropout
+  pretraining doesn't help" (section 9) is the wording 8.1 says not to use. (c) Section 11: "All
+  eighteen 353,597 draw-by-target cells": 3 draws by 2 targets are six cells. (d) Section 2: the
+  chance-level skill loss ln(K+1) (4.63, 4.96, 7.19) leaves out the correctness term ln 2 that
+  section 11 includes for the same loss; with it, 5.33, 5.66 and 7.88 (table PO-7 below). (e)
+  Section 9: the macro_top1 gap "requires a targeted rerun (N=25 and N=1000": those reruns were done
+  (section 3.3); the open gap is N=50, 100, 200 and 500.
+- PO-8 (no surviving source). The cross-check found no log, output or pinned input that holds these
+  values, so they cannot be rechecked and are marked unsupported, not replaced: the scratch cells of
+  the earlier 3-seed cross-check (section 1, "reproduce here to within 0.0009"); the pooled r = 0.26
+  (section 6); the section 7 geometry values (r=+0.87, rho=-0.68, rho=-0.32;
+  scripts/analyze_skill_embeddings.py computes such quantities, but no run of it is recorded);
+  indomain K=10 seed 42 0.7261 (8.2); the 1,366 d42 loss 4.5344 (section 11, already marked as from
+  the terminal session) and with it the 50.6% loss improvement and the transfer change of -0.0001 to
+  -0.0004; the Spearman -0.83 on both targets (section 11); and the scale/pps confound r -0.83 that
+  section 11 attributes to section 5, which records no such value. The n_skills LODO 6/7 (section 5)
+  is supported: analysis/lodo_regime.py (0ad19e0fe300e5abf29e205df9d529bf), which needs no input
+  files, reproduces it.
+- PO-9 (4). The objective-ablation table mixes target sizes without saying so: the assist2017, ednet
+  and junyi rows are on n1000 targets (runs edubert_assist2017_objabl_*_n1000_seed*,
+  edubert_ednet_regime_ednet_*_n1000_seed*, edubert_junyi_objabl2_*_n1000_seed*), the algebra2005,
+  bridge2006, assist2009 and algebra2006 rows on their full splits.
+- PO-10 (EXPERIMENTS.md). The Week 6 experiments map was undated and partly superseded (its AKT
+  baselines by the base2 campaign of section 1); it now carries a dated header that points to this
+  record. Its content is unchanged.
+
+Report as written by analysis/crosscheck_20261208_other.py, its title replaced by this heading and
+its headings lowered two levels:
+
+Post-hoc diagnostic for the cross-check of 2026-12-08; it changes no rule and no result.
+
+Inputs (relative to the code root; processed/ relative to the processed root; a log group manifest is the sorted list of "name md5" lines, one per file):
+
+- wandb_by_id.jsonl 5e75c932fc9e133b3283502d9f700623
+- nextskill_results_long.csv 463504ed0ac37ea9b5019262267b9b01
+- benchmark_final/gold_cells.tsv 3e89bb7b7c644ec0c19d95655214c1a7
+- processed/assist2017/vocab_stats.md aaecb94bdd274b5516fd56c820bbedd5
+- processed/assist2017/skill_vocab.json df1abddb2417981670de288f927a7629
+- processed/ednet/vocab_stats.md 2361457ef58f4792c37a6642b219cbe5
+- processed/ednet/skill_vocab.json 6517924254a1208307671bb90209d602
+- processed/junyi/vocab_stats.md d92323db6140ea114e89864edc82d9e2
+- processed/junyi/skill_vocab.json 1230839d8eaeadace69721e1a4be9c08
+- processed/bridge2006/vocab_stats.md d4ddac94cd1ec3bcbee50f6e62c61715
+- processed/bridge2006/skill_vocab.json e7556d4a2e1fe31bf1ba2f62a2772f3e
+- log group s3_ktfull (w7_ktfull_*.log): 49 files, manifest md5 df3e1a1497365768ac11da6dd148979c
+- log group s31_sweep (w5_nextskill_sweep_*.log + w5_nsauc_*.log): 4 files, manifest md5 a9a82c0009f4378c3dc6c9c89e1b3114
+- log group s33_mt1 (w9_mt1_*.log): 6 files, manifest md5 6319ed4a7174ef661aa65009f20dbac7
+- log group s82_fromassist_k5 (w6_de_fromassist_k5_*.log + w6_drop_ednet_k5_*.log + w7_de_fromassist_k5_*.log): 11 files, manifest md5 201d9dad758f2ac1e7d0dce6bdaa8a64
+- log group s11_n1366 (kt_assist_fromednet_n1366d[12]_src_n3000_seed*.log + kt_junyi_fromednet_n1366d[12]_src_n3000_seed*.log): 48 files, manifest md5 3eac63da7cbb90e26c1a0d5e61c14281
+
+Code:
+
+- analysis/crosscheck_20261208_other.py f5948fae3972890f81d1d9bc4003be60
+- analysis/paired_bootstrap_lak.py 890722874f807c9174e47775ab271714 (imported: boot_ci, the section 3.2 bootstrap)
+- analysis/paired_bootstrap_pair.py a7bcfc4e2af24110e08577b255317f7d (resampling replicated: the section 3 bootstrap)
+
+Rounding: exact values (Fraction over the stored decimal text; square roots and logarithms at 60 significant digits), rounded once, ties half away from zero (Decimal ROUND_HALF_UP).
+
+#### PO-1. Section 3, full-scale KT (w7_ktfull runs)
+
+Basis: W&B summary test/auc at full precision, each run joined to its log by the W&B run id in the log's View run line; for every joined run the 4 dp log banner equals the W&B value rounded to 4 dp. 49 logs; 48 joined runs, 48 run names; 48 ktfull runs in the W&B export, all joined.
+
+Mean and population SD over seeds 1, 2, 3, 4, 5, 42. Gain: mean of the per-seed differences against scratch, paired by seed. Interval: the bootstrap of analysis/paired_bootstrap_pair.py (random.Random(42), 20,000 resamples of the paired gaps in sorted seed order, lower end sorted[500], upper end sorted[19499]), with the resample means computed exactly. k: seeds with a positive gain.
+
+| target | source | n | mean ±pstdev | gain | 95% interval | k/n | gain (6 dp) | interval (6 dp) | interval excludes 0 |
+|---|---|---|---|---|---|---|---|---|---|
+| EdNet (n20000) | scratch | 6 | 0.6777 ±0.0004 | - | - | - | - | - | - |
+| EdNet (n20000) | in-domain | 6 | 0.6846 ±0.0004 | +0.0070 | [+0.0066, +0.0075] | 6/6 | +0.006965 | [+0.006573, +0.007492] | yes |
+| EdNet (n20000) | from Junyi | 6 | 0.6788 ±0.0003 | +0.0011 | [+0.0008, +0.0014] | 6/6 | +0.001103 | [+0.000847, +0.001393] | yes |
+| EdNet (n20000) | from ASSIST | 6 | 0.6777 ±0.0005 | +0.0001 | [-0.0003, +0.0004] | 3/6 | +0.000059 | [-0.000314, +0.000406] | no |
+| Junyi (n40000) | scratch | 6 | 0.7572 ±0.0003 | - | - | - | - | - | - |
+| Junyi (n40000) | in-domain | 6 | 0.7581 ±0.0001 | +0.0010 | [+0.0008, +0.0012] | 6/6 | +0.000967 | [+0.000770, +0.001223] | yes |
+| Junyi (n40000) | from EdNet | 6 | 0.7570 ±0.0003 | -0.0001 | [-0.0003, +0.0001] | 2/6 | -0.000128 | [-0.000347, +0.000092] | no |
+| Junyi (n40000) | from ASSIST | 6 | 0.7569 ±0.0001 | -0.0003 | [-0.0005, -0.0000] | 1/6 | -0.000286 | [-0.000527, -0.000002] | yes |
+
+Reproduction: EdNet in-domain gives +0.0070 [+0.0066, +0.0075] 6/6, as recorded in section 3.
+
+check: PO-1 EdNet in-domain +0.0070 [+0.0066, +0.0075] 6/6; EdNet from Junyi +0.0011 [+0.0008, +0.0014] 6/6; EdNet from ASSIST +0.0001 [-0.0003, +0.0004] 3/6; Junyi in-domain +0.0010 [+0.0008, +0.0012] 6/6; Junyi from EdNet -0.0001 [-0.0003, +0.0001] 2/6; Junyi from ASSIST -0.0003 [-0.0005, -0.0000] 1/6
+
+#### PO-2. Section 5, Bridge2006 practice per skill
+
+processed/bridge2006/vocab_stats.md: median sequence length 1373.0, skills (first-KC) 492; skill_vocab.json holds 492.
+
+- 1373.0 / 492 = 2.790650406504 (12 dp); 5 dp 2.79065; 3 dp 2.791
+
+check: PO-2 Bridge2006 1373.0/492 = 2.79065 (5 dp), 2.791 (3 dp)
+
+#### PO-3. Exact decimal ties printed toward zero (sections 3.1, 3.2, 3.3, 8.2, 11)
+
+Each value is computed exactly from the values the section used (basis column) and lies exactly halfway at 4 dp. Printed: the value in RESULTS.md (9d78685f46477fb34dd6c65d3403d076). Under the rule: ties half away from zero. The 3.1 and 3.2 basis, nextskill_results_long.csv, equals the W&B summary blocks of the w5 sweep logs for all 72 runs. For 3.2 the printed values are also recomputed on the float path of analysis/paired_bootstrap_lak.py (per-seed gaps in seed order 1, 2, 42; bootstrap random.Random(0), 20,000 resamples; interval ends taken exactly on the same resamples) and match.
+
+| section | cell | basis | exact | printed | under the rule |
+|---|---|---|---|---|---|
+| 3.1 | test top-1 table, row ednet, N=200 (mean of 3 seeds) | 5 dp W&B summary (nextskill_results_long.csv) | 0.77435 | 0.7743 | 0.7744 |
+| 3.2 | row N=25 junyi, per-seed gap, seed 42 | 5 dp W&B summary (nextskill_results_long.csv) | +0.07895 | +0.0789 | +0.0790 |
+| 3.2 | row N=100 ednet, per-seed gap, seed 42 | 5 dp W&B summary (nextskill_results_long.csv) | +0.00645 | +0.0064 | +0.0065 |
+| 3.2 | row N=200 ednet, per-seed gap, seed 1 | 5 dp W&B summary (nextskill_results_long.csv) | +0.00035 | +0.0003 | +0.0004 |
+| 3.2 | row N=500 ednet, per-seed gap, seed 42 | 5 dp W&B summary (nextskill_results_long.csv) | +0.01045 | +0.0104 | +0.0105 |
+| 3.2 | row N=500 junyi, per-seed gap, seed 2 | 5 dp W&B summary (nextskill_results_long.csv) | +0.01445 | +0.0144 | +0.0145 |
+| 3.2 | row N=1000 junyi, per-seed gap, seed 42 | 5 dp W&B summary (nextskill_results_long.csv) | +0.01525 | +0.0152 | +0.0153 |
+| 3.2 | row N=100 ednet, 95% CI upper end | 5 dp W&B summary (nextskill_results_long.csv) | +0.00645 | +0.0064 | +0.0065 |
+| 3.2 | row N=200 ednet, 95% CI lower end | 5 dp W&B summary (nextskill_results_long.csv) | +0.00035 | +0.0003 | +0.0004 |
+| 3.2 | row N=500 ednet, 95% CI upper end | 5 dp W&B summary (nextskill_results_long.csv) | +0.01045 | +0.0104 | +0.0105 |
+| 3.2 | row N=500 junyi, 95% CI upper end | 5 dp W&B summary (nextskill_results_long.csv) | +0.01445 | +0.0144 | +0.0145 |
+| 3.2 | row N=1000 junyi, 95% CI upper end | 5 dp W&B summary (nextskill_results_long.csv) | +0.01525 | +0.0152 | +0.0153 |
+| 3.3 | Read, median absolute delta of the mt1 top-1 against 3.1 over the 24 cells (max 0.0101) | 4 dp log banners (nsauc run preferred, as in 3.1) | 0.00075 | 0.0007 | 0.0008 |
+| 8.2 | row fromassist, K=5, mean (n=8; per seed s1 0.5164, s2 0.6053, s3 0.5000, s4 0.5218, s5 0.6753, s6 0.5364, s7 0.5130, s42 0.5122) | 4 dp log banners, first copy by job id | 0.54755 | 0.5475 | 0.5476 |
+| 11 | 1,366 row, duplicate executions, assist2017 draw d1, median absolute difference over 6 seed pairs (lower end of the printed range) | 4 dp log banners | 0.01985 | 0.0198 | 0.0199 |
+
+Other values in the same tables and cells (no change):
+
+- 3.2 row N=50 ednet, per-seed gap, seed 2: exact -0.01695, printed -0.0170, by the rule
+- 3.2 row N=50 ednet, 95% CI lower end: exact -0.01695, printed -0.0170, by the rule
+- 3.2 row N=500 ednet, per-seed gap, seed 1: exact +0.00735, printed +0.0074, by the rule
+- 3.2 row N=500 ednet, 95% CI lower end: exact +0.00735, printed +0.0074, by the rule
+- 3.2 row N=500 indomain, per-seed gap, seed 2: exact +0.01395, printed +0.0140, by the rule
+- 3.2 row N=500 indomain, 95% CI upper end: exact +0.01395, printed +0.0140, by the rule
+- 3.2 row N=1000 ednet, per-seed gap, seed 2: exact +0.01035, printed +0.0104, by the rule
+- 3.2 row N=1000 ednet, per-seed gap, seed 42: exact +0.01395, printed +0.0140, by the rule
+- 3.2 row N=1000 ednet, 95% CI lower end: exact +0.01035, printed +0.0104, by the rule
+- 3.2 row N=1000 ednet, 95% CI upper end: exact +0.01395, printed +0.0140, by the rule
+- 8.2 row fromassist, K=5: pstdev on the same basis 0.0571; mean of the full-precision W&B values of the same copies 0.5476 (not a tie)
+- 11 1,366 duplicates assist2017 d2: median 0.04225 (exact tie), 4 dp 0.0423, printed 0.0423, by the rule; max 0.0573
+- 11 1,366 duplicates junyi d1: median 0.0403 (not a tie), 4 dp 0.0403; max 0.0480
+- 11 1,366 duplicates junyi d2: median 0.0209 (not a tie), 4 dp 0.0209; max 0.0497
+- 11 1,366 duplicates: largest absolute difference over the 24 pairs 0.0700
+
+check: PO-3 15 cells are exact ties on their basis and printed toward zero (1 in 3.1, 6 gaps and 5 interval ends in 3.2, 1 in 3.3, 1 in 8.2, 1 in 11)
+
+#### PO-5. Section 12.2, assist2009 top-equivalent set
+
+benchmark_final/gold_cells.tsv, track A-r128, target assist2009, budget full_split (the 12.2 recipe-matched comparison):
+
+| candidate | mean | 4 dp | top_equivalent | top_equivalent_practical |
+|---|---|---|---|---|
+| full | 0.8704038415768093 | 0.8704 | best | yes |
+| skill_only | 0.869477045069186 | 0.8695 | no | yes |
+| correct_only | 0.8669572282272272 | 0.8670 | no | no |
+| scratch | 0.8697517641789245 | 0.8698 | yes | yes |
+
+- full minus skill_only: exact +0.0009267965076233 (decimal values of the stored means), 6 dp +0.000927; below 0.001: yes
+- skill_only: top_equivalent no, top_equivalent_practical yes
+
+check: PO-5 assist2009 A-r128 full minus skill_only +0.000927; skill_only top_equivalent no, top_equivalent_practical yes
+
+#### PO-7 (S16). Section 2, chance-level skill loss
+
+K from the Distinct skills line of each processed/<dataset>/vocab_stats.md, equal to the length of its skill_vocab.json. ln at 60 significant digits, rounded once.
+
+| dataset | K | ln(K+1) | 2 dp | ln(K+1) + ln 2 | 2 dp |
+|---|---|---|---|---|---|
+| assist2017 | 102 | 4.634729 | 4.63 | 5.327876 | 5.33 |
+| ednet | 142 | 4.962845 | 4.96 | 5.655992 | 5.66 |
+| junyi | 1326 | 7.190676 | 7.19 | 7.883823 | 7.88 |
+
+check: PO-7 ln(K+1) 4.63 / 4.96 / 7.19; with ln 2 5.33 / 5.66 / 7.88 (K = 102, 142, 1326; assist2017, ednet, junyi)
+
+_Read: one reading of substance changes: at full target scale two cross-dataset intervals exclude
+zero (EdNet from Junyi +0.0011; Junyi from ASSIST -0.0003, borderline), so section 3's "within noise
+of zero" and "only survivor" are too strong, although the largest full-scale cross-dataset gain is
++0.0011, against +0.0070 for EdNet in-domain. The rest are 15 exact ties, a stale summary value in
+section 8, wording errors, an unstated table design in section 4, and values with no surviving
+source, now marked._

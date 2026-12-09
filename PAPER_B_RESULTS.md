@@ -1,6 +1,6 @@
 # Paper B: reliable transfer guidance (estimators, warning signal, fresh-seed validation)
 
-Generated from RESULTS.md (md5 9d78685f46477fb34dd6c65d3403d076) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 467a06198d78b0296bbb8f6486c9363b) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 12.3: a990d4030a606f0669466ec1b8ceb3c4
 - 12.4: 9c1bf912b795dbb1c64da6500d423ae1
@@ -34,7 +34,8 @@ Generated from RESULTS.md (md5 9d78685f46477fb34dd6c65d3403d076) by tools/split_
 - 14.7: 50cbc67997ac9c8304c4c48047f58179
 - 14.8: 2cb135c1dcebc736286961a2fa250151
 - 14.9: 7feb0329f73872b276d963a3b32b2442
-- 14.10: 4addb973d002c92c2818d3b268508e23
+- 14.10: ae0d4f14a5451f8eb7be20bcded1dbf9
+- 15.1: ef8cf9fcf91f18ccd8c98c3287b171fc
 
 ---
 
@@ -2642,3 +2643,363 @@ H-score's regret is 0.50 [0.00, 1.56]; on the disagreeing decisions H-score's re
 the early leader's 1.14, a difference of +2.21 [+0.29, +3.78], the only epoch-3 diagnostic interval
 that excludes zero. On StudentBERT the split points the same way but is inconclusive (12/21 agree;
 +0.0015 [-0.0003, +0.0025])._
+
+### 15.1 Paper B corrections (sections 12.3 to 12.21, 13, 14)
+
+Task: the Paper B items of the cross-check (sections 12.3 to 12.21, 13, 14). Evidence class: post
+hoc; analysis/crosscheck_20261208_paperB.py recomputes the sign of every cell under both sign
+sources, the exact ties of 12.20 and section 14, the NLP estimation parts of 14.7 and two 14.10
+intervals at full precision, and aborts unless it reproduces gold_cells.tsv, the stored
+negative-pick counts and the printed 14.7, 14.9 and 14.10 values.
+
+Files (md5): analysis/crosscheck_20261208_paperB.py ee42ec70ba7abd622e26b93d8e39fa2f,
+tests/test_crosscheck_20261208_paperB.py 043eba033459b9340197f8d8d29766f4,
+crosscheck_20261208_paperB_report.md 0e110de191bc0288be9c0a104979c5f9; the report is written to
+benchmark_final/ on the cluster.
+
+Corrections:
+
+- PB-1 (12.3, 12.7, 12.21, and the estimator tables behind them). The negative-pick counts use the
+  sign of evaluate_estimators.annotate, which starts a fresh random.Random(0) per cell;
+  gold_cells.tsv and 12.1 use the sign of build_transfer_benchmark.cell_stats, one random.Random(0)
+  stream over all cells. The two differ on one of the seven Track B N=3000 cells: junyi n3000
+  src:assist2017, gain -0.001178, evaluator interval [-0.001985, +0.000004] (spans zero), builder
+  interval [-0.001985, -0.000015] (negative, by 0.000015, so the cell is borderline). Under the
+  builder sign 26 estimator and view rows change (table PB-1 below), for example PARC pretrained 5
+  to 6 (practical 3 to 4), per-skill LogME pretrained 5 to 7 (practical 4 to 6), NLEEP k=4
+  pretrained 6 to 9 and the fit200 few-shot proxy pretrained 3 to 4. The printed counts are right
+  for the evaluator sign; a count should name its sign source, and a count set beside 12.1's list of
+  sources below zero should use the builder sign.
+- PB-2 (12.7). "it is right on Algebra 2006's test learners (12.11)": 12.11 gives the test
+  difference as +0.0017 [-0.0001, +0.0035], an interval that includes zero. Read: its point estimate
+  is ahead on Algebra 2006's test learners, with an interval that includes zero (12.11).
+- PB-3 (12.13, 12.14, 12.15, 12.19). The reports of analysis/reversal_model.py,
+  analysis/reversal_model_v2.py, analysis/nlp_option1_eval.py and analysis/phase3_eval.py are
+  introduced as "(headings lowered one level)"; they are lowered two levels.
+- PB-4 (12.4). The rank correlations by layer (L0 +0.20 to L6 +0.42) are the practical view (scratch
+  is a candidate) of estimators_summary.tsv (a82f6da1cd995a4d13fd4c6a825969a6); the view is not
+  stated.
+- PB-5 (14.8, about 12.20). The rounding correction finds "2 such values"; 12.20 has 4 exact ties
+  printed toward zero (table PB-5 below). The other two are in the matched-coverage table, column
+  "frozen margin, same number" (as many recommendations as the rule follows, chosen by the largest
+  frozen margins): NLP, seeds 3, 4, 5, epoch 2, exact 4.055, printed 4.05, by the rule 4.06; NLP,
+  seeds 6, 7, 8, epoch 1, exact 3.085, printed 3.08, by the rule 3.09. Their stored binary values
+  (4.054999999999994, 3.0849999999999973) lie below the half, so a scan of stored values misses
+  them. "14.4 already prints the values by the rule" holds for the two AUROCs, not for these two:
+  14.4 also prints 4.05 and 3.08, and has 4 further exact ties of its own (PB-6).
+- PB-6 (14.2, 14.4, 14.7, 14.9, 14.10). 14 cells are exact decimal ties printed toward zero (table
+  PB-6 below, each with its value by the rule): 2.885 (two cells), 2.035 (four cells), -5.825 (two
+  cells), -1.725, 4.055, 3.085 and 0.905 (three cells). Each changes the printed value by one unit
+  in its last place.
+- PB-7 (14.10). "the 10-epoch reruns of 12.28" and "the 10-epoch extension of 12.28": the 10-epoch
+  reruns are 12.29; 12.28 is selective trust on the recorded runs.
+  docs/paperB_c2_racing_amendment1.md says the same and stays unedited (it is cited by md5); this
+  correction applies to it.
+- PB-8 (14.8). The reset scores "had been reported only for Algebra 2006 (12.9)": 12.4 also reports
+  the reset on ASSISTments 2017 (the pick is unchanged on 3 of 3 seeds).
+- PB-9 (14.7, 14.9). (a) Both give estimation parts per unit for KT only (14.7 by target, 14.9 by
+  ranking), none of them negative; on NLP they give only the mean over settings. On NLP three
+  settings have a negative part (table PB-9 below): H-score rte cls -2.22, LogME agnews cls -0.62
+  and LogME agnews mean -0.72 (exact -0.716667). (b) 14.7 finds the shift the smaller part "for
+  LogME on KT" on the seed-mean split (shift 0.0007, estimation +0.0010); with 14.9's per-ranking
+  reference the split is shift 0.0011, estimation +0.0006, so by point estimate the shift is the
+  larger part for LogME on KT too, as it is for H-score in 14.7; no interval on the difference is
+  recorded, so neither ordering is established. 14.9 does not say that it reverses 14.7 here; text
+  should name the split it uses.
+- PB-10 (14.9). The verdict "the bound claim is contradicted by our data for LogME on NLP" applies
+  the design's comparison rule, under which any metric that favors the estimator counts,
+  inconclusive or not; it rests on two differences, top-1 and tied, each +0.33 with interval [-3.00,
+  +4.00]. Prof. Hazra's A1 (feedback of 2026-12-01, not RESULTS.md text) asks whether the reference
+  "does not clearly beat H-score". The Read also omits the one NLP interval that excludes zero:
+  H-score's rho difference from the reference, -0.1607 [-0.3167, -0.0310].
+- PB-11 (14.9). "reproduces 12.10 on every target (pick, rho, top-1, tied, regret)": 12.10 prints no
+  tied column. "The NLP reference's tied count (5.00 of 10) is not in section 14": 13.1 records it
+  (frozen_oracle, 5/10).
+- PB-12 (14.10). The early leader at epoch 2 prints -0.0004 [-0.0009, -0.0000]; the exact upper end
+  is -0.000025 (-0.000372 [-0.000900, -0.000025], table PB-12 below), so the interval excludes zero:
+  on StudentBERT the rule at epoch 3 has lower mean regret than the early leader at epoch 2. The
+  Read does not say so.
+- PB-13 (14.10, note, not an error). The epoch 10 and epoch 20 rows print the same difference,
+  +0.0011 [-0.0009, +0.0032]; the values differ (+0.001064 [-0.000894, +0.003197] and +0.001071
+  [-0.000871, +0.003164]) and the two rules choose differently on 9 decisions.
+
+Report as written by analysis/crosscheck_20261208_paperB.py, its title replaced by this heading and
+its headings lowered two levels:
+
+Post-hoc diagnostic for the cross-check of 2026-12-08; it changes no rule and no result. Exact values are Fractions of the decimal strings in the inputs (KT test AUC in executions.tsv, NLP published means in bassignana2022_table2.tsv), rounded once with ROUND_HALF_UP on the exact Decimal (ties half away from zero). Intervals come from the repo functions that define the recorded intervals. Blocks are headed by the fix-list identifiers; each ends with a check line.
+
+Inputs (md5; UNCITED: not cited in RESULTS.md, pinned to the md5-verified copy of the cluster files; early fine-tune folders: md5 of the sorted lines "<file> <md5>" over the JSON files the loaders read):
+
+- code root benchmark_final/executions.tsv 92a3e5250b50727f911fe6f09d4b225b
+- code root benchmark_final/gold_cells.tsv (UNCITED) 3e89bb7b7c644ec0c19d95655214c1a7
+- code root benchmark_final/estimators_cells.tsv 3a69311ffa9b0d90befdb7287f4ce632
+- code root benchmark_final/parc_estimators_cells.tsv (UNCITED) 00cca942dace2762c6bd4a224116f0af
+- code root benchmark_final/similarity_cells.tsv f1ca3ab393d465df3dab7ef8c6d28ddd
+- code root benchmark_final/best_average_cells.tsv 37a2d6d02d2232da2d06b73248b19596
+- code root benchmark_final/frozen_gold_cells.tsv 46008bbac2b0e3fba6b62b7f52359d73
+- code root benchmark_final/reversal_pairs.tsv 8f57558d142869b3e34a35ad18d095f7
+- code root benchmark_final/trajectories.tsv e93329cbc69ae8a3af843c544d43793b
+- code root benchmark_final/warning_metrics.tsv e0f40b73114194830b854e155a47c4b7
+- code root benchmark_final/warning_metrics_coverage.tsv 4865675cb63b56d50ed18ccb719bb505
+- code root benchmark_final/nlp_head_pairs.tsv d023dd9346eb1020afa11d1dacbaf579
+- code root benchmark_final/p2_head_pairs.tsv 9123ad27c17496af7f5f51cdb1987bc1
+- code root benchmark_final/p3_head_pairs.tsv 9bad0afce43c426c8105473a6b8f918c
+- code root benchmark_final/nlp_head_recs.tsv e533ea40073f9ff4926af3194570008c
+- code root benchmark_final/p2_head_recs.tsv a776f71b11a673d815dc6f486e4eb668
+- code root benchmark_final/p3_head_recs.tsv 1aaaca3159db41dc1ad1deffcc6d3245
+- code root benchmark_final/nlp_head_report.md (UNCITED) 53933ddb37d9d6f3b1157aae42e30d36
+- code root benchmark_final/p2_head_report.md (UNCITED) 62702fa6156404a02f6d5f34cf856d1d
+- code root benchmark_final/p3_head_report.md (UNCITED) 84b62b7cbdc4bb91b17cbd4b008367a7
+- code root tg1_task2_kt_algebra2005.jsonl 268ff75c4c59a23b2fa4d9bcc85b60aa
+- code root tg1_task2_kt_algebra2006.jsonl d0f758940ee42bfdd8275e00ff12fe49
+- code root tg1_task2_kt_assist2009.jsonl 5823dd2999f96921409b9cce5272d924
+- code root tg1_task2_kt_assist2017.jsonl f8a29e8c85e022e3306350ee159e31ff
+- code root tg1_task2_kt_bridge2006.jsonl 38235d16b5d18d72d97bb9d8b9a9a0e0
+- code root tg1_task2_kt_ednet.jsonl 59096f8a8941896c18ca60515ffdd9f2
+- code root tg1_task2_kt_junyi.jsonl bc1af53d5d042f25d57057952795dad0
+- code root configs/task4/bassignana2022_table2.tsv 62dee49cdd471e280430885e28d6dd9d
+- task4 root task4_scores.jsonl 9dfe5d930681ec04d79cb52c149bbc4e
+- task4 root task4_scores_fresh.jsonl 20c403eb43ade91bac987af41538299e
+- task4 root task4_scores_p3.jsonl 34ef47d06f1e7d155c585547a51f9220
+- frozen root frozen_gold_kt_algebra2005.jsonl d2b9dff9d51114b5232304cafddab7c6
+- frozen root frozen_gold_kt_algebra2006.jsonl c11120a2e80b69d6e030e4e5ceefd2e9
+- frozen root frozen_gold_kt_assist2009.jsonl 27fb1091d9a0994b938fbb1e148c9ae6
+- frozen root frozen_gold_kt_assist2017.jsonl 5c1d61f903a88adb7bd35aff2e997246
+- frozen root frozen_gold_kt_bridge2006.jsonl 01b7cd3d047132267f764a4a61a788da
+- frozen root frozen_gold_kt_ednet.jsonl 8e45b3dd341e4ea416532968d8fd01d5
+- frozen root frozen_gold_kt_junyi.jsonl 90b0fcd329daad8938041bc272c10fc3
+- task4 root early_ft/ (210 JSON files read, digest) 4ff75abf863008c8eb39b142fb15fa84 (UNCITED)
+- task4 root early_ft_fresh/ (210 JSON files read, digest) 504209a597936eb9760b54a621156ab7 (UNCITED)
+- task4 root early_ft_p3/ (210 JSON files read, digest) 81a5a7e50625787e0a5c73bfd52858c3 (UNCITED)
+
+Code (md5): build_transfer_benchmark.py ca042b4d9df9b9c5ea73bb787ec95314, evaluate_estimators.py 932d47edb25ee618c9af0b241e77eb22, frozen_gold_report.py 4c699da2ebdd7d315c0c0f6e23b31016, inventory_runs.py f8db80af74487c9aafe8890bdf2149fc, lodo_regime.py 0ad19e0fe300e5abf29e205df9d529bf, paired_bootstrap_objective.py c5949e51867c7a6f0450bc52f46a1338, paperB_a1a2_reference.py 6dbc8f4225ad98685531fc5c2704a20f, paperB_c2_racing.py 996d64eb9904784b4bcb3e29c18a8199, paperB_stats.py ac3eefdebfc1b37130fc8a3374f6fe49, regret_compute.py fd4288700ffd9af74fe92911371935ae, selective_trust.py 561f9d471f9df4686c35bf6f5c7129a0, task4_ceiling.py b6c823404ae81070a38f398e326753ca, task4_evaluate.py bcb74e0ded1b80212dba8e2a3b9d71b5, warning_metrics.py fb52474862374e4eadc13f2890ac21cb.
+
+#### PB-1. Negative-transfer sign: evaluator against builder
+
+Builder pass (build_transfer_benchmark.cell_stats, one random.Random(0) stream over the 48 cells in sorted order, 20000 resamples) reproduces gold_cells.tsv on gain_ci, transfer_sign, top_equivalent, gain_k_of_n for all 220 candidate rows. Evaluator pass (evaluate_estimators.annotate, a fresh random.Random(0) per cell, 20000 resamples) on the seven Track B N=3000 cells.
+
+junyi n3000 src:assist2017 minus scratch, 6 seeds: gain -0.001178 (exact -5891107754889/5000000000000000; -0.0011782216 to 10 dp).
+
+| source | interval | seeds toward the gain | sign |
+|---|---|---|---|
+| evaluator (annotate) | [-0.001985, +0.000004] | 5/6 | spans zero |
+| builder (gold_cells.tsv) | [-0.001985, -0.000015] | 5/6 | negative |
+
+Cells of the seven N=3000 targets whose sign differs between the sources: 1.
+
+| target | candidate | evaluator interval | evaluator sign | builder interval | builder sign |
+|---|---|---|---|---|---|
+| junyi | src:assist2017 | [-0.001985, +0.000004] | spans zero | [-0.001985, -0.000015] | negative |
+
+Negative picks per estimator and view, Track B N=3000: stored (negative_choice, checked equal to the evaluator sign), under the evaluator sign and under the builder sign (gold_cells.tsv). similarity_cells.tsv is the 12.7 foreign-source view.
+
+| file | estimator | view | rankings | stored | evaluator sign | builder sign | changes |
+|---|---|---|---|---|---|---|---|
+| estimators_cells.tsv | fewshot_ft_fit200_e5 | practical | 21 | 3 | 3 | 4 | yes |
+| estimators_cells.tsv | fewshot_ft_fit200_e5 | pretrained | 21 | 3 | 3 | 4 | yes |
+| estimators_cells.tsv | fewshot_ft_fit50_e5 | practical | 21 | 3 | 3 | 3 |  |
+| estimators_cells.tsv | fewshot_ft_fit50_e5 | pretrained | 21 | 3 | 3 | 3 |  |
+| estimators_cells.tsv | hscore_kt_causal | practical | 21 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | hscore_kt_causal | pretrained | 21 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | hscore_shrunk_kt_causal | practical | 21 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | hscore_shrunk_kt_causal | pretrained | 21 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | largest source | practical | 7 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | largest source | pretrained | 7 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal | practical | 21 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal | pretrained | 21 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_L0 | practical | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_L0 | pretrained | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_L0_skillrand | pretrained | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_L1 | practical | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_L1 | pretrained | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_L1_skillrand | pretrained | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_L2 | practical | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_L2 | pretrained | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_L2_skillrand | pretrained | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_L3 | practical | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_L3 | pretrained | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_L3_skillrand | pretrained | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_L4 | practical | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_L4 | pretrained | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_L4_skillrand | pretrained | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_L5 | practical | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_L5 | pretrained | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_L5_skillrand | pretrained | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_L6 | practical | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_L6 | pretrained | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_L6_skillrand | pretrained | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_per_skill | practical | 21 | 4 | 4 | 6 | yes |
+| estimators_cells.tsv | logme_kt_causal_per_skill | pretrained | 21 | 5 | 5 | 7 | yes |
+| estimators_cells.tsv | logme_kt_causal_per_skill_L0 | practical | 9 | 0 | 0 | 1 | yes |
+| estimators_cells.tsv | logme_kt_causal_per_skill_L0 | pretrained | 9 | 0 | 0 | 1 | yes |
+| estimators_cells.tsv | logme_kt_causal_per_skill_L0_skillrand | pretrained | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_per_skill_L1 | practical | 9 | 0 | 0 | 2 | yes |
+| estimators_cells.tsv | logme_kt_causal_per_skill_L1 | pretrained | 9 | 0 | 0 | 3 | yes |
+| estimators_cells.tsv | logme_kt_causal_per_skill_L1_skillrand | pretrained | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_per_skill_L2 | practical | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_per_skill_L2 | pretrained | 9 | 0 | 0 | 2 | yes |
+| estimators_cells.tsv | logme_kt_causal_per_skill_L2_skillrand | pretrained | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_per_skill_L3 | practical | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_per_skill_L3 | pretrained | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_per_skill_L3_skillrand | pretrained | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_per_skill_L4 | practical | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_per_skill_L4 | pretrained | 9 | 0 | 0 | 1 | yes |
+| estimators_cells.tsv | logme_kt_causal_per_skill_L4_skillrand | pretrained | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_per_skill_L5 | practical | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_per_skill_L5 | pretrained | 9 | 0 | 0 | 1 | yes |
+| estimators_cells.tsv | logme_kt_causal_per_skill_L5_skillrand | pretrained | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | logme_kt_causal_per_skill_L6 | practical | 9 | 0 | 0 | 2 | yes |
+| estimators_cells.tsv | logme_kt_causal_per_skill_L6 | pretrained | 9 | 0 | 0 | 3 | yes |
+| estimators_cells.tsv | logme_kt_causal_per_skill_L6_skillrand | pretrained | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | masked-skill probe | practical | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | masked-skill probe | pretrained | 9 | 0 | 0 | 0 |  |
+| estimators_cells.tsv | nleep_k16_kt_causal | practical | 21 | 2 | 2 | 4 | yes |
+| estimators_cells.tsv | nleep_k16_kt_causal | pretrained | 21 | 2 | 2 | 4 | yes |
+| estimators_cells.tsv | nleep_k4_kt_causal | practical | 21 | 4 | 4 | 7 | yes |
+| estimators_cells.tsv | nleep_k4_kt_causal | pretrained | 21 | 6 | 6 | 9 | yes |
+| estimators_cells.tsv | nleep_k8_kt_causal | practical | 21 | 3 | 3 | 6 | yes |
+| estimators_cells.tsv | nleep_k8_kt_causal | pretrained | 21 | 4 | 4 | 7 | yes |
+| parc_estimators_cells.tsv | largest source | practical | 7 | 0 | 0 | 0 |  |
+| parc_estimators_cells.tsv | largest source | pretrained | 7 | 0 | 0 | 0 |  |
+| parc_estimators_cells.tsv | masked-skill probe | practical | 9 | 0 | 0 | 0 |  |
+| parc_estimators_cells.tsv | masked-skill probe | pretrained | 9 | 0 | 0 | 0 |  |
+| parc_estimators_cells.tsv | parc_kt_causal | practical | 21 | 3 | 3 | 4 | yes |
+| parc_estimators_cells.tsv | parc_kt_causal | pretrained | 21 | 5 | 5 | 6 | yes |
+| similarity_cells.tsv | fewshot_ft_fit200_e5 | foreign | 21 | 4 | 4 | 5 | yes |
+| similarity_cells.tsv | fewshot_ft_fit50_e5 | foreign | 21 | 5 | 5 | 5 |  |
+| similarity_cells.tsv | hscore_kt_causal | foreign | 21 | 0 | 0 | 0 |  |
+| similarity_cells.tsv | hscore_shrunk_kt_causal | foreign | 21 | 0 | 0 | 0 |  |
+| similarity_cells.tsv | largest source | foreign | 7 | 0 | 0 | 0 |  |
+| similarity_cells.tsv | logme_kt_causal | foreign | 21 | 0 | 0 | 0 |  |
+| similarity_cells.tsv | logme_kt_causal_per_skill | foreign | 21 | 6 | 6 | 8 | yes |
+| similarity_cells.tsv | nleep_k16_kt_causal | foreign | 21 | 2 | 2 | 4 | yes |
+| similarity_cells.tsv | nleep_k4_kt_causal | foreign | 21 | 6 | 6 | 9 | yes |
+| similarity_cells.tsv | nleep_k8_kt_causal | foreign | 21 | 4 | 4 | 7 | yes |
+| similarity_cells.tsv | similarity_inputs | foreign | 7 | 1 | 1 | 1 |  |
+| similarity_cells.tsv | similarity_labels | foreign | 7 | 1 | 1 | 1 |  |
+| best_average_cells.tsv | best average | foreign | 7 | 1 | 1 | 1 |  |
+| best_average_cells.tsv | best average | pretrained | 7 | 0 | 0 | 0 |  |
+| best_average_cells.tsv | largest source | foreign | 7 | 0 | 0 | 0 |  |
+| best_average_cells.tsv | largest source | pretrained | 7 | 0 | 0 | 0 |  |
+
+Rows whose count changes with the sign source: 26.
+
+check: PB-1 evaluator interval [-0.001985, +0.000004] (spans zero); builder interval [-0.001985, -0.000015] (negative); 1 cell differs; 26 estimator and view rows change
+
+#### PB-5. Exact ties in 12.20
+
+12.20 prints with Python's format of the stored binary value. Exact value: from the decimal inputs (AUROC: twice the pairs won plus the tied pairs, over twice the pairs; regret: published means).
+
+| section | table | row | column | exact (fraction) | exact, 6 dp | value the recording code rounds (float repr) | printed | by the rule | note |
+|---|---|---|---|---|---|---|---|---|---|
+| 12.20 | detector (warning_metrics.tsv) | NLP, seeds 6, 7, 8, epoch 3 | AUROC | 163/200 | 0.815000 | 0.815 | 0.81 | 0.82 | listed in 14.8 |
+| 12.20 | detector (warning_metrics.tsv) | NLP, seeds 6, 7, 8, frozen margin | AUROC | 143/200 | 0.715000 | 0.715 | 0.71 | 0.72 | listed in 14.8 |
+| 12.20 | matched coverage (warning_metrics_coverage.tsv) | NLP, seeds 3, 4, 5, epoch 2 | frozen margin, same number | 811/200 | 4.055000 | 4.054999999999994 | 4.05 | 4.06 | not listed in 14.8 |
+| 12.20 | matched coverage (warning_metrics_coverage.tsv) | NLP, seeds 6, 7, 8, epoch 1 | frozen margin, same number | 617/200 | 3.085000 | 3.0849999999999973 | 3.08 | 3.09 | not listed in 14.8 |
+
+Cells of 14.4 among the PB-6 rows that are exact ties printed toward zero: 6.
+
+check: PB-5 4 exact ties in 12.20, 2 not listed in 14.8; NLP, seeds 6, 7, 8, epoch 3 AUROC 0.815 printed 0.81, by the rule 0.82; NLP, seeds 6, 7, 8, frozen margin AUROC 0.715 printed 0.71, by the rule 0.72; NLP, seeds 3, 4, 5, epoch 2 frozen margin, same number 4.055 printed 4.05, by the rule 4.06; NLP, seeds 6, 7, 8, epoch 1 frozen margin, same number 3.085 printed 3.08, by the rule 3.09
+
+#### PB-6. Exact ties in section 14
+
+14.1 to 14.9 print with paperB_stats.q (Decimal of the float repr), 14.10 with selective_trust.dec of a Fraction of float inputs. Exact value: the same statistic recomputed in Fractions from the decimal inputs; leave-one-out ends are the minimum or maximum of the exact leave-one-out values.
+
+| section | table | row | column | exact (fraction) | exact, 6 dp | value the recording code rounds (float repr) | printed | by the rule | note |
+|---|---|---|---|---|---|---|---|---|---|
+| 14.2 | D2 | NLP8 / hscore / regret | leave-one-out range, lower end | 577/200 | 2.885000 | 2.884999999999998 | 2.88 | 2.89 | left out: mnli |
+| 14.7 | F1 | NLP8 / hscore / total | raw, leave-one-out lower end | 577/200 | 2.885000 | 2.884999999999998 | 2.88 | 2.89 | left out: mnli |
+| 14.7 | F1 | NLP / hscore, ties as zero / shift | raw, leave-one-out upper end | 407/200 | 2.035000 | 2.0349999999999984 | 2.03 | 2.04 | left out: airline |
+| 14.7 | F1 | NLP / logme, ties as zero / shift | raw, leave-one-out upper end | 407/200 | 2.035000 | 2.0349999999999984 | 2.03 | 2.04 | left out: airline |
+| 14.9 | Outcome 4 (F1) | NLP / hscore / ties as zero / shift | raw, leave-one-out upper end | 407/200 | 2.035000 | 2.0349999999999984 | 2.03 | 2.04 | left out: airline |
+| 14.9 | Outcome 4 (F1) | NLP / logme / ties as zero / shift | raw, leave-one-out upper end | 407/200 | 2.035000 | 2.0349999999999984 | 2.03 | 2.04 | left out: airline |
+| 14.4 | matched coverage | 42,1,2 / epoch 1 | rule minus margin, leave-one-out lower end | -233/40 | -5.825000 | -5.824999999999996 | -5.82 | -5.83 | left out: airline |
+| 14.4 | matched coverage | 42,1,2 / epoch 2 | rule minus margin, leave-one-out upper end | -69/40 | -1.725000 | -1.7249999999999979 | -1.72 | -1.73 | left out: mnli |
+| 14.4 | matched coverage | 6,7,8 / epoch 2 | rule minus margin, leave-one-out lower end | -233/40 | -5.825000 | -5.824999999999996 | -5.82 | -5.83 | left out: airline |
+| 14.4 | matched coverage | 3,4,5 / epoch 2 | margin, same number | 811/200 | 4.055000 | 4.054999999999994 | 4.05 | 4.06 |  |
+| 14.4 | matched coverage | 6,7,8 / epoch 1 | margin, same number | 617/200 | 3.085000 | 3.0849999999999973 | 3.08 | 3.09 |  |
+| 14.4 | matched coverage | NLP, all three seed sets / epoch 2 | rule | 181/200 | 0.905000 | 0.9049999999999983 | 0.90 | 0.91 |  |
+| 14.10 | nlp | warning, abstain / epoch 2 | mean regret | 181/200 | 0.905000 | 0.9049999999999983 | 0.90 | 0.91 |  |
+| 14.10 | nlp agreement diagnostic | epoch 2 | H-score regret, agree | 181/200 | 0.905000 | 0.9049999999999983 | 0.90 | 0.91 |  |
+
+check: PB-6 14 exact ties printed toward zero (6 in 14.4); exact values -5.825, -1.725, 0.905, 2.035, 2.885, 3.085, 4.055
+
+#### PB-9. Shift and estimation parts
+
+Definitions of 14.7 (paperB_stats F1): shift, the frozen reference selector's regret; estimation, total minus shift; normalized, divided by the random-pick regret. Exact values, rounded once.
+
+##### NLP, per setting (regret in points)
+
+| estimator | setting | total | shift | estimation | estimation, 6 dp |
+|---|---|---|---|---|---|
+| hscore | agnews cls | 0.62 | 0.62 | +0.00 | +0.000000 |
+| hscore | agnews mean | 2.15 | 2.15 | +0.00 | +0.000000 |
+| hscore | airline cls | 0.00 | 0.00 | +0.00 | +0.000000 |
+| hscore | airline mean | 0.00 | 0.00 | +0.00 | +0.000000 |
+| hscore | mnli cls | 5.87 | 5.87 | +0.00 | +0.000000 |
+| hscore | mnli mean | 3.79 | 0.00 | +3.79 | +3.786667 |
+| hscore | qnli cls | 3.66 | 3.66 | +0.00 | +0.000000 |
+| hscore | qnli mean | 3.98 | 3.98 | +0.00 | +0.000000 |
+| hscore | rte cls | 0.00 | 2.22 | -2.22 | -2.220000 |
+| hscore | rte mean | 6.90 | 0.00 | +6.90 | +6.900000 |
+| logme | agnews cls | 0.00 | 0.62 | -0.62 | -0.620000 |
+| logme | agnews mean | 1.43 | 2.15 | -0.72 | -0.716667 |
+| logme | airline cls | 0.00 | 0.00 | +0.00 | +0.000000 |
+| logme | airline mean | 0.00 | 0.00 | +0.00 | +0.000000 |
+| logme | mnli cls | 5.87 | 5.87 | +0.00 | +0.000000 |
+| logme | mnli mean | 5.68 | 0.00 | +5.68 | +5.680000 |
+| logme | qnli cls | 3.66 | 3.66 | +0.00 | +0.000000 |
+| logme | qnli mean | 3.98 | 3.98 | +0.00 | +0.000000 |
+| logme | rte cls | 3.93 | 2.22 | +1.71 | +1.710000 |
+| logme | rte mean | 0.00 | 0.00 | +0.00 | +0.000000 |
+
+Settings with a negative estimation part: hscore rte cls -2.22; logme agnews cls -0.62; logme agnews mean -0.72.
+
+##### Means, and the KT split by ranking
+
+KT per ranking: the frozen reference on the same ranking (14.9, paperB_a1a2_reference); KT seed mean: the reference on the seed-mean readout (14.7); NLP: the mean over the 10 settings (14.7). Regret in AUC on KT, points on NLP.
+
+| domain | estimator | split | total | shift | estimation | normalized total | normalized shift | normalized estimation | shift larger than estimation |
+|---|---|---|---|---|---|---|---|---|---|
+| KT | hscore | per ranking | 0.0012 | 0.0011 | +0.0002 | 0.19 | 0.16 | +0.02 | yes |
+| KT | logme | per ranking | 0.0017 | 0.0011 | +0.0006 | 0.25 | 0.16 | +0.09 | yes |
+| KT | hscore | seed mean | 0.0012 | 0.0007 | +0.0006 | 0.19 | 0.10 | +0.09 | yes |
+| KT | logme | seed mean | 0.0017 | 0.0007 | +0.0010 | 0.25 | 0.10 | +0.15 | no |
+| NLP | hscore | setting mean | 2.70 | 1.85 | +0.85 | 0.80 | 0.55 | +0.25 | yes |
+| NLP | logme | setting mean | 2.46 | 1.85 | +0.61 | 0.73 | 0.55 | +0.18 | yes |
+
+Every value in this table equals the value printed in 14.7 or 14.9.
+
+check: PB-9 negative NLP estimation parts: hscore rte cls -2.22; logme agnews cls -0.62; logme agnews mean -0.72; KT per ranking logme shift 0.0011, estimation +0.0006
+
+#### PB-12. Rule epoch 3 minus early leader epoch 2
+
+Computed with analysis/paperB_c2_racing (evaluate, paired; cluster bootstrap over targets, 10,000 resamples, random.Random(0)) at the full precision of that computation, rounded once.
+
+| difference (StudentBERT, 21 decisions) | mean, 6 dp | 95% CI, 6 dp | mean, 12 dp | 95% CI, 12 dp | printed in 14.10 |
+|---|---|---|---|---|---|
+| override rule epoch 3 minus early leader epoch 2 | -0.000372 | [-0.000900, -0.000025] | -0.000371685502 | [-0.000900455656, -0.000025073314] | -0.0004 [-0.0009, -0.0000] |
+
+The interval excludes zero: yes (upper end -0.000025).
+
+check: PB-12 rule epoch 3 minus early leader epoch 2 -0.000372 [-0.000900, -0.000025]; the interval excludes zero
+
+#### PB-13. Rule epochs 10 and 20 minus early leader epoch 5
+
+Computed with analysis/paperB_c2_racing (evaluate, paired; cluster bootstrap over targets, 10,000 resamples, random.Random(0)) at the full precision of that computation, rounded once.
+
+| difference (StudentBERT, 21 decisions) | mean, 6 dp | 95% CI, 6 dp | mean, 12 dp | 95% CI, 12 dp | printed in 14.10 |
+|---|---|---|---|---|---|
+| override rule epoch 10 minus early leader epoch 5 | +0.001064 | [-0.000894, +0.003197] | +0.001064353869 | [-0.000894014424, +0.003196680551] | +0.0011 [-0.0009, +0.0032] |
+| override rule epoch 20 minus early leader epoch 5 | +0.001071 | [-0.000871, +0.003164] | +0.001070649782 | [-0.000871477612, +0.003163722373] | +0.0011 [-0.0009, +0.0032] |
+
+Decisions on which the epoch 10 and epoch 20 rules choose differently: 9 (algebra2006/42, assist2009/1, assist2009/2, assist2017/1, assist2017/2, bridge2006/1, bridge2006/2, bridge2006/42, ednet/42); with a different regret: 9 (algebra2006/42, assist2009/1, assist2009/2, assist2017/1, assist2017/2, bridge2006/1, bridge2006/2, bridge2006/42, ednet/42).
+
+check: PB-13 epoch 10 +0.001064 [-0.000894, +0.003197]; epoch 20 +0.001071 [-0.000871, +0.003164]; the rules differ on 9 decisions
+
+_Read: apart from exact ties, no Paper B table contradicts its data. The one change of substance is
+the sign source: one cell (junyi n3000 src:assist2017) is negative by the builder's interval and
+spans zero by the evaluator's, which moves the negative-pick counts of 26 estimator and view rows by
+1 to 3. The rest are 18 exact ties printed toward zero (4 in 12.20, 14 in section 14),
+cross-references and readings that leave out an interval that excludes zero (PB-10, PB-12)._
+

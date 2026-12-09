@@ -1,6 +1,6 @@
 # Shared by Papers B and C: methods, datasets and the transfer benchmark
 
-Generated from RESULTS.md (md5 9d78685f46477fb34dd6c65d3403d076) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 467a06198d78b0296bbb8f6486c9363b) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - head: 23174127c14fb3db99c019838a036369
 - 0: 010f46663f8c62aa75b4c3940d2e8f8a
@@ -8,6 +8,8 @@ Generated from RESULTS.md (md5 9d78685f46477fb34dd6c65d3403d076) by tools/split_
 - 12: 37764f7cd58bf16954349c87a37b97cb
 - 12.1: 7370d75fd1bb76536dd200f2bde5296d
 - 12.33: 4add90da7c62b43985bbc5297a213650
+- 15: 8821e4d796affb99d04930f3b7cbe1b8
+- 15.3: 9c0724a70e69b705bb38a01a1bac4620
 
 ---
 
@@ -143,4 +145,47 @@ fine-tuning, but this stage does not test it: only 8 of the 32 large gaps have e
 collapsed, and the run files record row indices, not the dataset text, so a change of dataset
 content with the same label shares is not ruled out. The design's stage 2 (repeat runs with and
 without determinism flags) is the test._
+
+## 15. Corrections from the results cross-check (2026-12-08)
+
+Task: a cross-check of every results file (RESULTS.md and the four split files) against the cluster
+files, 2026-12-08. It read every section against its sources, then validated every section against
+the cluster inputs, independently by section: every (file, md5) pair cited here was located on the
+cluster and hashed (the only mismatches are earlier versions that RESULTS.md itself records, and one
+design kept outside the repository by decision), every report block was compared with the report it
+copies, and every output with a surviving source was rebuilt from the cluster inputs (exceptions:
+15.4, PO-6 and PO-8). Apart from one value printed 2.790 that its data give as 2.791 (15.4, PO-2)
+and the exact ties listed below, no recorded table contradicts its data. What remains is listed
+below by paper: a sign-source inconsistency that moves printed counts (15.1, 15.3), a full-scale
+reading in section 3 that its own data do not support (15.4), an unstated tie-breaking rule (15.2),
+exact decimal ties printed toward zero, wrong cross-references, readings that leave something out,
+and values with no surviving source. The earlier sections stay unchanged, since they are cited by
+md5: each item below quotes or names the current text and gives the correction, and text that quotes
+a corrected passage should use the correction. Evidence class: post hoc. New values come from three
+diagnostic scripts (analysis/crosscheck_20261208_paperB.py, analysis/crosscheck_20261208_paperC.py,
+analysis/crosscheck_20261208_other.py) that recompute from pinned inputs, change no rule and no
+result, and abort unless they reproduce the values printed here where they overlap them. They were
+first run on md5-verified copies of the cluster inputs; this patcher pins their reports, and on the
+cluster it checks the reports the scripts write there against the same md5s. Rounding follows the
+record's rule: the exact value, rounded once, ties half away from zero. The exact-tie cells were
+found by the cross-check's scans and are checked one by one by the scripts (only section 3.2 is
+scanned by its script), so the tie counts below are the ties found, not a proven total. Sections
+0.1, 12.32 and 12.33 need no correction.
+
+### 15.3 Shared corrections (sections 12 and 12.1)
+
+Task: the shared items of the cross-check (sections 12 and 12.1). Evidence class: post hoc, read
+from RESULTS.md and gold_cells.tsv; the sign values are in 15.1's report.
+
+Corrections:
+
+- PS-1 (12.1 Read). "Junyi Academy is best or tied for best on three of the four later datasets":
+  the 12.1 table shows four of four (best on algebra2005, bridge2006 and algebra2006, tied on
+  assist2009).
+- PS-2 (12.1). 12.1's "sources with gain CI below zero" use the builder's sign (gold_cells.tsv),
+  under which junyi src:assist2017 (-0.0012) is below zero; the estimator sections count negative
+  picks with the evaluator's sign, under which its interval spans zero. See 15.1, PB-1.
+
+_Read: the shared sections need one count corrected (four of four) and one cross-reference to the
+sign source of 15.1._
 
