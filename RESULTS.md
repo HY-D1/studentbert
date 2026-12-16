@@ -4687,6 +4687,173 @@ validation split that also picks the epoch (test AUC is not used to choose it); 
 are 4 dp log values mixed with full-precision 1e-3 values (at most 0.00005 per value); the sweep
 varies only the learning rate of one recipe._
 
+### 14.12 C3. Layer-mean features for H-score and LogME
+
+Task: Prof. Hazra (task list of 2026-11-30, Paper B, C3): a published comparison reports that
+averaging representations over layers raised the correlation of LogME and H-score with fine-tuned
+ranks; if this closes much of the frozen-to-fine-tuned gap, the story changes, so it must be known
+before writing. Design: docs/paperB_c3_layer_mean_design.md (commit 318cda0, 2026-12-14) fixed the
+features, the reproductions, the five outcomes and the reading rule and was committed before any C3
+code was committed or run; it also records how the cited paper's quantity differs from this one
+(Pearson over 20 language models per dataset there, Spearman over 7 candidates per ranking here).
+The scorers, the NLP extractor, the analysis and their tests (commit 5cf1bd6, 2026-12-14) were
+tested only on synthetic fixtures before the cluster jobs: 7 KT scoring jobs (12664944 to 12664950),
+7 NLP extraction jobs, one per encoder (12665055 to 12665061), one NLP scoring job (12665062), the
+tests (job 12666767: 4 analysis tests passed) and the analysis (job 12666824, code at b432840).
+Evidence class: pre-specified. Features: knowledge tracing scores the 6 encoder layers of each
+candidate, last = layer 6, lmean = the mean of layers 1 to 6, lmean0 = the mean of layers 0 to 6
+including the embedding output (scripts/c3_layer_mean_kt.py, line 52); NLP pools each hidden state
+with the cls and mean poolings of task4_extract, then averages them in float64 the same way
+(scripts/c3_layer_mean_nlp_extract.py, lines 42 to 47). The paired difference is layer mean minus
+last layer per ranking (paired(), analysis/paperB_c3_layer_mean.py line 227); the share of the
+recorded gap closed is that difference divided by the gap on the new last-layer scores (gap_rows(),
+lines 317 to 320), which equals the recorded 14.2 gap to 4 decimals for the primary rows; the
+reading rule is verdict() (lines 238 to 247): an interval above zero and at least half the gap
+closes much of the gap, an interval above zero but below half improves, an interval below zero is
+worse, an interval including zero is no clear change. The rankings, gold and frozen references are
+those of 14.2.
+
+Files (md5): paperB_c3_layer_mean_design.md 40bdded33e5dc3668e06eec02248294a, c3_layer_mean_kt.py
+cc951c881c80bf12b5659d5d98d9c29c, c3_layer_mean_nlp_extract.py d589b9358d2594afc69f4d62c74fe824,
+c3_layer_mean_nlp_score.py a8e29c239790e4068d5f02b6068f45b1, paperB_c3_layer_mean.py
+57d9c6ff99f8941d0fd286dde38c7085, test_c3_layer_mean_kt.py 5013d11a47bafb3bee3492058f86de76,
+test_c3_layer_mean_nlp.py a5031f1b366038e329956df81b6f0ed4, test_paperB_c3_layer_mean.py
+6e09471990d2ffb8b6b3d5d987e2d4f7, executions.tsv 92a3e5250b50727f911fe6f09d4b225b,
+frozen_gold_cells.tsv 46008bbac2b0e3fba6b62b7f52359d73, bassignana2022_table2.tsv
+62dee49cdd471e280430885e28d6dd9d, task4_scores.jsonl 9dfe5d930681ec04d79cb52c149bbc4e,
+frozen_gold_kt_algebra2005.jsonl d2b9dff9d51114b5232304cafddab7c6, frozen_gold_kt_algebra2006.jsonl
+c11120a2e80b69d6e030e4e5ceefd2e9, frozen_gold_kt_assist2009.jsonl 27fb1091d9a0994b938fbb1e148c9ae6,
+frozen_gold_kt_assist2017.jsonl 5c1d61f903a88adb7bd35aff2e997246, frozen_gold_kt_bridge2006.jsonl
+01b7cd3d047132267f764a4a61a788da, frozen_gold_kt_ednet.jsonl 8e45b3dd341e4ea416532968d8fd01d5,
+frozen_gold_kt_junyi.jsonl 90b0fcd329daad8938041bc272c10fc3, tg1_layerdiag7_kt_algebra2005.jsonl
+ecbbf30f57b56f161db30f9c821d8a8f, tg1_layerdiag7_kt_algebra2006.jsonl
+d8cfac6ef74cdf7d0490dff70d263e94, tg1_layerdiag7_kt_assist2009.jsonl
+0a61fd7bc75c508e7dceb64ba404457c, tg1_layerdiag7_kt_assist2017.jsonl
+3c9c8916de6c7d903b4d4cec7cb5b668, tg1_layerdiag7_kt_bridge2006.jsonl
+8cc27fea6b99bced665e313fc9515a16, tg1_layerdiag7_kt_ednet.jsonl 20320c12174d9dc7e90f707665518caf,
+tg1_layerdiag7_kt_junyi.jsonl 29bb71a86174307385c52fbf50bbcefd, c3_kt_algebra2005.jsonl
+23f10860e38ce8e654b42841dc86e20a, c3_kt_algebra2006.jsonl ea1f12ec607bb5d85e4ff53154790b2d,
+c3_kt_assist2009.jsonl 4680103ee44dac58934155e11c0ff905, c3_kt_assist2017.jsonl
+1ed7e04213f4c4bf71c666cea7ce2739, c3_kt_bridge2006.jsonl f6e0cfe9c7e3b97d15d09ccebe64e524,
+c3_kt_ednet.jsonl bd36c694eca45af08f0c4de83bf0d8e3, c3_kt_junyi.jsonl
+e3458ee48152eb0729e53b3392dc4497, c3_nlp_scores.jsonl 88f90e80dedc755b72d4c52db989fb43,
+paperB_c3_layer_mean_report.md fb7a740ea06e9c3185b44653895bd068, paperB_c3_layer_mean_rankings.tsv
+fc901dd3c2a5196c8b34611c1e5453c6, paperB_c3_layer_mean_summary.tsv ce5e65d9e0ff7675477c80b83f330882.
+
+Report as written by analysis/paperB_c3_layer_mean.py, its title replaced by this heading and its
+headings lowered two levels:
+
+Design docs/paperB_c3_layer_mean_design.md (40bdded33e5dc3668e06eec02248294a, committed before any C3 code). Evidence class: pre-specified. Inputs pinned; recorded numbers reproduced from the new last-layer scores.
+Settings: KT 7 sources x 7 targets x seeds (42, 1, 2), gold six-seed Track B N=3000 test AUC, frozen gold frozen_linear lambda 1e-4 (seed mean); NLP 5 tasks x 2 poolings x 3 seeds against the published results with the section 13 tie rule. Features: last (L6 or the last hidden state), lmean (layers 1 to last), lmean0 (layers 0 to last). Intervals: cluster bootstrap over targets (KT) or tasks (NLP), 20,000 resamples, random.Random(0), then the leave-one-out range.
+Last layer against the recorded scores, largest relative difference: KT hscore 4.72e-08, KT logme 3.41e-09, NLP hscore 1.49e-06, NLP logme 2.53e-06, NLP hscore_shrunk 4.36e-07 (tolerance 0.0001).
+Inputs: executions.tsv 92a3e5250b50727f911fe6f09d4b225b, frozen_gold_cells.tsv 46008bbac2b0e3fba6b62b7f52359d73, frozen_gold_kt_algebra2005.jsonl d2b9dff9d51114b5232304cafddab7c6, frozen_gold_kt_algebra2006.jsonl c11120a2e80b69d6e030e4e5ceefd2e9, frozen_gold_kt_assist2009.jsonl 27fb1091d9a0994b938fbb1e148c9ae6, frozen_gold_kt_assist2017.jsonl 5c1d61f903a88adb7bd35aff2e997246, frozen_gold_kt_bridge2006.jsonl 01b7cd3d047132267f764a4a61a788da, frozen_gold_kt_ednet.jsonl 8e45b3dd341e4ea416532968d8fd01d5, frozen_gold_kt_junyi.jsonl 90b0fcd329daad8938041bc272c10fc3, tg1_layerdiag7_kt_algebra2005.jsonl ecbbf30f57b56f161db30f9c821d8a8f, tg1_layerdiag7_kt_algebra2006.jsonl d8cfac6ef74cdf7d0490dff70d263e94, tg1_layerdiag7_kt_assist2009.jsonl 0a61fd7bc75c508e7dceb64ba404457c, tg1_layerdiag7_kt_assist2017.jsonl 3c9c8916de6c7d903b4d4cec7cb5b668, tg1_layerdiag7_kt_bridge2006.jsonl 8cc27fea6b99bced665e313fc9515a16, tg1_layerdiag7_kt_ednet.jsonl 20320c12174d9dc7e90f707665518caf, tg1_layerdiag7_kt_junyi.jsonl 29bb71a86174307385c52fbf50bbcefd, c3_kt_algebra2005.jsonl 23f10860e38ce8e654b42841dc86e20a, c3_kt_algebra2006.jsonl ea1f12ec607bb5d85e4ff53154790b2d, c3_kt_assist2009.jsonl 4680103ee44dac58934155e11c0ff905, c3_kt_assist2017.jsonl 1ed7e04213f4c4bf71c666cea7ce2739, c3_kt_bridge2006.jsonl f6e0cfe9c7e3b97d15d09ccebe64e524, c3_kt_ednet.jsonl bd36c694eca45af08f0c4de83bf0d8e3, c3_kt_junyi.jsonl e3458ee48152eb0729e53b3392dc4497, task4_scores.jsonl 9dfe5d930681ec04d79cb52c149bbc4e, bassignana2022_table2.tsv 62dee49cdd471e280430885e28d6dd9d, c3_nlp_scores.jsonl 88f90e80dedc755b72d4c52db989fb43.
+Code: paperB_c3_layer_mean_design.md 40bdded33e5dc3668e06eec02248294a, paperB_c1_skill_table.py 8d97cfa3f70ff8be48a2cb68b0410224, paperB_stats.py ac3eefdebfc1b37130fc8a3374f6fe49, evaluate_estimators.py 932d47edb25ee618c9af0b241e77eb22, warning_metrics.py fb52474862374e4eadc13f2890ac21cb, task4_evaluate.py bcb74e0ded1b80212dba8e2a3b9d71b5, task4_ceiling.py b6c823404ae81070a38f398e326753ca, reversal_table.py 6f56ff64bd2bc6b86637c4a8eb464b51, finetune_trajectories.py 07ecf82208ecfe8296952b8fd186b8e2, build_transfer_benchmark.py ca042b4d9df9b9c5ea73bb787ec95314, c3_layer_mean_kt.py cc951c881c80bf12b5659d5d98d9c29c, c3_layer_mean_nlp_extract.py d589b9358d2594afc69f4d62c74fe824, c3_layer_mean_nlp_score.py a8e29c239790e4068d5f02b6068f45b1.
+
+#### Outcome 1: fine-tuned rank correlation, last layer and layer mean
+
+| domain | estimator | feature | rho_tuned [95% CI]; range | top-1 | regret | layer mean minus last, paired [95% CI]; range |
+|---|---|---|---|---|---|---|
+| KT | hscore | last | +0.5221 [+0.3605, +0.6735]; +0.4762 to +0.5853 | 11/21 | 0.0012 [0.0003, 0.0023]; 0.0009 to 0.0014 |  |
+| KT | hscore | lmean | +0.5255 [+0.3401, +0.6888]; +0.4881 to +0.5992 | 12/21 | 0.0017 [0.0007, 0.0026]; 0.0014 to 0.0019 | +0.0034 [-0.0935, +0.1105]; -0.0397 to +0.0337 |
+| KT | logme | last | +0.4507 [+0.3044, +0.6071]; +0.3929 to +0.5020 | 10/21 | 0.0017 [0.0006, 0.0027]; 0.0014 to 0.0020 |  |
+| KT | logme | lmean | +0.4609 [+0.1429, +0.7007]; +0.4067 to +0.6071 | 9/21 | 0.0042 [0.0011, 0.0095]; 0.0017 to 0.0049 | +0.0102 [-0.2177, +0.2092]; -0.0536 to +0.1052 |
+| NLP | hscore | last | +0.3429 [+0.1655, +0.6286]; +0.2098 to +0.3973 | 10/30 | 2.70 [1.04, 4.15]; 2.16 to 3.37 |  |
+| NLP | hscore | lmean | +0.5298 [+0.3512, +0.7262]; +0.4435 to +0.5997 | 18/30 | 1.82 [0.70, 2.89]; 1.41 to 2.27 | +0.1869 [+0.0536, +0.3286]; +0.1295 to +0.2336 |
+| NLP | logme | last | +0.3405 [+0.1643, +0.6083]; +0.2068 to +0.3988 | 13/30 | 2.46 [0.68, 4.37]; 1.63 to 3.07 |  |
+| NLP | logme | lmean | +0.4214 [+0.2750, +0.6500]; +0.3080 to +0.4643 | 18/30 | 1.52 [0.59, 2.33]; 1.22 to 1.90 | +0.0810 [-0.0131, +0.1821]; +0.0387 to +0.1161 |
+
+#### Outcome 2: the gap on layer-mean scores
+
+| domain | estimator | feature | rho_frozen | gap (rho_frozen minus rho_tuned) | recorded gap (last layer) | share of the recorded gap closed |
+|---|---|---|---|---|---|---|
+| KT | hscore | last | +0.8027 [+0.7415, +0.8656]; +0.7778 to +0.8274 | +0.2806 [+0.1412, +0.4388]; +0.2143 to +0.3313 | +0.2806 |  |
+| KT | hscore | lmean | +0.7908 [+0.7041, +0.8707]; +0.7679 to +0.8194 | +0.2653 [+0.0714, +0.4711]; +0.1845 to +0.3254 | +0.2806 | 0.01 |
+| KT | logme | last | +0.7313 [+0.6139, +0.8401]; +0.6964 to +0.7718 | +0.2806 [+0.1412, +0.4388]; +0.2143 to +0.3313 | +0.2806 |  |
+| KT | logme | lmean | +0.7228 [+0.6276, +0.8248]; +0.6865 to +0.7520 | +0.2619 [+0.0238, +0.5357]; +0.1448 to +0.3373 | +0.2806 | 0.04 |
+| NLP | hscore | last | +0.8012 [+0.6845, +0.9155]; +0.7649 to +0.8542 | +0.4583 [+0.2429, +0.6655]; +0.3720 to +0.5551 | +0.4583 |  |
+| NLP | hscore | lmean | +0.8310 [+0.7571, +0.9024]; +0.8021 to +0.8646 | +0.3012 [+0.1381, +0.4988]; +0.2202 to +0.3586 | +0.4583 | 0.41 |
+| NLP | logme | last | +0.7845 [+0.6964, +0.8786]; +0.7440 to +0.8110 | +0.4440 [+0.2524, +0.5643]; +0.4092 to +0.5372 | +0.4440 |  |
+| NLP | logme | lmean | +0.8226 [+0.7595, +0.8905]; +0.7917 to +0.8438 | +0.4012 [+0.2226, +0.5548]; +0.3452 to +0.4836 | +0.4440 | 0.18 |
+
+#### Reading (rule fixed in the design)
+
+- KT, hscore: no clear change (inconclusive) (increase +0.0034, recorded gap +0.2806).
+- KT, logme: no clear change (inconclusive) (increase +0.0102, recorded gap +0.2806).
+- NLP, hscore: improves, but closes less than half of the gap (increase +0.1869, recorded gap +0.4583).
+- NLP, logme: no clear change (inconclusive) (increase +0.0810, recorded gap +0.4440).
+
+#### Outcome 3: shrunk H-score (secondary, no verdict)
+
+| domain | estimator | feature | rho_tuned [95% CI]; range | top-1 | regret | layer mean minus last, paired [95% CI]; range |
+|---|---|---|---|---|---|---|
+| KT | hscore_shrunk | last | +0.5238 [+0.3656, +0.6735]; +0.4782 to +0.5873 | 11/21 | 0.0012 [0.0003, 0.0023]; 0.0009 to 0.0014 |  |
+| KT | hscore_shrunk | lmean | +0.5272 [+0.3401, +0.6905]; +0.4901 to +0.6012 | 12/21 | 0.0017 [0.0007, 0.0026]; 0.0014 to 0.0019 | +0.0034 [-0.0935, +0.1122]; -0.0417 to +0.0337 |
+| NLP | hscore_shrunk | last | +0.3464 [+0.1917, +0.6143]; +0.2143 to +0.3884 | 8/30 | 3.07 [1.22, 4.86]; 2.48 to 3.84 |  |
+| NLP | hscore_shrunk | lmean | +0.5500 [+0.3560, +0.7274]; +0.4688 to +0.6235 | 18/30 | 1.52 [0.59, 2.33]; 1.22 to 1.90 | +0.2036 [+0.0679, +0.3393]; +0.1503 to +0.2545 |
+
+| domain | estimator | feature | rho_frozen | gap (rho_frozen minus rho_tuned) | recorded gap (last layer) | share of the recorded gap closed |
+|---|---|---|---|---|---|---|
+| KT | hscore_shrunk | last | +0.8044 [+0.7432, +0.8673]; +0.7798 to +0.8294 | +0.2806 [+0.1412, +0.4371]; +0.2143 to +0.3313 | +0.2806 |  |
+| KT | hscore_shrunk | lmean | +0.7857 [+0.6922, +0.8707]; +0.7619 to +0.8194 | +0.2585 [+0.0561, +0.4694]; +0.1766 to +0.3254 | +0.2806 | 0.01 |
+| NLP | hscore_shrunk | last | +0.7988 [+0.6976, +0.9000]; +0.7619 to +0.8378 | +0.4524 [+0.2524, +0.6286]; +0.3810 to +0.5476 | +0.4524 |  |
+| NLP | hscore_shrunk | lmean | +0.8155 [+0.7095, +0.9036]; +0.7827 to +0.8676 | +0.2655 [+0.0667, +0.4774]; +0.1756 to +0.3318 | +0.4524 | 0.45 |
+
+Mean rho_tuned, plain or shrunk by last layer or layer mean:
+
+| domain | estimator | last layer | layer mean |
+|---|---|---|---|
+| KT | plain H-score | +0.5221 | +0.5255 |
+| KT | shrunk H-score | +0.5238 | +0.5272 |
+| NLP | plain H-score | +0.3429 | +0.5298 |
+| NLP | shrunk H-score | +0.3464 | +0.5500 |
+
+#### Outcome 4: layer mean with the embedding output (secondary, no verdict)
+
+| domain | estimator | feature | rho_tuned [95% CI]; range | top-1 | regret | layer mean minus last, paired [95% CI]; range |
+|---|---|---|---|---|---|---|
+| KT | hscore | lmean0 | +0.4643 [+0.1565, +0.6973]; +0.4127 to +0.6052 | 11/21 | 0.0038 [0.0008, 0.0087]; 0.0015 to 0.0045 | -0.0578 [-0.2364, +0.1105]; -0.1210 to +0.0198 |
+| KT | logme | lmean0 | +0.4337 [+0.0306, +0.7007]; +0.3750 to +0.6230 | 11/21 | 0.0043 [0.0002, 0.0117]; 0.0006 to 0.0050 | -0.0170 [-0.3146, +0.1922]; -0.0714 to +0.1210 |
+| KT | hscore_shrunk | lmean0 | +0.4575 [+0.1361, +0.6973]; +0.4048 to +0.6052 | 11/21 | 0.0038 [0.0008, 0.0087]; 0.0015 to 0.0045 | -0.0663 [-0.2585, +0.1088]; -0.1310 to +0.0179 |
+| NLP | hscore | lmean0 | +0.5333 [+0.3548, +0.7298]; +0.4479 to +0.6042 | 18/30 | 1.82 [0.70, 2.89]; 1.41 to 2.27 | +0.1905 [+0.0607, +0.3321]; +0.1339 to +0.2381 |
+| NLP | logme | lmean0 | +0.4250 [+0.2714, +0.6536]; +0.3125 to +0.4717 | 18/30 | 1.52 [0.59, 2.33]; 1.22 to 1.90 | +0.0845 [-0.0179, +0.1929]; +0.0402 to +0.1235 |
+| NLP | hscore_shrunk | lmean0 | +0.5524 [+0.3583, +0.7298]; +0.4717 to +0.6265 | 18/30 | 1.52 [0.59, 2.33]; 1.22 to 1.90 | +0.2060 [+0.0667, +0.3452]; +0.1533 to +0.2574 |
+
+#### Outcome 5: Pearson correlation with the fine-tuned values (descriptive, the paper's metric)
+
+| domain | estimator | last | lmean | lmean0 |
+|---|---|---|---|---|
+| KT | hscore | +0.6522 | +0.6093 | +0.5730 |
+| KT | logme | +0.4963 | +0.5707 | +0.5228 |
+| KT | hscore_shrunk | +0.6483 | +0.6083 | +0.5700 |
+| NLP | hscore | +0.3406 | +0.5057 | +0.5056 |
+| NLP | logme | +0.3045 | +0.4230 | +0.4211 |
+| NLP | hscore_shrunk | +0.3251 | +0.5252 | +0.5244 |
+
+Files: paperB_c3_layer_mean_rankings.tsv fc901dd3c2a5196c8b34611c1e5453c6, paperB_c3_layer_mean_summary.tsv ce5e65d9e0ff7675477c80b83f330882
+
+_Read: by the design's reading rule, no domain and estimator reaches closes much of the gap; three
+of the four verdicts are inconclusive. On knowledge tracing the change in fine-tuned Spearman is
++0.0034 [-0.0935, +0.1105] for H-score and +0.0102 [-0.2177, +0.2092] for LogME, both no clear
+change, and for LogME top-1 falls from 10/21 to 9/21 and regret rises from 0.0017 to 0.0042 (point
+values, not tested). On NLP, H-score improves by +0.1869 [+0.0536, +0.3286], which is 0.41 of the
+recorded +0.4583 gap, so it closes less than half of it; LogME changes by +0.0810 [-0.0131,
++0.1821], no clear change. On lmean scores every gap (6 of 6, shrunk H-score included) still has an
+interval above zero: knowledge tracing +0.2653 [+0.0714, +0.4711] for H-score and +0.2619 [+0.0238,
++0.5357] for LogME, NLP +0.3012 [+0.1381, +0.4988] and +0.4012 [+0.2226, +0.5548]. The secondary
+rows carry no verdict: shrunk H-score on NLP closes 0.45 of its last-layer gap (+0.4524, not a
+recorded gap), and adding the embedding output on knowledge tracing gives an H-score difference of
+-0.0578 [-0.2364, +0.1105], inconclusive. On the Pearson correlation (descriptive, the cited paper's
+metric) H-score moves from +0.6522 to +0.6093 on knowledge tracing and from +0.3406 to +0.5057 on
+NLP, and LogME from +0.4963 to +0.5707 and from +0.3045 to +0.4230, so on this metric LogME rises on
+knowledge tracing while H-score falls. The last-layer scores recomputed by the new code reproduce
+the recorded ones (largest relative difference 2.53e-06), so the last-layer side reproduces the
+recorded pipeline. Limits: the frozen-side correlation also changes with the feature (NLP H-score
++0.8012 to +0.8310, Outcome 2), so the share counts only the fine-tuned side; the NLP encoders have
+6 or 12 layers, so the layer mean averages different depths; the NLP intervals rest on 5 task
+clusters and the knowledge-tracing ones on 7 targets; NLP is scored against the published fine-tuned
+results, as recorded; only plain averaging over layers is tested, not a best layer or an average of
+per-layer scores._
+
 ## 15. Corrections from the results cross-check (2026-12-08)
 
 Task: a cross-check of every results file (RESULTS.md and the four split files) against the cluster
