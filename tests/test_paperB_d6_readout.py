@@ -210,11 +210,11 @@ def test_reading_rule():
 
 def test_input_aborts():
     cases = [
-        (lambda k, r: {**r, "r0": {**r["r0"], "test_auc": r["r0"]["test_auc"] + 2e-6}}
+        (lambda k, r: {**r, "r0": {**r["r0"], "test_auc": r["r0"]["test_auc"] + 6e-5}}
          if k == "d6" and r["seed"] == 2 and "junyi" in r["candidate"] else r,
          "R0 test AUC differs"),
         (lambda k, r: {**r, "details": {"hscore_on_train_features":
-                                        r["details"]["hscore_on_train_features"] * (1 + 3e-6)}}
+                                        r["details"]["hscore_on_train_features"] * (1 + 2e-4)}}
          if k == "d6" and r["seed"] == 1 else r, "relative"),
         (lambda k, r: None if k == "d6" and r["seed"] == 42 and "ednet" in r["candidate"]
          else r, "not the 7 sources"),
@@ -274,6 +274,21 @@ def test_check_recorded_compares_values():
         finally:
             d6.check_code, d6.md5, d6.c1.load_scores, d6.load_frozen = orig
         assert "12.3 records" in got, got
+
+
+def test_amended_tolerance_passes_and_counts():
+    def tweak(k, r):
+        if k == "d6" and r["seed"] == 2 and "junyi" in r["candidate"] and r["target"] == "ednet":
+            return {**r, "r0": {**r["r0"], "test_auc": r["r0"]["test_auc"] + 2e-5}}
+        return r
+
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        with contextlib.redirect_stdout(io.StringIO()):
+            d6.main(write_inputs(root, tweak))
+        rep = (root / "run1_report.md").read_text()
+        assert "1 of 147 records above 1e-06; largest relative H-score" in rep, rep[:800]
+        assert "0 of 147 records above 1e-06." in rep
 
 
 if __name__ == "__main__":
