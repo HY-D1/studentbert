@@ -1,6 +1,6 @@
 # Paper B: reliable transfer guidance (estimators, warning signal, fresh-seed validation)
 
-Generated from RESULTS.md (md5 9f17093ecde59139acda934606b82b1a) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 7355ced4fd9a5dc615f19b735413687d) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 12.3: a990d4030a606f0669466ec1b8ceb3c4
 - 12.4: 9c1bf912b795dbb1c64da6500d423ae1
@@ -35,6 +35,7 @@ Generated from RESULTS.md (md5 9f17093ecde59139acda934606b82b1a) by tools/split_
 - 14.8: 2cb135c1dcebc736286961a2fa250151
 - 14.9: 7feb0329f73872b276d963a3b32b2442
 - 14.10: ae0d4f14a5451f8eb7be20bcded1dbf9
+- 14.11: de8c10ef156380bb9620cdc64082169c
 - 15.1: ef8cf9fcf91f18ccd8c98c3287b171fc
 - 15.6: bb52bb11ca7377b51f9a6b4f0bee0f77
 
@@ -2644,6 +2645,189 @@ H-score's regret is 0.50 [0.00, 1.56]; on the disagreeing decisions H-score's re
 the early leader's 1.14, a difference of +2.21 [+0.29, +3.78], the only epoch-3 diagnostic interval
 that excludes zero. On StudentBERT the split points the same way but is inconclusive (12/21 agree;
 +0.0015 [-0.0003, +0.0025])._
+
+### 14.11 C4. Learning-rate sweep for the StudentBERT fine-tuned gold
+
+Task: Prof. Hazra (task list of 2026-11-30, Paper B, C4): run a learning-rate sweep for all
+source-target pairs, not only the failure targets, with 3 learning rates, and report whether the
+fine-tuned gold ranking changes, since a single fixed recipe is a standard reviewer objection.
+Design: docs/paperB_c4_lr_sweep_design.md (commit 7c12550, 2026-12-06) fixed the runs (49 pairs at
+3e-4 and 3e-3, seeds 42, 1, 2, beside the recorded 1e-3 runs), the four outcomes and the reading
+rule before any C4 code or run existed; docs/paperB_c4_lr_sweep_amendment1.md (commit a77d781, with
+the job generator and the pilot gate) added a 14-run pilot on assist2017 at seed 42;
+docs/paperB_c4_lr_sweep_amendment2.md (commit 32d73f4, 2026-12-07, after the 294 runs finished)
+fixed the value sources and their precision, the tuned-rate tie rule, the intervals and the
+three-seed D3 rule for outcome 4. Amendment 2 states that only job states and per-log completeness
+had been seen; one exception it does not name: the pilot gate (job 12455976) printed the range of
+the 14 pilot runs' test AUC (0.6637 to 0.7018) with no run or rate attached, before amendment 2 was
+written, so the report's statement that no C4 test or validation AUC was read before amendment 2
+holds except for that range. analysis/paperB_c4_lr_sweep.py and scripts/paperB_c4_pair_bootstrap.py
+with their tests (commit 43f8ab3, 2026-12-14) were not run on real data before job 12664870 (6 and 4
+tests passed); job 12664886 ran the analysis and job 12664894 the learner bootstrap. Evidence class:
+pre-specified (design and both amendments committed before any C4 analysis code). Definitions in
+analysis/paperB_c4_lr_sweep.py: a ranking changes when the top-1 set differs or Kendall tau-b falls
+below the target's seed-noise reference (changes(), line 163); the tuned rate per source is the one
+with the highest three-seed mean best-epoch validation AUC, ties to 1e-3 then 3e-4 (pick_rate(),
+line 204); an interval excludes zero when its lower bound is above zero or its upper bound below it
+(excludes_zero(), line 311). In scripts/paperB_c4_pair_bootstrap.py, a robust failure needs the
+learner-bootstrap interval to exclude zero and the best ahead on 3 of 3 seeds, otherwise near-tie
+(label(), line 98). The 294 C4 run logs at the code root are not in this file list;
+c4_lr_sweep_values.tsv records each one's md5, and the report's log checks (one log per run of the
+grid, 20 epochs and a test AUC each) and the bootstrap's re-scoring of 6 checkpoints are their
+content check.
+
+Files (md5): paperB_c4_lr_sweep_design.md a1e029c25bdf3a4a241a3759dadced25,
+paperB_c4_lr_sweep_amendment1.md 249b04821ec3b829be1256075290d721, paperB_c4_lr_sweep_amendment2.md
+dde0aba96e6f57db0742528f4150f8b6, gen_c4_lr_jobs.sh e2ea2a1cb9f747abd2939eb4ef72087d,
+c4_pilot_gate.py 3713dc4472906d4ad900e5a0325a2d9d, test_c4_pilot_gate.py
+c75791a6466b46af235560b424ff1e0d, paperB_c4_lr_sweep.py 9ad747fb86114845430d3eaa5eac25e7,
+test_paperB_c4_lr_sweep.py eb0d58b36b09845a7f6a8523c742c257, paperB_c4_pair_bootstrap.py
+896fe8a1627a8695a799bad7a583f6a6, test_paperB_c4_pair_bootstrap.py 9e09cef06fbcd75861eb1db9fee0471e,
+finetune_edubert.py 6e2f70315b430e873c2e94f032309aed, split_bootstrap_kt.py
+6186d3ae72fdc997407762d1d4f35fad, executions.tsv 92a3e5250b50727f911fe6f09d4b225b,
+early_ft_epochs.tsv 602d8f8e997384835453edcc45e8e6da, frozen_gold_cells.tsv
+46008bbac2b0e3fba6b62b7f52359d73, tg1_layerdiag7_kt_algebra2005.jsonl
+ecbbf30f57b56f161db30f9c821d8a8f, tg1_layerdiag7_kt_algebra2006.jsonl
+d8cfac6ef74cdf7d0490dff70d263e94, tg1_layerdiag7_kt_assist2009.jsonl
+0a61fd7bc75c508e7dceb64ba404457c, tg1_layerdiag7_kt_assist2017.jsonl
+3c9c8916de6c7d903b4d4cec7cb5b668, tg1_layerdiag7_kt_bridge2006.jsonl
+8cc27fea6b99bced665e313fc9515a16, tg1_layerdiag7_kt_ednet.jsonl 20320c12174d9dc7e90f707665518caf,
+tg1_layerdiag7_kt_junyi.jsonl 29bb71a86174307385c52fbf50bbcefd, c4_lr_sweep_report.md
+9b0b8d7cbc969e55b32d028134ba0938, c4_lr_sweep_values.tsv 65b306fe583090d1ee44b51dddacf2db,
+c4_lr_sweep_rankings.tsv d6063f00aa8b2e056a9a70e396158a79, c4_lr_sweep_pairs.tsv
+f6e4a212aeeea1f37433cc7f694a5481, c4_pair_bootstrap_report.md c14b7c86db75bce093c7863bd424f062,
+c4_pair_bootstrap_summary.tsv 9c43394773d7c09e53d0e886c86069a7, c4_pair_bootstrap_checks.json
+4dce2aed477c03066abfa631e6b4ab13.
+
+Report as written by analysis/paperB_c4_lr_sweep.py, its title replaced by this heading and its
+headings lowered two levels, then the report of scripts/paperB_c4_pair_bootstrap.py under its own
+title as a level-4 heading:
+
+Pre-specified in docs/paperB_c4_lr_sweep_design.md (a1e029c25bdf3a4a241a3759dadced25), docs/paperB_c4_lr_sweep_amendment1.md (249b04821ec3b829be1256075290d721), docs/paperB_c4_lr_sweep_amendment2.md (dde0aba96e6f57db0742528f4150f8b6), committed before any C4 analysis code; no C4 test or validation AUC was read before amendment 2. Gold: Track B N=3000 test AUC, pretrained view (7 sources). New runs: 3e-4 and 3e-3 at seeds 42, 1, 2 (294 runs, slurm/generators/gen_c4_lr_jobs.sh, v100-sxm2 requested), scripts/finetune_edubert.py after bc69195; their test AUC is the 4 dp log value and the best-epoch validation AUC the largest of the 20 epoch values (4 dp). 1e-3: the recorded runs, test AUC from executions.tsv at full precision and validation AUC from early_ft_epochs.tsv, so a mean mixes 4 dp and full precision values (at most 0.00005 per value). Means in Decimal, rounded once for display. Top-1 counts as the same only when the sets of sources tied at the top are equal; tied tops are listed. GPU type of the reused 1e-3 runs (executions.tsv gpu_type): v100-sxm2 147.
+
+Inputs: executions.tsv 92a3e5250b50727f911fe6f09d4b225b, early_ft_epochs.tsv 602d8f8e997384835453edcc45e8e6da, frozen_gold_cells.tsv 46008bbac2b0e3fba6b62b7f52359d73, tg1_layerdiag7_kt_algebra2005.jsonl ecbbf30f57b56f161db30f9c821d8a8f, tg1_layerdiag7_kt_algebra2006.jsonl d8cfac6ef74cdf7d0490dff70d263e94, tg1_layerdiag7_kt_assist2009.jsonl 0a61fd7bc75c508e7dceb64ba404457c, tg1_layerdiag7_kt_assist2017.jsonl 3c9c8916de6c7d903b4d4cec7cb5b668, tg1_layerdiag7_kt_bridge2006.jsonl 8cc27fea6b99bced665e313fc9515a16, tg1_layerdiag7_kt_ednet.jsonl 20320c12174d9dc7e90f707665518caf, tg1_layerdiag7_kt_junyi.jsonl 29bb71a86174307385c52fbf50bbcefd. Code: paperB_c1_skill_table.py 8d97cfa3f70ff8be48a2cb68b0410224, paperB_stats.py ac3eefdebfc1b37130fc8a3374f6fe49, evaluate_estimators.py 932d47edb25ee618c9af0b241e77eb22, warning_metrics.py fb52474862374e4eadc13f2890ac21cb, reversal_table.py 6f56ff64bd2bc6b86637c4a8eb464b51, finetune_trajectories.py 07ecf82208ecfe8296952b8fd186b8e2, build_transfer_benchmark.py ca042b4d9df9b9c5ea73bb787ec95314.
+
+Checks passed: the layer files reproduce 12.3 (H-score +0.5221, 11/21, 0.0012; LogME +0.4507, 10/21, 0.0017); each target's fine-tuned rank correlation equals frozen_gold_cells.tsv for both estimators; the recorded gold reproduces the 14.2 KT cells (rho_tuned, top1, regret, rho_frozen and the gap +0.2806 [+0.1412, +0.4388], both estimators); 294 C4 logs, one per run of the grid, none outside it, each naming its run; early epoch test AUC equals executions for every run. No C4 run failed (every log has 20 epochs and a test AUC).
+
+#### Outcome 1: rankings at each rate against 1e-3 (three-seed means, seeds 42, 1, 2)
+
+| target | rate | top-1 at the rate | top-1 at 1e-3 | Kendall tau-b | Spearman | same top-1 | seed-noise tau-b (42 1 2 vs 3 4 5) | ranking changes |
+|---|---|---|---|---|---|---|---|---|
+| assist2017 | 3e-4 | assist2017 | ednet | +0.9048 | +0.9643 | no | +0.8095 | yes |
+| assist2017 | 3e-3 | ednet | ednet | +0.8095 | +0.9286 | yes | +0.8095 | no |
+| ednet | 3e-4 | ednet | ednet | +0.5238 | +0.6786 | yes | +0.2381 | no |
+| ednet | 3e-3 | ednet | ednet | +0.5238 | +0.6786 | yes | +0.2381 | no |
+| junyi | 3e-4 | ednet | ednet | +0.7143 | +0.8214 | yes | +0.5238 | no |
+| junyi | 3e-3 | ednet | ednet | +0.7143 | +0.8214 | yes | +0.5238 | no |
+| algebra2005 | 3e-4 | junyi | junyi | +0.5238 | +0.6071 | yes | +0.8095 | yes |
+| algebra2005 | 3e-3 | algebra2005 | junyi | -0.0476 | -0.0714 | no | +0.8095 | yes |
+| bridge2006 | 3e-4 | junyi | junyi | +1.0000 | +1.0000 | yes | +0.9048 | no |
+| bridge2006 | 3e-3 | junyi | junyi | +0.4286 | +0.5000 | yes | +0.9048 | yes |
+| assist2009 | 3e-4 | assist2009 | junyi | +0.9048 | +0.9643 | no | +0.5238 | yes |
+| assist2009 | 3e-3 | junyi | junyi | +0.4286 | +0.5714 | yes | +0.5238 | yes |
+| algebra2006 | 3e-4 | junyi | junyi | +0.8095 | +0.8929 | yes | +0.8095 | no |
+| algebra2006 | 3e-3 | junyi | junyi | +0.6190 | +0.7500 | yes | +0.8095 | yes |
+
+Seed-noise reference per target (recorded 1e-3 gold, seeds 42, 1, 2 against 3, 4, 5):
+
+| target | Kendall tau-b | Spearman | same top-1 |
+|---|---|---|---|
+| assist2017 | +0.8095 | +0.9286 | yes |
+| ednet | +0.2381 | +0.3929 | yes |
+| junyi | +0.5238 | +0.6786 | yes |
+| algebra2005 | +0.8095 | +0.8929 | yes |
+| bridge2006 | +0.9048 | +0.9643 | no |
+| assist2009 | +0.5238 | +0.7143 | no |
+| algebra2006 | +0.8095 | +0.8929 | yes |
+
+- Ranking changes at 3e-4: 3 of 7 targets (assist2017, algebra2005, assist2009).
+- Ranking changes at 3e-3: 4 of 7 targets (algebra2005, bridge2006, assist2009, algebra2006).
+
+#### Outcome 2: tuned gold (rate chosen per source on three-seed mean best-epoch validation AUC) against the recorded six-seed gold
+
+| target | rates chosen (3e-4 / 1e-3 / 3e-3) | top-1 tuned | top-1 recorded | Kendall tau-b | Spearman | same top-1 | seed-noise tau-b | ranking changes |
+|---|---|---|---|---|---|---|---|---|
+| assist2017 | 7 / 0 / 0 | assist2017 | ednet | +0.9048 | +0.9643 | no | +0.8095 | yes |
+| ednet | 7 / 0 / 0 | ednet | ednet | +0.5238 | +0.6786 | yes | +0.2381 | no |
+| junyi | 7 / 0 / 0 | ednet | ednet | +0.8095 | +0.8929 | yes | +0.5238 | no |
+| algebra2005 | 0 / 7 / 0 | junyi | junyi | +0.9048 | +0.9643 | yes | +0.8095 | no |
+| bridge2006 | 0 / 7 / 0 | junyi | junyi | +1.0000 | +1.0000 | yes | +0.9048 | no |
+| assist2009 | 7 / 0 / 0 | assist2009 | assist2009 | +0.8095 | +0.9286 | yes | +0.5238 | no |
+| algebra2006 | 2 / 5 / 0 | junyi | junyi | +1.0000 | +1.0000 | yes | +0.8095 | no |
+
+- Sources per rate chosen, all 49: 3e-4 30, 1e-3 19, 3e-3 0.
+- Tuned ranking changes: 1 of 7 targets (assist2017).
+- Validation ties: none.
+
+#### Outcome 3: Paper B headline numbers on the tuned gold (21 rankings per estimator; rank-correlation gap per target, 7)
+
+Each cell: value [95% cluster-bootstrap interval over targets, 20,000 resamples]; leave-one-target-out range (the 14.2 path).
+
+| estimator | quantity | recorded gold | tuned gold | tuned interval |
+|---|---|---|---|---|
+| hscore | rho_tuned | +0.5221 [+0.3605, +0.6735]; +0.4762 to +0.5853 | +0.4864 [+0.2738, +0.6837]; +0.4345 to +0.5615 | excludes zero |
+| hscore | top1 | 11/21: 0.5238 [0.1429, 0.8571]; 0.4444 to 0.6111 | 14/21: 0.6667 [0.3333, 0.9524]; 0.6111 to 0.7778 |  |
+| hscore | regret | 0.0012 [0.0003, 0.0023]; 0.0009 to 0.0014 | 0.0009 [0.0002, 0.0018]; 0.0005 to 0.0010 |  |
+| hscore | gap | +0.2806 [+0.1412, +0.4388]; +0.2143 to +0.3313 | +0.3163 [+0.1259, +0.5272]; +0.2361 to +0.3730 | excludes zero |
+| logme | rho_tuned | +0.4507 [+0.3044, +0.6071]; +0.3929 to +0.5020 | +0.4252 [+0.2432, +0.6088]; +0.3631 to +0.4881 | excludes zero |
+| logme | top1 | 10/21: 0.4762 [0.1429, 0.8095]; 0.3889 to 0.5556 | 13/21: 0.6190 [0.2857, 0.9048]; 0.5556 to 0.7222 |  |
+| logme | regret | 0.0017 [0.0006, 0.0027]; 0.0014 to 0.0020 | 0.0012 [0.0004, 0.0021]; 0.0010 to 0.0014 |  |
+| logme | gap | +0.2806 [+0.1412, +0.4388]; +0.2143 to +0.3313 | +0.3061 [+0.1276, +0.5034]; +0.2302 to +0.3611 | excludes zero |
+
+- Frozen side (unchanged under any fine-tuned gold): H-score +0.8027 [+0.7415, +0.8656]; +0.7778 to +0.8274, LogME +0.7313 [+0.6139, +0.8401]; +0.6964 to +0.7718.
+- Reading rule: the H-score gap on the tuned gold keeps an interval that excludes zero, so the fixed recipe is not driving the Paper B result.
+
+#### Outcome 4: the two failure targets under the tuned gold (D3 rule, three seeds)
+
+| target | H-score picks (seeds 42, 1, 2) | tuned best (rate) | status |
+|---|---|---|---|
+| assist2017 | assist2017, assist2017, assist2017 | assist2017 (3e-4) | not a failure under the tuned gold |
+| algebra2006 | algebra2006, algebra2006, algebra2006 | junyi (3e-4) | pick differs; learner bootstrap pending |
+
+| target | best (rate) | pick (rate) | best minus pick, three-seed mean | per seed (42, 1, 2) | best ahead | label |
+|---|---|---|---|---|---|---|
+| algebra2006 | junyi (3e-4) | algebra2006 (3e-4) | +0.0019 | +0.0039 +0.0012 +0.0007 | 3/3 | open: robust failure needs the learner-bootstrap interval to exclude zero and 3/3 seeds |
+
+Files: c4_lr_sweep_values.tsv 65b306fe583090d1ee44b51dddacf2db, c4_lr_sweep_rankings.tsv d6063f00aa8b2e056a9a70e396158a79, c4_lr_sweep_pairs.tsv f6e4a212aeeea1f37433cc7f694a5481
+
+#### C4 outcome 4: learner-level bootstrap of the failure pairs (D3 rule, three seeds)
+
+Amendment 2 of docs/paperB_c4_lr_sweep_design.md (dde0aba96e6f57db0742528f4150f8b6): the saved best checkpoints re-scored on the test learners as scripts/split_bootstrap_kt.py does (the same learner resample for every checkpoint, the statistic the mean over seeds 42, 1, 2 of best minus pick), 2000 resamples, boot seed 0 for each pair. Robust failure: the interval excludes zero and the best is ahead on 3/3 seeds (seed counts from the analysis pairs file); otherwise near-tie.
+
+Inputs: c4_lr_sweep_pairs.tsv f6e4a212aeeea1f37433cc7f694a5481, c4_lr_sweep_values.tsv 65b306fe583090d1ee44b51dddacf2db, executions.tsv 92a3e5250b50727f911fe6f09d4b225b. Code: split_bootstrap_kt.py 6186d3ae72fdc997407762d1d4f35fad, finetune_edubert.py 6e2f70315b430e873c2e94f032309aed.
+
+Checks: 6 checkpoints, each reproducing its recorded test AUC (C4: the 4 dp log value; 1e-3: executions.tsv) within 4.67e-05 (limit 5e-05).
+
+| target | best (rate) | pick (rate) | learners | best minus pick | 95% interval | P(>0) | best ahead (recorded / recomputed) | label |
+|---|---|---|---|---|---|---|---|---|
+| algebra2006 | junyi (3e-4) | algebra2006 (3e-4) | 131 | +0.0019 | [-0.0001, +0.0040] | 0.9715 | 3/3 / 3/3 | near-tie (interval includes zero) |
+
+_Read: on the tuned gold (rate chosen per source on validation, pick_rate()), the H-score gap
+between frozen and fine-tuned rank correlation is +0.3163 [+0.1259, +0.5272] against +0.2806
+[+0.1412, +0.4388] on the recorded gold, and the LogME gap is +0.3061 [+0.1276, +0.5034]; both
+intervals exclude zero, so by the design's reading rule the fixed 1e-3 recipe is not driving the
+knowledge-tracing Paper B gap. On the tuned gold top-1 agreement is higher (H-score 14/21 against
+11/21, regret 0.0009 against 0.0012; LogME 13/21 against 10/21), all of it on assist2017 (0 of 3 to
+3 of 3 seeds for each estimator in c4_lr_sweep_rankings.tsv), and the fine-tuned rank correlation is
+close to the recorded one (H-score +0.4864 against +0.5221), with wider intervals for the rank
+correlation and the gap (H-score rho_tuned [+0.2738, +0.6837] against [+0.3605, +0.6735]). The gold
+is sensitive to the rate when the rate is fixed: against 1e-3, the ranking changes (changes()) on 3
+of 7 targets at 3e-4 and 4 of 7 at 3e-3. Tuning chose 3e-4 for 30 of 49 sources, 1e-3 for 19 and
+3e-3 for none, and the tuned ranking changes on only assist2017, where the fine-tuned best becomes
+assist2017 itself (at 3e-4) instead of ednet. H-score picks assist2017 on all three seeds, so
+ASSISTments 2017, one of the two Paper B failure targets, is not a failure under the tuned gold;
+this rests on three-seed means, and the report gives no margin or interval for it (the per-source
+values are in c4_lr_sweep_values.tsv). On algebra2006 the tuned best is junyi (3e-4) and H-score
+picks algebra2006 on all three seeds; the best is ahead by +0.0019 on 3/3 seeds, but the learner
+bootstrap interval [-0.0001, +0.0040] includes zero, so it is a near-tie, not a robust failure
+(label()). Limits: knowledge tracing only (NLP is out of the design's scope); the tuned gold is a
+three-seed mean compared with the six-seed recorded gold, so the differences in rank correlation,
+top-1, regret and interval width mix the rate with the seed count (algebra2005, all 7 sources at
+1e-3, has Kendall tau-b +0.9048 against the recorded gold); 3e-4, the lower edge of the grid, was
+chosen for 30 of 49 sources, so the best rate may lie below the grid; the rate is chosen on the
+validation split that also picks the epoch (test AUC is not used to choose it); new-run test AUCs
+are 4 dp log values mixed with full-precision 1e-3 values (at most 0.00005 per value); the sweep
+varies only the learning rate of one recipe._
 
 ### 15.1 Paper B corrections (sections 12.3 to 12.21, 13, 14)
 
