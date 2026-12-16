@@ -13,9 +13,11 @@ MULTI = ROOT / "tools" / "drip_multi.sh"
 SBATCH = """#!/bin/sh
 b=$(basename "$1")
 echo "$b" >> "$STATE/calls"
+submitted() { echo "$b $(date +%Y-%m-%dT%H:%M:%S)" >> "$STATE/submits"; }
 if [ -e "$STATE/fail_after_submit_$b" ]; then
   rm -f "$STATE/fail_after_submit_$b"
   echo "$b" >> "$STATE/jobs"
+  submitted
   echo "sbatch: error: Unexpected message received" >&2
   exit 1
 fi
@@ -25,6 +27,7 @@ if [ -e "$STATE/fail_once_$b" ]; then
   exit 1
 fi
 echo "$b" >> "$STATE/jobs"
+submitted
 echo "Submitted batch job 1"
 """
 SQUEUE = """#!/bin/sh
@@ -35,7 +38,7 @@ exit 0
 SACCT = """#!/bin/sh
 name=""
 for a in "$@"; do case "$a" in --name=*) name="${a#--name=}" ;; esac; done
-grep -x "$name" "$STATE/jobs" 2>/dev/null
+awk -v n="$name" '$1 == n {print $2}' "$STATE/submits" 2>/dev/null
 exit 0
 """
 FLOCK = "#!/bin/sh\nexit 0\n"
@@ -128,12 +131,24 @@ def test_multi_submit_once_when_sbatch_errors_after_submitting() -> None:
         assert sorted(calls(state)) == ["a.sbatch", "b.sbatch"]
 
 
+def test_submit_ignores_an_earlier_job_of_the_same_name() -> None:
+    for script in (SUBMIT, MULTI):
+        with tempfile.TemporaryDirectory() as d:
+            q, state, env = setup(Path(d), ["a.sbatch"])
+            (state / "submits").write_text("a.sbatch 2000-01-01T00:00:00\n")
+            (state / "fail_once_a.sbatch").touch()
+            out = run(script, [str(q)], env, Path(d), 30)
+            assert out is not None and "SUBMIT FAILED for" in out, (script.name, out)
+            assert calls(state) == ["a.sbatch", "a.sbatch"], (script.name, calls(state))
+
+
 def main() -> None:
     tests = [test_submit_once_when_sbatch_errors_after_submitting,
              test_submit_real_failure_returns_to_queue_and_retries,
              test_submit_waits_while_squeue_fails, test_submit_drops_a_copy_already_in_done,
              test_multi_done_cmd_waits_for_squeue,
-             test_multi_submit_once_when_sbatch_errors_after_submitting]
+             test_multi_submit_once_when_sbatch_errors_after_submitting,
+             test_submit_ignores_an_earlier_job_of_the_same_name]
     failed = 0
     for t in tests:
         try:

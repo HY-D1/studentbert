@@ -31,12 +31,37 @@ def test_moves_only_finished_runs_without_a_test_auc() -> None:
         assert r.returncode == 1 and (t / "run_c_103.log").exists(), "squeue failure moves nothing"
 
 
+def test_keeps_finished_pretrain_and_probe_logs() -> None:
+    with tempfile.TemporaryDirectory() as d:
+        t = Path(d)
+        (t / "bin").mkdir()
+        (t / "bin" / "squeue").write_text("#!/bin/sh\nexit 0\n")
+        (t / "bin" / "squeue").chmod(0o755)
+        logs = {"pt_201.log": "epoch   1  mlm_loss=2.1\nbest mlm_loss : 2.1000\n",
+                "probe_202.log": "test probe acc: 0.8100\n", "pt_203.log": "epoch   1\n"}
+        for name, text in logs.items():
+            (t / name).write_text(text)
+        env = {**os.environ, "PATH": f"{t / 'bin'}:{os.environ['PATH']}", "USER": "me"}
+        r = subprocess.run(["bash", str(TOOL), *logs], cwd=t, env=env, capture_output=True,
+                           text=True, timeout=10)
+        assert r.returncode == 0 and "moved 1 log(s)" in r.stdout, r.stdout
+        assert (t / "pt_201.log").exists() and (t / "probe_202.log").exists()
+        assert (t / "failed_logs" / "pt_203.log").exists(), "unfinished pretrain log"
+
+
 def main() -> None:
-    try:
-        test_moves_only_finished_runs_without_a_test_auc()
-        print("ok   test_moves_only_finished_runs_without_a_test_auc\n1 passed, 0 failed")
-    except Exception as e:  # noqa: BLE001
-        print(f"FAIL test_moves_only_finished_runs_without_a_test_auc: {e!r}\n0 passed, 1 failed")
+    tests = [test_moves_only_finished_runs_without_a_test_auc,
+             test_keeps_finished_pretrain_and_probe_logs]
+    failed = 0
+    for t in tests:
+        try:
+            t()
+            print(f"ok   {t.__name__}")
+        except Exception as e:  # noqa: BLE001
+            failed += 1
+            print(f"FAIL {t.__name__}: {e!r}")
+    print(f"{len(tests) - failed} passed, {failed} failed")
+    if failed:
         sys.exit(1)
 
 

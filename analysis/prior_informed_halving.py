@@ -257,6 +257,9 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--qt-draws", type=int, default=nf.QT_DRAWS)
     ap.add_argument("--no-pin", action="store_true", help="tests only: skip the md5 pins")
     a = ap.parse_args(argv)
+    out = Path(a.out)
+    if any(out.with_name(out.name + k).exists() for k in (".tsv", "_report.md")):
+        sys.exit(f"ABORT: an output of {out} exists; give a new --out")
     files = [Path(a.trajectories), Path(a.pairs), *map(Path, a.task2), *map(Path, a.nlp_heads),
              *map(Path, a.nlp_scores), Path(a.qt_scores), Path(a.qt_extract_log)]
     inputs = stl.pin(files, stl.PINS, a.no_pin)
@@ -386,7 +389,6 @@ def main(argv: list[str] | None = None) -> None:
           "several variants are compared without a multiplicity correction; successive halving "
           "at the 12.27 rungs was known before.", ""]
 
-    out = Path(a.out)
     tsv = out.with_name(out.name + ".tsv")
     with tsv.open("w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(tsv_rows[0]), delimiter="\t", lineterminator="\n")

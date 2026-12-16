@@ -110,12 +110,16 @@ while :; do
       continue
     fi
     mv "$f" "$q/done/$b"
+    # Only a job submitted from now on proves this submit; an earlier same-name job, even one
+    # still running (sacct -S lists it), does not.
+    t0=$(date +%Y-%m-%dT%H:%M:%S)
     if out=$(sbatch "$q/done/$b" 2>&1); then
       echo "$(stamp) $out   <- $q/$b"
       submitted=1
     else
       sleep 5
-      if sacct -X -n -S now-2hours --name="$b" -o JobID 2>/dev/null | grep -q .; then
+      if SLURM_TIME_FORMAT=standard sacct -X -n -P -S "$t0" --name="$b" -o Submit 2>/dev/null \
+          | awk -v t="$t0" '$1 >= t {f = 1} END {exit !f}'; then
         echo "$(stamp) sbatch reported an error but $q/$b was submitted: $out"
         submitted=1
       else

@@ -76,13 +76,17 @@ while :; do
       continue
     fi
     mv "$f" "$QDIR/done/$b"
+    # Only a job submitted from now on proves this submit; an earlier same-name job, even one
+    # still running (sacct -S lists it), does not.
+    t0=$(date +%Y-%m-%dT%H:%M:%S)
     out=$(sbatch "$QDIR/done/$b" 2>&1)
     rc=$?
     if [ $rc -eq 0 ]; then
       echo "$(date +%H:%M:%S)  $out   <- $b"
     else
       sleep 5
-      if sacct -X -n -S now-2hours --name="$b" -o JobID 2>/dev/null | grep -q .; then
+      if SLURM_TIME_FORMAT=standard sacct -X -n -P -S "$t0" --name="$b" -o Submit 2>/dev/null \
+          | awk -v t="$t0" '$1 >= t {f = 1} END {exit !f}'; then
         echo "$(date +%H:%M:%S)  sbatch reported an error but $b was submitted: $out"
       else
         mv "$QDIR/done/$b" "$f"

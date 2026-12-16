@@ -26,6 +26,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -72,6 +74,13 @@ def subset_by_interactions(ds: InteractionDataset, max_interactions: int, seed: 
         if total >= max_interactions:
             break
     return Subset(ds, chosen), total, len(chosen)
+
+
+def require_finite(mlm: float, ep: int) -> None:
+    # A NaN loss never beats best_loss, so without this the run would keep an older encoder,
+    # print "best mlm_loss" and exit 0, and the log would read as a finished run.
+    if not math.isfinite(mlm):
+        sys.exit(f"ABORT: mlm_loss is {mlm} at epoch {ep}; the run diverged")
 
 
 def main() -> None:
@@ -191,6 +200,7 @@ def main() -> None:
             tot += loss.item(); tot_s += loss_s.item(); tot_c += loss_c.item(); nb += 1
 
         mlm = tot / max(nb, 1)
+        require_finite(mlm, ep)
         print(f"epoch {ep:3d}  mlm_loss={mlm:.4f}  (skill={tot_s/max(nb,1):.4f} "
               f"correct={tot_c/max(nb,1):.4f})")
         if wandb_mod is not None:

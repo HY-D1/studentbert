@@ -155,12 +155,32 @@ def test_boot_matched() -> None:
     assert m == -1 and ci == (-1.0, -1.0)
 
 
+def test_refuses_existing_output() -> None:
+    import tempfile
+    from pathlib import Path
+    with tempfile.TemporaryDirectory() as d:
+        stem = Path(d) / "halving"
+        Path(str(stem) + "_report.md").write_text("old\n")
+        dummy = str(Path(d) / "missing")
+        argv = ["--out", str(stem), "--trajectories", dummy, "--pairs", dummy, "--task2", dummy,
+                "--nlp-heads", dummy, dummy, dummy, "--nlp-early", dummy, dummy, dummy,
+                "--nlp-early-new", dummy, dummy, dummy, "--nlp-scores", dummy, dummy, dummy,
+                "--quicktune", dummy, "--qt-scores", dummy, "--qt-extract-log", dummy, "--no-pin"]
+        try:
+            pih.main(argv)
+        except SystemExit as e:
+            assert "exists; give a new --out" in str(e), e
+        else:
+            raise AssertionError("an existing report was not refused")
+        assert Path(str(stem) + "_report.md").read_text() == "old\n"
+
+
 def main() -> None:
     tests = [test_halving_reproduces_regret_compute, test_halving_cost_sums_like_regret_compute,
              test_variants_on_a_hand_example,
              test_uninformed_average, test_u_zero_is_the_share_of_orders,
              test_i2_ranks_h_score_among_survivors, test_readouts, test_resamples_are_boot_ci_draws,
-             test_boot_matched]
+             test_boot_matched, test_refuses_existing_output]
     failed = 0
     for t in tests:
         try:

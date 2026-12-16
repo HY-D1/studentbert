@@ -13,7 +13,8 @@ mkdir -p failed_logs
 moved=0
 for f in "$@"; do
   [ -f "$f" ] || continue
-  grep -q "^test AUC" "$f" && continue
+  # Success lines: trainers (test AUC), pretrain_edubert.py, probe_edubert_v2.py.
+  grep -qE "^(test AUC|best mlm_loss|test probe acc)" "$f" && continue
   id="${f%.log}"
   id="${id##*_}"
   if printf '%s\n' "$live" | grep -qx "$id"; then
@@ -21,7 +22,7 @@ for f in "$@"; do
     continue
   fi
   mv "$f" failed_logs/
-  echo "  moved (no test AUC): $f"
+  echo "  moved (no final result line): $f"
   moved=$((moved + 1))
 done
 echo "moved $moved log(s) to failed_logs/"
