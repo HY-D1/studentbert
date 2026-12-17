@@ -1,4 +1,4 @@
-# SKILL EMBEDDING ANALYSIS for the NeurIPS mechanism story.
+# SKILL EMBEDDING ANALYSIS.
 # For each dataset's pretrained encoder, analyze the learned skill embedding space:
 #   1. nearest-neighbor coherence (do co-occurring skills embed close together?)
 #   2. UMAP/t-SNE 2D visualization
@@ -14,7 +14,7 @@
 #
 # READ-ONLY on data; loads the encoder checkpoint's skill_emb weights.
 # Usage:
-#   PYTHONPATH=. python analyze_skill_embeddings.py \
+#   PYTHONPATH=. python scripts/analyze_skill_embeddings.py \
 #     --encoder ../checkpoints/edubert_ednet_pretrain_full_encoder.pt \
 #     --datasets assist2017:skill ednet:corr junyi:corr algebra2005:skill \
 #                bridge2006:skill assist2009:skill algebra2006:skill \
@@ -149,7 +149,7 @@ def main():
         if sk: print(f"    skill-driven: mean {np.mean(sk):+.4f}  vals {[round(x,4) for x in sk]}")
         if co: print(f"    corr-driven:  mean {np.mean(co):+.4f}  vals {[round(x,4) for x in co]}")
     print("\nSaved coherence_results.json. To correlate with probe decodability,")
-    print("pass probe accuracies and compute Spearman (done in a follow-up once probe7 lands).")
+    print("pass probe accuracies and compute Spearman (a separate step).")
 
 if __name__=="__main__":
     main()

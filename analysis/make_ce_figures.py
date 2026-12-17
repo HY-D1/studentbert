@@ -5,7 +5,7 @@ FIGURE 1  truncation_sweep.pdf
     ASSISTments 2017 test AUC against the truncation length K, four conditions.
     This is the causal panel. It shows the scratch control across the whole
     sweep including K=512, which was run 2026-08-11 (jobs 9081378-9081383,
-    6 seeds, mean 0.6676). The endpoint is where correct_only falls BELOW
+    6 seeds, mean 0.6675). The endpoint is where correct_only falls BELOW
     scratch, which is what rules out a generic data-quantity explanation.
 
 FIGURE 2  pps_vs_objective_gap.pdf

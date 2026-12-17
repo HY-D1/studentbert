@@ -20,8 +20,8 @@ numbers it uses does. Output files carry a provenance comment. Tables so far:
                         10 settings, with the frozen oracle and the best-average rule (RESULTS.md
                         13.1)
   tables/warning.tex    Table 6, the warning rule on StudentBERT (retrospective) and on the NLP
-                        benchmark (the prospective test and two fresh-seed replications) at
-                        epochs 1 to 3 (RESULTS.md 12.15, 12.17, 12.18 and 12.19)
+                        benchmark (seeds 42, 1, 2, where the epoch-3 rule was first tested, and two fresh-seed
+                        replications) at epochs 1 to 3 (RESULTS.md 12.15, 12.17, 12.18 and 12.19)
   Table 3 also gets Kendall tau-b, pairwise accuracy and seed stability with --summary, from
   benchmark_final/estimators_summary.tsv (md5 a82f6da1 in RESULTS.md 12.7), after its other
   columns are checked against RESULTS.md 12.3.
@@ -391,7 +391,7 @@ def warning(results: str) -> str:
         fol, caught, fa, reg = sb[k]
         out.append(f"\\quad epoch {k} & {caught}/7 & {fa}/14 & {fol}/21 & {reg} & -- \\\\")
     # NLP, original seeds: 12.15 epochs table
-    out.append(head + "NLP, prospective (seeds 42, 1, 2): 30 recommendations, "
+    out.append(head + "NLP, seeds 42, 1, 2 (epoch-3 rule first tested here): 30 recommendations, "
                "20 overtaken; always following H-score 2.70 points}} \\\\")
     for k in (1, 2, 3):
         g = grab("12.15", rf"^\| {k} \| (\d+\.\d) \| (\d+)/30 \| (\d+)/20 \| (\d+) \| "

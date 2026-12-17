@@ -76,7 +76,7 @@ def main():
         if r["issues"]:
             any_issue = True
             print(f"  !! {r['name']} ISSUES: {r['issues']}")
-    print("\nVERDICT:", "ALL CLEAR \u2014 safe to pretrain" if (tb_ok and not any_issue)
+    print("\nVERDICT:", "ALL CLEAR: safe to pretrain" if (tb_ok and not any_issue)
           else "FIX ISSUES BEFORE PRETRAINING")
 
 

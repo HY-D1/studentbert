@@ -99,7 +99,7 @@ def main():
             nested = per_cell[(a, s)][0].issubset(per_cell[(b, s)][0])
             flags.append(f"{a}\u2286{b}:{'yes' if nested else 'NO'}")
         print(f"seed {s}: " + "  ".join(flags))
-    print("\n(Report whatever this says, verbatim, in the Method; nestedness depends on"
+    print("\n(Nestedness depends on"
           " an internal branch of random.sample and must be read off, not assumed."
           " Pairing across conditions at fixed (seed, N) holds regardless.)")
 

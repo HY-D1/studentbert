@@ -28,12 +28,13 @@ studentbert/
 │   ├── data/               # dataset classes
 │   ├── models/             # edubert, dkt, akt, saint_plus
 │   ├── training/           # masking
-│   ├── eval/               # AUC, ECE, F1, top-k metrics
+│   ├── eval/               # AUC, ECE
 │   ├── estimators/         # transferability estimators: LogME, H-score, NLEEP, PARC,
 │   │                       #   causal KT features, target-sample protocol
 │   └── utils.py            # device and seed helpers
 ├── scripts/                # preprocess_*.py, pretrain/finetune/downstream entry points,
-│                           #   probe_edubert_v2.py, estimator scoring, Task 4 (NLP), checks
+│                           #   probe_edubert_v2.py, estimator scoring, Task 4 (NLP), checks,
+│                           #   Paper B task scripts (c3_*, c6_*, d6_readout_kt, frozen_gold_kt, ...)
 ├── analysis/               # result collection, benchmark build, estimator evaluation,
 │                           #   paper assets (make_paperA_assets.py, make_paperB_assets.py)
 ├── slurm/                  # archived sbatch job scripts
@@ -42,7 +43,8 @@ studentbert/
 │   │                       #   reversal_pipeline, probe_rerun_info
 │   └── patches/            # audited one-shot patches to scripts, generators, .gitignore and
 │                           #   RESULTS.md sections (kept for provenance)
-├── configs/                # pretrain.yaml, Paper B encoder recipes log, Task 4 published tables
+├── configs/                # pretrain.yaml (historical, read by no script), Paper B encoder recipes log,
+│                           #   Task 4 published tables
 ├── docs/                   # design files committed before each pre-specified analysis;
 │                           #   the 2026-10-20 pipeline results snapshot and its md5 manifest
 ├── tests/
@@ -64,7 +66,7 @@ pre-commit install
 
 GPU runs require CUDA 12.1 builds of PyTorch (`torch 2.5.1+cu121`); cu130 wheels fall back to CPU on the cluster.
 
-On the cluster, jobs do not use the `studentbert` env name: they call the absolute env `/projects/algl/<user>/envs/sb`, and the Task 4 NLP scripts (`scripts/task4_*.py`, which need `transformers` and `datasets`) run in a separate env, `/projects/algl/<user>/envs/t4`.
+On the cluster, jobs do not use the `studentbert` env name: they call the absolute env `/projects/algl/<user>/envs/sb`, the scripts that load Hugging Face models (`scripts/task4_extract.py`, `task4_early_ft.py`, `task4_early_ft_det.py`, `c3_layer_mean_nlp_extract.py`; they need `transformers` and `datasets`) run in a separate env, `/projects/algl/<user>/envs/t4`, and the vision scripts (`scripts/c6_*.py`, `analysis/qt_*.py`; they need `timm`, `torchvision` and Pillow) run in `/projects/algl/<user>/envs/qt`. `task4_score.py` and `task4_score_parc.py` need only the base env.
 
 ## Reproducing the pipeline
 

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 """Paper A ("How Much Pretraining Data Is Enough?") tables and figures, generated, never typed.
 
-Every number comes from RESULTS.md (sections 0.1, 2.1, 11 and 11.1) or from the control summary that
+Every number comes from RESULTS.md (sections 0, 2.1, 11 and 11.1) or from the control summary that
 RESULTS.md 11.1 was rendered from (per-draw gains for the figure), and the script stops if the two
 disagree at 4 dp. Each of the four RESULTS.md sections is checked against a pinned md5 (SECTIONS),
 so a section added elsewhere in RESULTS.md does not stop the script, while any change to the text it

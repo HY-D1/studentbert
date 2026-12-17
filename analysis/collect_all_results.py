@@ -384,7 +384,7 @@ def render_md(coll):
     W(f"- EdNet->ASSIST: {RECORDED['objrev_ednet_to_assist_skill_minus_correct']['note']}")
     W(f"- EdNet->Junyi: {RECORDED['objrev_ednet_to_junyi_correct_minus_skill']['note']}")
     rr = RECORDED["objrev_algebra2006_skill_minus_correct"]
-    W(f"- Algebra2006 (prospective): skill-correct {rr['value']} CI {rr['ci']} {rr['seeds']}. {rr['note']}")
+    W(f"- Algebra2006 (seventh dataset, out-of-sample): skill-correct {rr['value']} CI {rr['ci']} {rr['seeds']}. {rr['note']}")
 
     # 5. Regime characterization
     W("\n---\n## 5. What governs the regime: practice-per-skill\n")
