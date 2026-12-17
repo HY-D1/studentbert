@@ -43,8 +43,7 @@ studentbert/
 │   │                       #   reversal_pipeline, probe_rerun_info
 │   └── patches/            # audited one-shot patches to scripts, generators, .gitignore and
 │                           #   RESULTS.md sections (kept for provenance)
-├── configs/                # pretrain.yaml (historical, read by no script), Paper B encoder recipes log,
-│                           #   Task 4 published tables
+├── configs/                # Paper B encoder recipes log, Task 4 published tables
 ├── docs/                   # design files committed before each pre-specified analysis;
 │                           #   the 2026-10-20 pipeline results snapshot and its md5 manifest
 ├── tests/

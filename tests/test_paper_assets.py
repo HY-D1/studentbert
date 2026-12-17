@@ -61,6 +61,17 @@ def test_paper_b_stops_on_a_changed_section():
     assert "12.21 changed" in msg
 
 
+def test_paper_b_takes_corrections_from_15_1():
+    det = pb.detector(RESULTS)
+    assert "NLP 6, 7, 8 & 0.67 & 0.82 [0.39, 1.00] & 0.82 & 0.72 [0.29, 0.93]" in det, det
+    warn = pb.warning(RESULTS)
+    assert "always following H-score 0.0012 AUC" in warn
+    assert "always following H-score 2.70 points" in warn
+    assert "one borderline cell changes sign" in pb.estimators(RESULTS)
+    msg = expect_abort(pb.section, bump_digit(RESULTS, "### 15.1 Paper B corrections"), "15.1")
+    assert "15.1 changed" in msg
+
+
 def test_paper_a_parses_every_section():
     r = pa.parse(RESULTS)
     assert set(r["datasets"]) == set(pa.TRAIN)

@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """Paper B tables and figures, generated from RESULTS.md (no value is typed by hand).
 
 Each asset reads one RESULTS.md section and checks that section's text against a pinned md5, so a
@@ -26,7 +24,8 @@ numbers it uses does. Output files carry a provenance comment. Tables so far:
   benchmark_final/estimators_summary.tsv (md5 a82f6da1 in RESULTS.md 12.7), after its other
   columns are checked against RESULTS.md 12.3.
   tables/detector.tex   Table 7, the warning signal as a detector after three epochs and at
-                        matched coverage, against the frozen margin (RESULTS.md 12.20)
+                        matched coverage, against the frozen margin (RESULTS.md 12.20; the two
+                        AUROC ties that 12.20 prints toward zero are taken from 15.1 PB-5)
   PARC rows (RESULTS.md 12.21) are added to Tables 3 and 5.
   tables/correction.tex Section 7 table, the correction rules on the two fresh-seed tests
                         (RESULTS.md 12.18 and 12.19)
@@ -39,11 +38,14 @@ numbers it uses does. Output files carry a provenance comment. Tables so far:
       --summary benchmark_final/estimators_summary.tsv --figures --out paperB_assets
 """
 
+from __future__ import annotations
+
 import argparse
 import ast
 import csv
 import hashlib
 import sys
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 SECTIONS = {"0.1": ("### 0.1 Dataset characterization", "\n---\n",
@@ -63,7 +65,9 @@ SECTIONS = {"0.1": ("### 0.1 Dataset characterization", "\n---\n",
             "12.21": ("### 12.21 PARC", "### 12.22",
                       "35befca5abd759e40fc16884fb8f2600"),
             "13.1": ("### 13.1 Airline added", "\n_End of consolidated results._",
-                     "147f9cf9b1cdba7b2b37108993a3a64d")}
+                     "147f9cf9b1cdba7b2b37108993a3a64d"),
+            "15.1": ("### 15.1 Paper B corrections", "\n### 15.2",
+                     "55332a6817996e24157b4a759380dfc8")}
 SLUG = {"assist2017": "ASSISTments 2017", "ednet": "EdNet KT1", "junyi": "Junyi Academy",
         "algebra2005": "Algebra 2005", "bridge2006": "Bridge to Algebra 2006",
         "assist2009": "ASSISTments 2009", "algebra2006": "Algebra 2006"}
@@ -234,7 +238,8 @@ def estimators(results: str, summary: dict | None = None) -> str:
         "Spearman correlation. Top-1 and tied: the top-ranked candidate is "
         "the best one, or tied with it. Regret in test AUC. "
         + ("Neg." if summary else "Negative") + ": picks that transfer "
-        "negatively. Own: picks of the target's own encoder. The shrunk H-score makes the same "
+        "negatively, by the per-cell bootstrap of RESULTS.md 12.3 (under the bootstrap of "
+        "Table 2 one borderline cell changes sign; RESULTS.md 15.1). Own: picks of the target's own encoder. The shrunk H-score makes the same "
         "pick as H-score in all 21 rankings. PARC: added later as a further baseline (12.21)." + (
             " $\\tau_b$: mean Kendall correlation. Pair.: accuracy on the "
             "candidate pairs the gold separates. Stab.: mean $\\tau_b$ between the rankings at "
@@ -385,14 +390,23 @@ def warning(results: str) -> str:
                        r"(\d+)/(\d+) \|$")
     sb[2] = [e2[0], e2[1], str(int(e2[2]) - int(e2[1])), "--"]
     head = "\\multicolumn{6}{@{}p{0.97\\linewidth}}{\\emph{"
-    out.append(head + "StudentBERT, retrospective: 21 recommendations, 7 "
-               "overtaken; always following H-score 0.0012 AUC}} \\\\")
+    always = r"^\| always follow H-score \| (\d+)/\1 \| 0/(\d+) \| 0 \| (\d+\.\d{4}) \|$"
+    n, over, reg = grab("12.17", always)
+    if (n, over) != ("21", "7"):
+        sys.exit(f"ABORT: 12.17 has {n} recommendations and {over} overtaken, expected 21 and 7")
+    out.append(head + f"StudentBERT, retrospective: {n} recommendations, {over} "
+               f"overtaken; always following H-score {reg} AUC}}}} \\\\")
     for k in (1, 2, 3):
         fol, caught, fa, reg = sb[k]
         out.append(f"\\quad epoch {k} & {caught}/7 & {fa}/14 & {fol}/21 & {reg} & -- \\\\")
     # NLP, original seeds: 12.15 epochs table
-    out.append(head + "NLP, seeds 42, 1, 2 (epoch-3 rule first tested here): 30 recommendations, "
-               "20 overtaken; always following H-score 2.70 points}} \\\\")
+    n, over, reg = grab("12.15", always)
+    if (n, over) != ("30", "20"):
+        sys.exit(f"ABORT: 12.15 has {n} recommendations and {over} overtaken, expected 30 and 20")
+    reg = Decimal(reg).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    out.append(head + f"NLP, seeds 42, 1, 2 (epoch-3 rule first tested here): {n} "
+               f"recommendations, {over} overtaken; always following H-score {reg} points}}}} "
+               "\\\\")
     for k in (1, 2, 3):
         g = grab("12.15", rf"^\| {k} \| (\d+\.\d) \| (\d+)/30 \| (\d+)/20 \| (\d+) \| "
                           r"(\d\.\d{4}) \|")
@@ -452,19 +466,34 @@ def detector(results: str) -> str:
              "NLP, seeds 3, 4, 5", "NLP, seeds 6, 7, 8", "NLP, all three seed sets"]
     label = {names[0]: "StudentBERT", names[1]: "NLP 42, 1, 2", names[2]: "NLP 3, 4, 5",
              names[3]: "NLP 6, 7, 8", names[4]: "NLP pooled"}
+    ties = {c[2]: (c[7], c[8]) for c in rows(section(results, "15.1"))
+            if len(c) == 10 and c[0] == "12.20" and c[1].startswith("detector") and c[3] == "AUROC"}
+    if len(ties) != 2:
+        sys.exit(f"ABORT: 15.1 PB-5 lists {len(ties)} detector AUROC ties, expected 2")
+    fixed = 0
     body = []
     for n in names:
         e, f = det.get((n, "epoch 3")), det.get((n, "frozen margin"))
         if e is None or f is None or n not in share:
             sys.exit(f"ABORT: RESULTS.md 12.20 lacks the rows for {n}")
+        for kind, c in (("epoch 3", e), ("frozen margin", f)):
+            if f"{n}, {kind}" in ties:
+                printed, rule = ties[f"{n}, {kind}"]
+                if c[4].split()[0] != printed:
+                    sys.exit(f"ABORT: 12.20 prints {c[4]} for {n}, {kind}; 15.1 says {printed}")
+                c[4] = rule + c[4][len(printed):]
+                fixed += 1
         cv = cov.get(n)
         reg = (f"{cv[4].split()[0]} & {cv[5].split()[0]}" if cv else "-- & --")
         body.append(f"{label[n]} & {share[n]} & {e[4]} & {e[5].split()[0]} & {f[4]} & "
                     f"{f[5].split()[0]} & {reg} \\\\")
     if len(cov) != 4:
         sys.exit(f"ABORT: {len(cov)} matched-coverage rows at epoch 3 in 12.20, expected 4")
+    if fixed != 2:
+        sys.exit(f"ABORT: {fixed} of the 2 PB-5 AUROC ties applied")
     return "\n".join([
-        "% Generated by analysis/make_paperB_assets.py from RESULTS.md 12.20; do not edit by hand.",
+        "% Generated by analysis/make_paperB_assets.py from RESULTS.md 12.20, with the two AUROC "
+        "ties", "% rounded by the rule as RESULTS.md 15.1 PB-5 gives them; do not edit by hand.",
         "\\begin{table}[t]", "\\centering",
         "\\caption{The warning signal as a detector of overtaken recommendations after three "
         "epochs, against H-score's frozen margin, and at matched coverage. Base: the share "
