@@ -8,7 +8,7 @@ from pathlib import Path
 from scripts import c6_extract as ex
 from scripts import c6_finetune as ft
 
-CODE = {"scripts/c6_finetune.py": "ed8397afc9ba02ea423e53bcd15cc64f",
+CODE = {"scripts/c6_finetune.py": "fb6e5c78eaef09be8754e08b8274d887",
         "docs/paperB_c6_finetune_protocol.md": "85992c3e3c7bc74ba9cf0392f0cb5455"}
 PILOT = {"standard": ("resnet152", "mnasnet1_0"),
          "hetero": ("vit_base_patch14_dinov2.lvd142m", "convnext_base.fb_in1k")}

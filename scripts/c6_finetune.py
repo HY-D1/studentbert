@@ -15,7 +15,9 @@ from scripts import c6_extract as ex
 CODE = {"docs/paperB_c6_vision_design.md": "1dfd7a9a1e64637f21b9ac53f50b0c19",
         "docs/paperB_c6_finetune_protocol.md": "85992c3e3c7bc74ba9cf0392f0cb5455",
         "scripts/c6_extract.py": "f7f34fdfe323a4ad196ef53c1873a63a",
-        "scripts/c6_setup_data.py": "7e4104542242c9b427d720d00029560c"}
+        "scripts/c6_setup_data.py": "7e4104542242c9b427d720d00029560c",
+        "docs/paperB_c6_amendment_bn_momentum.md": "f6142a4bf7299375d033ce56158830a7"}
+BN_MOMENTUM = 0.1
 LRS = {"standard": (1e-4, 3e-4, 1e-3), "hetero": (1e-5, 3e-5, 1e-4)}
 SEEDS = (42, 1, 2)
 EPOCHS, BATCH, EVAL_BATCH, WEIGHT_DECAY, CROP_SCALE = 10, 64, 128, 0.05, (0.5, 1.0)
@@ -32,6 +34,17 @@ def lr_factor(step: int, warm: int, total: int) -> float:
     if step < warm:
         return (step + 1) / warm
     return 0.5 * (1.0 + math.cos(math.pi * (step - warm) / (total - warm)))
+
+
+def reset_bn_momentum(net) -> dict:
+    import torch
+
+    bns = [m for m in net.modules() if isinstance(m, torch.nn.modules.batchnorm._BatchNorm)]
+    before = sorted({m.momentum for m in bns}, key=str)
+    changed = sum(m.momentum != BN_MOMENTUM for m in bns)
+    for m in bns:
+        m.momentum = BN_MOMENTUM
+    return {"bn_layers": len(bns), "bn_momentum_before": before, "bn_momentum_changed": changed}
 
 
 def build_model(name: str, n_classes: int, pretrained: bool = True):
@@ -81,12 +94,13 @@ def build_model(name: str, n_classes: int, pretrained: bool = True):
         backbone, mean, std = PreLogits(net), cfg["mean"], cfg["std"]
         interp = T.InterpolationMode(cfg["interpolation"])
         weights = f"timm {name}" if pretrained else f"timm {name} (no weights)"
+    bn = reset_bn_momentum(backbone)
     with torch.no_grad():
         dim = int(backbone.eval()(torch.zeros(1, 3, size, size)).shape[1])
     model = torch.nn.Sequential(backbone, torch.nn.Linear(dim, n_classes))
     train_tf = T.Compose([T.RandomResizedCrop(size, scale=CROP_SCALE, interpolation=interp),
                           T.RandomHorizontalFlip(), T.ToTensor(), T.Normalize(mean, std)])
-    return model, train_tf, ev, {"weights": weights, "input_size": size, "dim": dim}
+    return model, train_tf, ev, {"weights": weights, "input_size": size, "dim": dim, **bn}
 
 
 def predict(model, ds, workers: int, dev: str) -> tuple[np.ndarray, np.ndarray]:
@@ -221,7 +235,8 @@ def main(argv: list[str] | None = None, model_fn=build_model, sources_fn=ex.open
                                "seconds": secs, "gpu": gpu,
                                "peak_mem_gb": (torch.cuda.max_memory_allocated() / 2**30
                                                if dev == "cuda" else None),
-                               **versions(), "preds_md5": ex.md5(at[".npz"])}
+                               **versions(), "preds_md5": ex.md5(at[".npz"]),
+                               "script_md5": ex.md5(Path(__file__))}
                         part = at[".part.json"]
                         part.write_text(json.dumps(rec, indent=1) + "\n")
                         part.rename(at[".json"])

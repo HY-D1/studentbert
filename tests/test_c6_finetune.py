@@ -110,6 +110,7 @@ def test_runs_write_results_and_skip_existing() -> None:
             assert len(rec["train_loss"]) == ft.EPOCHS and rec["nonfinite_losses"] == 0
             assert rec["steps"] == ft.EPOCHS * (SIZES["train"] // ft.BATCH)
             assert rec["n_classes"] == K and rec["zoo"] == "standard"
+            assert rec["script_md5"] == ex.md5(ex.REPO / "scripts" / "c6_finetune.py")
         before = {p: p.stat().st_mtime_ns for p in files}
         run(d, splits, sources, "a")
         assert {p: p.stat().st_mtime_ns for p in results(d / "a")} == before
@@ -139,6 +140,17 @@ def test_failures_are_recorded_and_retried() -> None:
         assert "splits file says" in next((d / "c").rglob("*.error.txt")).read_text()
 
 
+def test_bn_momentum_reset() -> None:
+    net = torch.nn.Sequential(torch.nn.Conv2d(3, 4, 1), torch.nn.BatchNorm2d(4, momentum=0.0003),
+                              torch.nn.BatchNorm1d(4), torch.nn.LayerNorm(4))
+    info = ft.reset_bn_momentum(net)
+    assert info["bn_layers"] == 2 and info["bn_momentum_changed"] == 1, info
+    assert len(info["bn_momentum_before"]) == 2, info
+    assert all(m.momentum == ft.BN_MOMENTUM for m in net.modules()
+               if isinstance(m, torch.nn.modules.batchnorm._BatchNorm))
+    assert ft.reset_bn_momentum(net)["bn_momentum_changed"] == 0
+
+
 def test_grid_and_seed_checks() -> None:
     with tempfile.TemporaryDirectory() as td:
         d = Path(td)
@@ -158,6 +170,9 @@ def test_real_networks_build_and_train_forward() -> None:
         model, train_tf, eval_tf, info = ft.build_model(name, 5, pretrained=False)
         want = DIMS.get(name, 1024 if "convnext" in name else 768)
         assert info["dim"] == want, (name, info["dim"], want)
+        assert (info["bn_momentum_changed"] > 0) == (name == "mnasnet1_0"), (name, info)
+        assert all(m.momentum == ft.BN_MOMENTUM for m in model.modules()
+                   if isinstance(m, torch.nn.modules.batchnorm._BatchNorm)), name
         want_size = ex.SIZE_FIXED.get(name, 299 if name == "inception_v3" else 224)
         assert info["input_size"] == want_size, (name, info["input_size"])
         img = Image.fromarray(np.zeros((40, 40, 3), dtype=np.uint8))
@@ -230,7 +245,8 @@ def test_pilot_report_projects_gpu_hours() -> None:
 
 def main() -> None:
     tests = [test_schedule_warms_up_then_decays, test_runs_write_results_and_skip_existing,
-             test_failures_are_recorded_and_retried, test_grid_and_seed_checks,
+             test_failures_are_recorded_and_retried, test_bn_momentum_reset,
+             test_grid_and_seed_checks,
              test_real_networks_build_and_train_forward, test_pilot_report_projects_gpu_hours]
     failed = 0
     for t in tests:
