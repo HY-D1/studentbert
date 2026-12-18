@@ -130,15 +130,16 @@ def test_main_rows_errors_and_overwrite():
             return {"sfda": lambda X, y, t: float(X.sum()),
                     "ped": lambda X, y, t: 1 / 0,
                     "transrate": lambda X, y, t: transrate(X.copy(), y),
-                    "gbc": lambda X, y, t: float("nan")}
+                    "gbc": lambda X, y, t: float("nan"),
+                    "lead": lambda X, y, t: 2.0}
         c7.main(args(d, feats, splits, "run1"), scorers_fn=fake)
         with (d / "run1.tsv").open() as fh:
             rows = list(csv.DictReader(fh, delimiter="\t"))
-        assert len(rows) == 11 * 4
+        assert len(rows) == 11 * 5
         st = {e: {r["status"].split(":")[0] for r in rows if r["estimator"] == e}
               for e in c7.ESTIMATORS}
         assert st == {"sfda": {"ok"}, "ped": {"error"}, "transrate": {"ok"},
-                      "gbc": {"non-finite"}}
+                      "gbc": {"non-finite"}, "lead": {"ok"}}
         assert "exists" in aborts(c7.main, args(d, feats, splits, "run1"), scorers_fn=fake)
         assert "sfda: 11 of 11 scored" in (d / "run1_report.md").read_text()
 

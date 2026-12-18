@@ -15,21 +15,24 @@ import sklearn
 from scripts.c6_extract import HETERO, SPLITS_MD5, STANDARD, TARGETS, md5, zoo
 from scripts.c6_score import logged_md5s, split_labels
 from src.estimators.gbc import gbc
+from src.estimators.lead import SAMPLES, TIME, UNIT, WIDTHS, lead_parts
 from src.estimators.transrate import transrate
 
 REPO = Path(__file__).resolve().parents[1]
 CODE = {"docs/paperB_c7_estimators_design.md": "8866ba38d76ad7bd8fde9d265a5a09e5",
         "docs/paperB_c7_amendment1_ped_rescaling.md": "eca3f5a88997c6fdfbd92ace6146fcc7",
         "docs/paperB_c7_amendment2_sources.md": "2bf65324f24f2a77e97ac69abf722b96",
+        "docs/paperB_c7_amendment3_lead_and_analysis.md": "6d9d2a4d0adcb48a50db5ddd652e897a",
         "scripts/c6_extract.py": "f7f34fdfe323a4ad196ef53c1873a63a",
         "scripts/c6_score.py": "4da39bbcda099dbc8bf311ba2658363c",
         "src/estimators/gbc.py": "08045d654dda3382f29b0d3ccf32dbf8",
+        "src/estimators/lead.py": "48f0416851a7d96dccd4f81333621c61",
         "src/estimators/transrate.py": "fbed49fcdf0e567b72e8d17bbfa96fc9"}
 REPO_FILES = {"SFDA/metrics.py": "3a3302b6ea241ccb133478a99afc38ee",
               "SFDA/utils.py": "fbcccbddfa9ab54f3f8163a67f85e65d",
               "PED/metrics.py": "dcc07c00066b171cdf0bde42f780770f",
               "PED/utils.py": "7f46c85671d64cff9cb68d7c9dec1703"}
-ESTIMATORS = ("sfda", "ped", "transrate", "gbc")
+ESTIMATORS = ("sfda", "ped", "transrate", "gbc", "lead")
 PED_SETTINGS = {"exit_ratio": 0.5, "time_step": 0.1, "type": "SFDA", "nsigma": 0.6, "constant": 1.0}
 SHARED_NAMES = ("metrics", "utils", "models")
 COLS = ("target", "model", "zoo", "estimator", "dim", "n_train", "features_md5", "score", "status",
@@ -79,7 +82,16 @@ def scorers(repos: Path, names: tuple[str, ...]) -> dict:
         out["transrate"] = lambda X, y, t: transrate(X.copy(), y)
     if "gbc" in names:
         out["gbc"] = lambda X, y, t: gbc(X.copy(), y)
+    if "lead" in names:
+        out["lead"] = lead_score
     return out
+
+
+def lead_score(X: np.ndarray, y: np.ndarray, t: str) -> float:
+    s, coef = lead_parts(X.copy(), y)
+    print(f"lead c_k {t}: min {coef.min():.6g} median {float(np.median(coef)):.6g} max "
+          f"{coef.max():.6g}", flush=True)
+    return s
 
 
 def run_one(fn, X: np.ndarray, y: np.ndarray, target: str) -> tuple[float, str, float]:
@@ -119,7 +131,8 @@ def main(argv: list[str] | None = None, scorers_fn=scorers) -> None:
     feats, logged = Path(a.features), logged_md5s(Path(a.features))
     labels = split_labels(Path(a.splits))
     print(f"settings: zoo {a.zoo}, estimators {list(names)}, targets {a.targets}, PED "
-          f"{PED_SETTINGS} with general_X = the training features (amendment 2, run B), "
+          f"{PED_SETTINGS} with general_X = the training features (amendment 2, run B), LEAD "
+          f"widths {WIDTHS} S {SAMPLES} t {TIME} unit {UNIT:g} (amendment 3), "
           f"numpy {np.__version__}, sklearn {sklearn.__version__}", flush=True)
     rows = []
     for t in a.targets:
@@ -151,10 +164,11 @@ def main(argv: list[str] | None = None, scorers_fn=scorers) -> None:
         w.writerows({k: repr(v) if isinstance(v, float) else v for k, v in r.items()}
                     for r in rows)
     lines = [f"# C7 scores: {', '.join(names)} on the C6 {a.zoo} zoo", "",
-             "Design docs/paperB_c7_estimators_design.md with amendments 1 and 2. Training "
+             "Design docs/paperB_c7_estimators_design.md with amendments 1 to 3. Training "
              "features of C6 (at most 10,000 per target). Sources: SFDA official, PED official "
              "(run B: general_X = the training features, not the authors' rescaling), TransRate "
-             "authors' listing, GBC authors' code transcribed to numpy.",
+             "authors' listing, GBC authors' code transcribed to numpy, LEAD ours from the paper "
+             "(amendment 3).",
              f"PED settings {PED_SETTINGS}; component_ratio 1 on pets, 5 elsewhere (no effect "
              "with type SFDA).",
              f"numpy {np.__version__}, sklearn {sklearn.__version__}.", ""]
