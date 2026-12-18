@@ -1,0 +1,24 @@
+# Published weighted Kendall tau (tau_w) on supervised ImageNet CNN zoos, CIFAR-100 and Pets only
+# (the two C6 targets these papers cover). Copied on 2026-12-18 and checked against the rendered
+# PDF pages: SFDA arXiv 2207.03036 v2 (PDF md5 6b0f82e57fb5be8b65b79f677fe1c5a3), Table 1,
+# page 10, rows LogME and SFDA, columns CF-100 and Pets; LEAD arXiv 2507.14559 v1 (PDF md5
+# c69fe090344ec2b04ae9717f7eda61e5), Table 1, page 6, rows Logme, SFDA, GBC, PED and LEAD,
+# columns CIFAR100 and Pets. The PED paper (arXiv 2308.15074 v1) reports tau_w only for a
+# self-supervised zoo (its Tables 1 and 3), so its supervised value is the one LEAD reports.
+# Their zoos: SFDA 11 supervised CNNs, LEAD the same 11 plus DenseNet-161; their golds are their
+# own fine-tuning results, not the LogME Table 5 golds of configs/c6/logme2021_table5.tsv.
+estimator	target	tau_w	paper	table	page
+logme	cifar100	0.692	Shao et al. 2022 (SFDA, arXiv 2207.03036 v2)	Table 1	10
+logme	pets	0.411	Shao et al. 2022 (SFDA, arXiv 2207.03036 v2)	Table 1	10
+sfda	cifar100	0.866	Shao et al. 2022 (SFDA, arXiv 2207.03036 v2)	Table 1	10
+sfda	pets	0.734	Shao et al. 2022 (SFDA, arXiv 2207.03036 v2)	Table 1	10
+logme	cifar100	0.603	Hu et al. 2024 (LEAD, arXiv 2507.14559 v1)	Table 1	6
+logme	pets	0.372	Hu et al. 2024 (LEAD, arXiv 2507.14559 v1)	Table 1	6
+sfda	cifar100	0.749	Hu et al. 2024 (LEAD, arXiv 2507.14559 v1)	Table 1	6
+sfda	pets	0.625	Hu et al. 2024 (LEAD, arXiv 2507.14559 v1)	Table 1	6
+gbc	cifar100	0.830	Hu et al. 2024 (LEAD, arXiv 2507.14559 v1)	Table 1	6
+gbc	pets	0.358	Hu et al. 2024 (LEAD, arXiv 2507.14559 v1)	Table 1	6
+ped	cifar100	0.749	Hu et al. 2024 (LEAD, arXiv 2507.14559 v1)	Table 1	6
+ped	pets	0.625	Hu et al. 2024 (LEAD, arXiv 2507.14559 v1)	Table 1	6
+lead	cifar100	0.835	Hu et al. 2024 (LEAD, arXiv 2507.14559 v1)	Table 1	6
+lead	pets	0.841	Hu et al. 2024 (LEAD, arXiv 2507.14559 v1)	Table 1	6
