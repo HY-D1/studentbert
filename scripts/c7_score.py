@@ -6,6 +6,7 @@ import importlib
 import math
 import sys
 import time
+import types
 from pathlib import Path
 
 import numpy as np
@@ -48,6 +49,9 @@ def load_metrics(repo_dir: Path):
             del sys.modules[k]
     clear()
     sys.path.insert(0, str(repo_dir))
+    pkg = types.ModuleType("models")
+    pkg.__path__ = [str(repo_dir / "models")]
+    sys.modules["models"] = pkg
     try:
         mod = importlib.import_module("metrics")
     finally:

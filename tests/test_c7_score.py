@@ -71,17 +71,24 @@ def test_pca_reduction_float32_64():
     assert Z.shape == (80, 64) and Z.dtype == np.float32
 
 
-def test_load_metrics_keeps_repos_apart():
+def test_load_metrics_beats_a_shadowing_models_package():
     with tempfile.TemporaryDirectory() as d:
+        shadow = Path(d) / "shadow" / "models"
+        shadow.mkdir(parents=True)
+        (shadow / "__init__.py").write_text("TAG = 'shadow'\n")
         for tag in ("A", "B"):
             r = Path(d) / tag
-            (r / "models").mkdir(parents=True)
-            (r / "models" / "__init__.py").write_text(f"TAG = '{tag}'\n")
-            (r / "utils.py").write_text("import models\nTAG = models.TAG\n")
+            (r / "models" / "group1").mkdir(parents=True)
+            (r / "models" / "group1" / "__init__.py").write_text(f"TAG = '{tag}'\n")
+            (r / "utils.py").write_text("import models.group1 as models\nTAG = models.TAG\n")
             (r / "metrics.py").write_text("from utils import TAG\n")
-        a, b = c7.load_metrics(Path(d) / "A"), c7.load_metrics(Path(d) / "B")
+        sys.path.append(str(shadow.parent))
+        try:
+            a, b = c7.load_metrics(Path(d) / "A"), c7.load_metrics(Path(d) / "B")
+        finally:
+            sys.path.remove(str(shadow.parent))
         assert (a.TAG, b.TAG) == ("A", "B")
-        assert "metrics" not in sys.modules and "utils" not in sys.modules
+        assert not {"metrics", "utils", "models"} & set(sys.modules)
 
 
 def test_check_labels_needs_0_to_k_minus_1():
