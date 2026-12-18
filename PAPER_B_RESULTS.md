@@ -1,6 +1,6 @@
 # Paper B: reliable transfer guidance (estimators, warning signal, fresh-seed validation)
 
-Generated from RESULTS.md (md5 96ca79e0023c90186d184586696ccbce) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 8a21ea9bdc8ab1214118f2197d021e6b) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 12.3: a990d4030a606f0669466ec1b8ceb3c4
 - 12.4: 9c1bf912b795dbb1c64da6500d423ae1
@@ -38,6 +38,7 @@ Generated from RESULTS.md (md5 96ca79e0023c90186d184586696ccbce) by tools/split_
 - 14.11: de8c10ef156380bb9620cdc64082169c
 - 14.12: 97e921ab78dc99e41726d108b0574e9f
 - 14.13: c7dc03cbc551383ff1a34f52420790a6
+- 14.14: 1d08e900367775d087b95934ed54cd19
 - 15.1: ef8cf9fcf91f18ccd8c98c3287b171fc
 - 15.6: bb52bb11ca7377b51f9a6b4f0bee0f77
 
@@ -3197,6 +3198,346 @@ weight decay, 0.001, for 78 of 147 records, so its best setting may lie beyond t
 the NLP head only in depth (its width, optimizer and schedule are fixed in the design), and it was
 trained on knowledge-tracing features; each readout is tuned per candidate on part of the train
 learners; the intervals rest on 7 targets; the Algebra 2006 picks carry no rule (a near tie)._
+
+### 14.14 C6. Vision benchmark with two zoos and domain-shifted targets
+
+Task: Prof. Hazra (task list of 2026-11-30, Paper B): C6, on a homogeneous supervised zoo frozen and
+fine-tuned rankings may largely agree, so the standard 11-model zoo alone could show a small gap;
+she asked for the hypothesis written down before running, two zoos, one or two domain-shifted 2D
+targets and a reduced grid of 3 learning rates and 3 seeds, reusing published per-model results for
+the standard zoo where possible. Design: docs/paperB_c6_vision_design.md (commit 318cda0,
+2026-12-14), committed before any C6 code or run, fixed the hypotheses (H1: on the same targets the
+frozen-to-fine-tuned shift is larger in the heterogeneous zoo; H2: within each zoo it is larger on
+the domain-shifted targets), the candidates (standard: 11 torchvision ImageNet models;
+heterogeneous: 12 timm ViT-B and ConvNeXt-B models, supervised, self-supervised and CLIP-style), the
+targets (natural: CIFAR-100, Pets; shifted: EuroSAT, BloodMNIST), the recipe, outcomes 1 to 5 and
+the reading rule. The protocol docs/paperB_c6_finetune_protocol.md (commit b5947cd, 2026-12-17)
+fixed implementation details before any fine-tuning run. After the 12-run pilot and before the main
+runs, the amendment docs/paperB_c6_amendment_bn_momentum.md (commit b5d51b1, 2026-12-17) set
+BatchNorm momentum to 0.1 in every network: only mnasnet1_0 changes, its 3 pilot runs were rerun and
+the other 9 pilot runs count as main runs. Superseded pilot finding (from the amendment): mnasnet1_0
+on CIFAR-100, seed 42, reached a fine-tuned validation accuracy of 49.20, 52.10 and 22.00 at rates
+1e-4, 3e-4 and 1e-3 against 65.90 for its frozen logistic reference, with BatchNorm momentum 1 -
+0.9997 in torchvision's MNASNet. Runs: frozen features and scores from scripts/c6_extract.py and
+scripts/c6_score.py (92 rows); 828 fine-tuning runs of scripts/c6_finetune.py: 816 from 276 jobs of
+slurm/generators/gen_c6_gold.sh (all COMPLETED, no error files; the 12 pilot cells skip seed 42),
+the 3 mnasnet1_0 pilot reruns and the 9 kept pilot runs. The analysis (analysis/paperB_c6_vision.py
+and its test, commit fc1ae79) was tested on synthetic fixtures and on the md5 pins of the real
+inputs only, then run once on the cluster (test job 12709309, analysis job 12709327). Evidence
+class: pre-specified for outcomes 1 to 5 and the reading. Definitions in
+analysis/paperB_c6_vision.py: the gold of a model and target is the rate with the highest mean
+validation accuracy over seeds 42, 1, 2 (smaller rate on a tie), scored by the mean test accuracy at
+that rate, and single-seed golds take seed s at the same rate (gold_cell(), line 150); rho_ref is
+the Spearman correlation between the frozen logistic reference test accuracy and the gold, the gap
+is rho_frozen minus rho_tuned per estimator, regrets are in accuracy points against the best gold,
+and the F1 parts are divided by the mean regret of a random pick (outcomes(), line 173); a rank-1
+tie in any selector stops the script (pick(), line 158; none occurred); a comparison holds when the
+predicted direction holds on the mean gold and in at least 2 of the 3 single-seed golds (holds(),
+line 196), a larger shift being a lower rho_ref (comparisons(), line 203); Supported needs 4 of 4
+shift and at least 6 of 8 gap comparisons, Contradicted the opposite direction in 4 of 4 shift
+comparisons, and Mixed is anything else (reading(), line 222). Outcome 5 uses
+configs/c6/logme2021_table5.tsv, the fine-tuned accuracies of You et al. (2021, LogME, arXiv
+2102.11005 v3, Table 5), which cover 9 of the 11 standard models (their zoo lacks resnet34 and
+mnasnet1_0) and only CIFAR-100 and Pets; the design's descriptive standard-zoo table on the
+published natural targets (frozen side only) is not produced here. The post-hoc diagnostics
+(analysis/paperB_c6_posthoc.py and its test) were written after the C6 report was read; they change
+no rule and no result and are descriptive: the heterogeneous zoo without convnextv2_base.fcmae
+(results(), line 34), the seed spread (sample SD over the 3 seeds) against the spread of the mean
+gold across models (population SD; spread(), line 41), the golds below their frozen reference, and
+the estimation part on single-seed golds.
+
+Files (md5): docs/paperB_c6_vision_design.md 1dfd7a9a1e64637f21b9ac53f50b0c19,
+docs/paperB_c6_finetune_protocol.md 85992c3e3c7bc74ba9cf0392f0cb5455,
+docs/paperB_c6_amendment_bn_momentum.md f6142a4bf7299375d033ce56158830a7, scripts/c6_setup_data.py
+7e4104542242c9b427d720d00029560c, scripts/c6_extract.py f7f34fdfe323a4ad196ef53c1873a63a,
+scripts/c6_score.py 4da39bbcda099dbc8bf311ba2658363c, scripts/c6_finetune.py
+fb6e5c78eaef09be8754e08b8274d887, scripts/c6_pilot_report.py 02434e14223488920b8277d52cf786d9,
+slurm/generators/gen_c6_gold.sh 2585978beb4baccbac2bd4030e22209b, analysis/paperB_c6_vision.py
+78e40705383c134c0124ff3aef0dcf02, tests/test_paperB_c6_vision.py bdff15dcc3d0d495485a1ebca29c1ff5,
+analysis/paperB_c6_posthoc.py d258ffae6ac0d66e91ee71e32465dc2e, tests/test_paperB_c6_posthoc.py
+7bc2fa1d3715a456acdad742afa0087f, configs/c6/logme2021_table5.tsv 9ed0efc5cc9c381bb906638eb4d26618,
+benchmark_final/c6_frozen_standard_cifar100.tsv 063858014bc8df2df6a09d70fba9f771,
+benchmark_final/c6_frozen_standard_pets.tsv 92c15817d886738b49dfe55dd0bf493a,
+benchmark_final/c6_frozen_standard_eurosat.tsv 2591fd9eaacf8c762120c4e4124941fb,
+benchmark_final/c6_frozen_standard_bloodmnist.tsv 8d48b66eb30503d6d5efd8a1276cb654,
+benchmark_final/c6_frozen_hetero_cifar100.tsv f7d4074df8557e8a090776718d64b23b,
+benchmark_final/c6_frozen_hetero_pets.tsv 2a4f91876ccbd5cb7b42aa1c259852c3,
+benchmark_final/c6_frozen_hetero_eurosat.tsv 2034d18e144a23cd6bcae116e5b4922d,
+benchmark_final/c6_frozen_hetero_bloodmnist.tsv 75afefa37463cabd26800046b3b62fb6,
+benchmark_final/paperB_c6_vision_report.md 2d7515b799b4b4e83690275a2e8f8cd1,
+benchmark_final/paperB_c6_vision.tsv 3428cf54656de1aa72feeb2f663dfbcf,
+benchmark_final/paperB_c6_vision_gold.tsv b5bdd82cc27c71dd81628bf9d213e63d,
+benchmark_final/paperB_c6_posthoc_report.md b6c8aec11f284ba00d302a341a9e0fe3.
+
+Report as written by analysis/paperB_c6_vision.py, its title replaced by this heading and its
+headings lowered two levels:
+
+Design docs/paperB_c6_vision_design.md (pre-specified, committed before any C6 code or run), protocol docs/paperB_c6_finetune_protocol.md, BatchNorm amendment docs/paperB_c6_amendment_bn_momentum.md. Gold: the rate with the highest mean validation accuracy over seeds 42, 1, 2 (smaller rate on a tie), scored by the mean test accuracy at that rate, in accuracy points; single-seed golds are seed s at that rate. Frozen reference: logistic readout test accuracy. Spearman with average ranks; a rank-1 tie in any selector stops the script.
+
+#### Settings and inputs
+
+- Rates: standard 0.0001, 0.0003, 0.001; heterogeneous 1e-05, 3e-05, 0.0001. Seeds 42, 1, 2. Targets cifar100, pets, eurosat, bloodmnist (natural cifar100, pets; shifted eurosat, bloodmnist).
+- Run records: 828; accuracy recomputed from the saved predictions and equal in all; prediction md5s equal the records; script md5 fb6e5c78eaef09be8754e08b8274d887 in 819, none in the 9 kept pilot runs (amendment); runs with a non-finite loss: 0.
+- Frozen reference rule (validation argmax C, smaller on a tie) rechecked in 92 rows; LogME not converged in 0, reference fit not converged in 0.
+- Command: analysis/paperB_c6_vision.py --runs /projects/algl/dai.hany/c6_runs --frozen benchmark_final --published configs/c6/logme2021_table5.tsv --out benchmark_final/paperB_c6_vision
+- Input md5s:
+  - analysis/build_transfer_benchmark.py: ca042b4d9df9b9c5ea73bb787ec95314
+  - analysis/evaluate_estimators.py: 932d47edb25ee618c9af0b241e77eb22
+  - c6_frozen_hetero_bloodmnist.tsv: 75afefa37463cabd26800046b3b62fb6
+  - c6_frozen_hetero_cifar100.tsv: f7d4074df8557e8a090776718d64b23b
+  - c6_frozen_hetero_eurosat.tsv: 2034d18e144a23cd6bcae116e5b4922d
+  - c6_frozen_hetero_pets.tsv: 2a4f91876ccbd5cb7b42aa1c259852c3
+  - c6_frozen_standard_bloodmnist.tsv: 8d48b66eb30503d6d5efd8a1276cb654
+  - c6_frozen_standard_cifar100.tsv: 063858014bc8df2df6a09d70fba9f771
+  - c6_frozen_standard_eurosat.tsv: 2591fd9eaacf8c762120c4e4124941fb
+  - c6_frozen_standard_pets.tsv: 92c15817d886738b49dfe55dd0bf493a
+  - docs/paperB_c6_amendment_bn_momentum.md: f6142a4bf7299375d033ce56158830a7
+  - docs/paperB_c6_finetune_protocol.md: 85992c3e3c7bc74ba9cf0392f0cb5455
+  - docs/paperB_c6_vision_design.md: 1dfd7a9a1e64637f21b9ac53f50b0c19
+  - published: 9ed0efc5cc9c381bb906638eb4d26618
+  - scripts/c6_extract.py: f7f34fdfe323a4ad196ef53c1873a63a
+  - scripts/c6_finetune.py: fb6e5c78eaef09be8754e08b8274d887
+  - scripts/c6_score.py: 4da39bbcda099dbc8bf311ba2658363c
+  - src/rounding.py: e1e87995288c37c6fe896e7fc2b28085
+
+#### Gold rates
+
+| zoo | target | rate counts | at a grid edge |
+|---|---|---|---|
+| standard | cifar100 | 0.0001 x4, 0.0003 x6, 0.001 x1 | 5 of 11 |
+| standard | pets | 0.0001 x8, 0.0003 x2, 0.001 x1 | 9 of 11 |
+| standard | eurosat | 0.0001 x6, 0.0003 x4, 0.001 x1 | 7 of 11 |
+| standard | bloodmnist | 0.0001 x3, 0.0003 x6, 0.001 x2 | 5 of 11 |
+| hetero | cifar100 | 1e-05 x3, 3e-05 x5, 0.0001 x4 | 7 of 12 |
+| hetero | pets | 1e-05 x1, 3e-05 x6, 0.0001 x5 | 6 of 12 |
+| hetero | eurosat | 1e-05 x3, 3e-05 x4, 0.0001 x5 | 8 of 12 |
+| hetero | bloodmnist | 1e-05 x3, 3e-05 x7, 0.0001 x2 | 5 of 12 |
+
+#### Outcome 1. Frozen-to-fine-tuned shift (oracle rho; lower is a larger shift)
+
+| zoo | target | rho_ref, mean gold | single-seed range | reference pick | top-1 | regret (points) | random-pick regret |
+|---|---|---|---|---|---|---|---|
+| standard | cifar100 | 0.7455 | 0.7091 to 0.7727 | densenet201 | no | 1.58 | 3.24 |
+| standard | pets | 0.8364 | 0.7517 to 0.8383 | inception_v3 | yes | 0.00 | 1.23 |
+| standard | eurosat | 0.4749 | 0.4406 to 0.6849 | densenet201 | no | 0.18 | 0.19 |
+| standard | bloodmnist | 0.2273 | -0.0961 to 0.1007 | densenet201 | no | 0.06 | 0.06 |
+| hetero | cifar100 | 0.8741 | 0.8531 to 0.9021 | vit_base_patch14_dinov2.lvd142m | no | 0.16 | 9.49 |
+| hetero | pets | 0.7692 | 0.6970 to 0.7762 | vit_base_patch14_dinov2.lvd142m | no | 0.10 | 1.57 |
+| hetero | eurosat | 0.7123 | 0.5385 to 0.7671 | vit_base_patch16_224.dino | no | 0.12 | 0.37 |
+| hetero | bloodmnist | -0.1333 | -0.6277 to 0.2772 | vit_base_patch16_224.dino | no | 0.19 | 0.15 |
+
+#### Outcome 2. Estimators against the frozen reference and the gold (mean gold)
+
+| zoo | target | estimator | rho_frozen | rho_tuned | gap (single-seed range) | pick | top-1 | regret |
+|---|---|---|---|---|---|---|---|---|
+| standard | cifar100 | hscore | +0.4273 | +0.7727 | -0.3455 (-0.3727 to -0.3091) | resnet152 | yes | 0.00 |
+| standard | cifar100 | logme | +0.5091 | +0.7545 | -0.2455 (-0.2909 to -0.2091) | resnet101 | no | 0.72 |
+| standard | pets | hscore | +0.7727 | +0.7000 | +0.0727 (+0.0757 to +0.2032) | inception_v3 | yes | 0.00 |
+| standard | pets | logme | +0.6727 | +0.7455 | -0.0727 (-0.0835 to +0.0349) | inception_v3 | yes | 0.00 |
+| standard | eurosat | hscore | +0.5604 | +0.7517 | -0.1913 (-0.1503 to -0.0743) | resnet101 | no | 0.02 |
+| standard | eurosat | logme | +0.2688 | +0.4100 | -0.1412 (-0.1367 to -0.0137) | resnet101 | no | 0.02 |
+| standard | bloodmnist | hscore | +0.5182 | +0.0182 | +0.5000 (+0.0570 to +0.7745) | resnet101 | no | 0.03 |
+| standard | bloodmnist | logme | +0.0818 | -0.1000 | +0.1818 (-0.0734 to +0.4434) | resnet101 | no | 0.03 |
+| hetero | cifar100 | hscore | +0.8601 | +0.8252 | +0.0350 (+0.0280 to +0.0490) | convnext_base.fb_in22k_ft_in1k | no | 0.04 |
+| hetero | cifar100 | logme | +0.8951 | +0.9091 | -0.0140 (-0.0280 to -0.0070) | convnext_base.fb_in22k_ft_in1k | no | 0.04 |
+| hetero | pets | hscore | +0.9161 | +0.8531 | +0.0629 (+0.0350 to +0.1735) | convnext_base.fb_in1k | yes | 0.00 |
+| hetero | pets | logme | +0.9301 | +0.8601 | +0.0699 (+0.0559 to +0.2015) | convnext_base.fb_in1k | yes | 0.00 |
+| hetero | eurosat | hscore | +0.8531 | +0.4421 | +0.4110 (+0.3278 to +0.5734) | convnext_base.clip_laion2b | no | 0.10 |
+| hetero | eurosat | logme | +0.8042 | +0.4526 | +0.3516 (+0.3173 to +0.4965) | convnext_base.clip_laion2b | no | 0.10 |
+| hetero | bloodmnist | hscore | +0.9371 | -0.1509 | +1.0879 (+0.7336 to +1.4407) | vit_base_patch16_224.dino | no | 0.19 |
+| hetero | bloodmnist | logme | +0.9371 | -0.1684 | +1.1055 (+0.7160 to +1.4832) | vit_base_patch16_224.dino | no | 0.19 |
+
+#### Outcome 3. Hypothesis comparisons
+
+A comparison holds if the predicted direction holds on the mean gold and in at least 2 of the 3 single-seed golds. Supported: 4 of 4 shift and at least 6 of 8 gap comparisons hold. Contradicted: the opposite direction holds in 4 of 4 shift comparisons. Mixed: anything else. A direction count, not a significance claim.
+
+##### H1: Mixed (shift 1/4, gap 7/8, opposite shift 2/4)
+
+| kind | larger expected | than | mean gold | seeds (k of 3) | holds | opposite |
+|---|---|---|---|---|---|---|
+| shift | hetero cifar100 | standard cifar100 | no | 0 | no | yes |
+| gap hscore | hetero cifar100 | standard cifar100 | yes | 3 | yes | no |
+| gap logme | hetero cifar100 | standard cifar100 | yes | 3 | yes | no |
+| shift | hetero pets | standard pets | yes | 2 | yes | no |
+| gap hscore | hetero pets | standard pets | no | 1 | no | yes |
+| gap logme | hetero pets | standard pets | yes | 3 | yes | no |
+| shift | hetero eurosat | standard eurosat | no | 1 | no | yes |
+| gap hscore | hetero eurosat | standard eurosat | yes | 3 | yes | no |
+| gap logme | hetero eurosat | standard eurosat | yes | 3 | yes | no |
+| shift | hetero bloodmnist | standard bloodmnist | yes | 1 | no | no |
+| gap hscore | hetero bloodmnist | standard bloodmnist | yes | 3 | yes | no |
+| gap logme | hetero bloodmnist | standard bloodmnist | yes | 3 | yes | no |
+
+##### H2 standard: Supported (shift 4/4, gap 6/8, opposite shift 0/4)
+
+| kind | larger expected | than | mean gold | seeds (k of 3) | holds | opposite |
+|---|---|---|---|---|---|---|
+| shift | standard eurosat | standard cifar100 | yes | 3 | yes | no |
+| gap hscore | standard eurosat | standard cifar100 | yes | 3 | yes | no |
+| gap logme | standard eurosat | standard cifar100 | yes | 3 | yes | no |
+| shift | standard bloodmnist | standard cifar100 | yes | 3 | yes | no |
+| gap hscore | standard bloodmnist | standard cifar100 | yes | 3 | yes | no |
+| gap logme | standard bloodmnist | standard cifar100 | yes | 3 | yes | no |
+| shift | standard eurosat | standard pets | yes | 3 | yes | no |
+| gap hscore | standard eurosat | standard pets | no | 0 | no | yes |
+| gap logme | standard eurosat | standard pets | no | 1 | no | yes |
+| shift | standard bloodmnist | standard pets | yes | 3 | yes | no |
+| gap hscore | standard bloodmnist | standard pets | yes | 2 | yes | no |
+| gap logme | standard bloodmnist | standard pets | yes | 3 | yes | no |
+
+##### H2 hetero: Supported (shift 4/4, gap 8/8, opposite shift 0/4)
+
+| kind | larger expected | than | mean gold | seeds (k of 3) | holds | opposite |
+|---|---|---|---|---|---|---|
+| shift | hetero eurosat | hetero cifar100 | yes | 3 | yes | no |
+| gap hscore | hetero eurosat | hetero cifar100 | yes | 3 | yes | no |
+| gap logme | hetero eurosat | hetero cifar100 | yes | 3 | yes | no |
+| shift | hetero bloodmnist | hetero cifar100 | yes | 3 | yes | no |
+| gap hscore | hetero bloodmnist | hetero cifar100 | yes | 3 | yes | no |
+| gap logme | hetero bloodmnist | hetero cifar100 | yes | 3 | yes | no |
+| shift | hetero eurosat | hetero pets | yes | 3 | yes | no |
+| gap hscore | hetero eurosat | hetero pets | yes | 3 | yes | no |
+| gap logme | hetero eurosat | hetero pets | yes | 3 | yes | no |
+| shift | hetero bloodmnist | hetero pets | yes | 3 | yes | no |
+| gap hscore | hetero bloodmnist | hetero pets | yes | 3 | yes | no |
+| gap logme | hetero bloodmnist | hetero pets | yes | 3 | yes | no |
+
+#### Outcome 4. F1 vision bars (mean gold; definition of RESULTS.md 14.7)
+
+Shift part: regret of the frozen reference pick. Estimation part: estimator regret minus the shift part. Normalized: divided by the mean regret of a uniformly random pick on the same target. Parts rounded separately need not add to the rounded total.
+
+| zoo | target | estimator | shift | estimation | shift normalized | estimation normalized |
+|---|---|---|---|---|---|---|
+| standard | cifar100 | hscore | 1.58 | -1.58 | 0.4884 | -0.4884 |
+| standard | cifar100 | logme | 1.58 | -0.86 | 0.4884 | -0.2653 |
+| standard | pets | hscore | 0.00 | +0.00 | 0.0000 | +0.0000 |
+| standard | pets | logme | 0.00 | +0.00 | 0.0000 | +0.0000 |
+| standard | eurosat | hscore | 0.18 | -0.16 | 0.9327 | -0.8363 |
+| standard | eurosat | logme | 0.18 | -0.16 | 0.9327 | -0.8363 |
+| standard | bloodmnist | hscore | 0.06 | -0.03 | 0.9565 | -0.4783 |
+| standard | bloodmnist | logme | 0.06 | -0.03 | 0.9565 | -0.4783 |
+| hetero | cifar100 | hscore | 0.16 | -0.12 | 0.0172 | -0.0127 |
+| hetero | cifar100 | logme | 0.16 | -0.12 | 0.0172 | -0.0127 |
+| hetero | pets | hscore | 0.10 | -0.10 | 0.0635 | -0.0635 |
+| hetero | pets | logme | 0.10 | -0.10 | 0.0635 | -0.0635 |
+| hetero | eurosat | hscore | 0.12 | -0.02 | 0.3297 | -0.0659 |
+| hetero | eurosat | logme | 0.12 | -0.02 | 0.3297 | -0.0659 |
+| hetero | bloodmnist | hscore | 0.19 | +0.00 | 1.3115 | +0.0000 |
+| hetero | bloodmnist | logme | 0.19 | +0.00 | 1.3115 | +0.0000 |
+
+#### Outcome 5. Standard-zoo gold against published accuracies (descriptive)
+
+Kendall tau-b over the models both cover; recipes differ, so this is not a gate.
+
+| target | models | tau_b | sources |
+|---|---|---|---|
+| cifar100 | 9 | +0.8333 | You et al. 2021 (LogME, arXiv 2102.11005 v3) Table 5 p. 13 |
+| pets | 9 | +0.3889 | You et al. 2021 (LogME, arXiv 2102.11005 v3) Table 5 p. 13 |
+
+#### C6 post-hoc diagnostics (not pre-specified)
+
+Post-hoc report as written by analysis/paperB_c6_posthoc.py, its title replaced by this heading and
+its headings lowered three levels:
+
+Post hoc: written after the C6 analysis (analysis/paperB_c6_vision.py) was run and read. It changes no rule and no result of docs/paperB_c6_vision_design.md; every number here is descriptive. Definitions of rho_ref, gap, top-1, regret and the reading rule are those of analysis/paperB_c6_vision.py (outcomes(), holds(), comparisons(), reading()).
+
+##### Inputs
+
+- analysis/paperB_c6_posthoc.py: d258ffae6ac0d66e91ee71e32465dc2e
+- analysis/paperB_c6_vision.py: 78e40705383c134c0124ff3aef0dcf02
+- c6_frozen_hetero_bloodmnist.tsv: 75afefa37463cabd26800046b3b62fb6
+- c6_frozen_hetero_cifar100.tsv: f7d4074df8557e8a090776718d64b23b
+- c6_frozen_hetero_eurosat.tsv: 2034d18e144a23cd6bcae116e5b4922d
+- c6_frozen_hetero_pets.tsv: 2a4f91876ccbd5cb7b42aa1c259852c3
+- c6_frozen_standard_bloodmnist.tsv: 8d48b66eb30503d6d5efd8a1276cb654
+- c6_frozen_standard_cifar100.tsv: 063858014bc8df2df6a09d70fba9f771
+- c6_frozen_standard_eurosat.tsv: 2591fd9eaacf8c762120c4e4124941fb
+- c6_frozen_standard_pets.tsv: 92c15817d886738b49dfe55dd0bf493a
+- paperB_c6_vision_gold.tsv: b5bdd82cc27c71dd81628bf9d213e63d
+
+##### 1. Heterogeneous zoo without convnextv2_base.fcmae (11 models)
+
+convnextv2_base.fcmae is the one model whose CIFAR-100 gold is far below its frozen reference (section 3). Mean gold, with the single-seed range in parentheses. The standard zoo is unchanged.
+
+| target | rho_ref, 12 models | rho_ref, 11 models | hscore gap, 12 | hscore gap, 11 | logme gap, 12 | logme gap, 11 |
+|---|---|---|---|---|---|---|
+| cifar100 | 0.8741 (0.8531 to 0.9021) | 0.8364 (0.8091 to 0.8727) | +0.0350 (+0.0280 to +0.0490) | +0.0455 (+0.0364 to +0.0636) | -0.0140 (-0.0280 to -0.0070) | -0.0182 (-0.0364 to -0.0182) |
+| pets | 0.7692 (0.6970 to 0.7762) | 0.7000 (0.6059 to 0.7091) | +0.0629 (+0.0350 to +0.1735) | +0.0818 (+0.0455 to +0.2258) | +0.0699 (+0.0559 to +0.2015) | +0.0909 (+0.0727 to +0.2622) |
+| eurosat | 0.7123 (0.5385 to 0.7671) | 0.6256 (0.4000 to 0.6970) | +0.4110 (+0.3278 to +0.5734) | +0.5351 (+0.4264 to +0.7455) | +0.3516 (+0.3173 to +0.4965) | +0.4578 (+0.4129 to +0.6455) |
+| bloodmnist | -0.1333 (-0.6277 to 0.2772) | -0.3196 (-0.6745 to 0.1507) | +1.0879 (+0.7336 to +1.4407) | +1.2515 (+0.8634 to +1.4587) | +1.1055 (+0.7160 to +1.4832) | +1.2743 (+0.8406 to +1.5049) |
+
+- H1, 12 models: Mixed (shift 1/4, gap 7/8, opposite shift 2/4).
+- H2 hetero, 12 models: Supported (shift 4/4, gap 8/8, opposite shift 0/4).
+- H1, 11 models: Mixed (shift 2/4, gap 7/8, opposite shift 2/4).
+- H2 hetero, 11 models: Supported (shift 4/4, gap 8/8, opposite shift 0/4).
+
+##### 2. Seed spread against the spread of the gold across models
+
+Lowest, highest, range and SD across models use the mean gold of each model (SD across models is the population SD); best minus second is the lead of the best model; mean seed SD is the sample SD of the 3 single-seed golds of a model, averaged over the zoo's models; ratio is mean seed SD divided by the SD across models. Accuracy points.
+
+| zoo | target | lowest | highest | range | SD across models | best minus second | mean seed SD | ratio |
+|---|---|---|---|---|---|---|---|---|
+| standard | cifar100 | 72.32 | 79.07 | 6.75 | 2.19 | 0.72 | 0.30 | 0.14 |
+| standard | pets | 89.25 | 92.77 | 3.52 | 1.20 | 0.02 | 0.28 | 0.24 |
+| standard | eurosat | 98.09 | 98.55 | 0.46 | 0.17 | 0.02 | 0.10 | 0.58 |
+| standard | bloodmnist | 99.01 | 99.15 | 0.15 | 0.05 | 0.01 | 0.09 | 1.85 |
+| hetero | cifar100 | 31.65 | 91.08 | 59.43 | 15.52 | 0.04 | 3.48 | 0.22 |
+| hetero | pets | 90.02 | 94.86 | 4.83 | 1.42 | 0.10 | 0.26 | 0.18 |
+| hetero | eurosat | 95.93 | 98.68 | 2.75 | 0.73 | 0.05 | 0.31 | 0.43 |
+| hetero | bloodmnist | 98.97 | 99.21 | 0.24 | 0.08 | 0.02 | 0.09 | 1.19 |
+
+##### 3. Fine-tuned gold below the frozen reference
+
+| zoo | target | models (mean gold against frozen reference test accuracy) |
+|---|---|---|
+| standard | cifar100 | none |
+| standard | pets | resnet152 92.15 against 92.83; densenet121 90.94 against 91.50; mnasnet1_0 89.25 against 90.90; mobilenet_v2 89.83 against 90.92; inception_v3 92.77 against 93.16 |
+| standard | eurosat | none |
+| standard | bloodmnist | none |
+| hetero | cifar100 | convnextv2_base.fcmae 31.65 against 44.21 |
+| hetero | pets | vit_base_patch16_224.augreg_in21k_ft_in1k 93.66 against 94.49; vit_base_patch16_224.dino 92.34 against 93.65; vit_base_patch14_dinov2.lvd142m 94.76 against 95.91; convnext_base.fb_in22k_ft_in1k 94.59 against 94.77 |
+| hetero | eurosat | none |
+| hetero | bloodmnist | none |
+
+Models below their frozen reference: 10 of 92.
+
+##### 4. Estimation part on single-seed golds
+
+Estimation part as in outcome 4 (estimator regret minus the regret of the frozen reference pick), computed on each single-seed gold.
+
+Single-seed rows with a positive estimation part: 8 of 48: hetero cifar100 seed 1 hscore; hetero cifar100 seed 1 logme; hetero cifar100 seed 2 hscore; hetero cifar100 seed 2 logme; hetero pets seed 2 hscore; hetero pets seed 2 logme; hetero eurosat seed 42 hscore; hetero eurosat seed 42 logme.
+
+_Read: by the design's reading rule, H2 is Supported in both zoos (standard: shift 4/4, gap 6/8;
+heterogeneous: shift 4/4, gap 8/8), so within each zoo the frozen-to-fine-tuned shift is larger on
+the domain-shifted targets than on the natural ones. H1 is Mixed (shift 1/4, gap 7/8, opposite shift
+2/4): the estimators' gap is larger in the heterogeneous zoo in 7 of 8 comparisons, but the
+estimator-free shift is larger there only on Pets (on the mean gold and in 2 of 3 seeds), smaller on
+CIFAR-100 (rho_ref 0.8741 against 0.7455) and EuroSAT (0.7123 against 0.4749), and on BloodMNIST
+larger on the mean gold (-0.1333 against 0.2273) but in only 1 of 3 seeds. The reading is a
+direction count over 4 targets, not a significance claim. On the expected baseline, the standard zoo
+on natural targets, rho_ref is 0.7455 (CIFAR-100) and 0.8364 (Pets). The shifted targets are near
+the accuracy ceiling, which limits what the H2 result shows. Post hoc: the mean golds on EuroSAT and
+BloodMNIST lie between 95.93 and 99.21 points; on BloodMNIST they span 0.15 points (standard) and
+0.24 (heterogeneous) across models, and the mean seed SD is larger than the SD across models (ratio
+1.85 and 1.19; EuroSAT 0.58 and 0.43; natural targets 0.14 to 0.24), so seed noise is comparable to
+the spread of the golds being ranked and the larger shift on BloodMNIST is in part a reordering of
+models whose golds are nearly equal (single-seed rho_ref -0.6277 to 0.2772 in the heterogeneous
+zoo). On the shifted targets a random pick loses 0.06 to 0.37 points and the frozen reference pick
+0.06 to 0.19 (more than a random pick on heterogeneous BloodMNIST, 0.19 against 0.15). Post hoc,
+removing convnextv2_base.fcmae (chosen after its result was seen; its CIFAR-100 gold is 31.65
+against a frozen reference of 44.21) leaves H1 Mixed (shift 2/4, gap 7/8, opposite shift 2/4) and H2
+Supported in the heterogeneous zoo (shift 4/4, gap 8/8). After the BatchNorm amendment no
+standard-zoo CIFAR-100 gold is below its frozen reference, mnasnet1_0 included (its Pets gold is,
+89.25 against 90.90). On the mean gold the estimation part of the F1 table is at or below zero in
+every row, so there the estimators' picks lose no more than the frozen reference pick; post hoc, it
+is positive in 8 of 48 single-seed rows, all in the heterogeneous zoo. Outcome 5 (descriptive;
+recipes differ): Kendall tau-b between the standard-zoo gold and the published accuracies is +0.8333
+on CIFAR-100 and +0.3889 on Pets over 9 models. Limits: 10 of 92 golds are below their frozen
+reference, 9 of them on Pets; the gold rate is at a grid edge for 5 to 9 of the 11 or 12 models in
+each cell (standard Pets 9 of 11), and the design does not extend the grid; zoo type is not a single
+controlled variable (the heterogeneous zoo also differs in era, size and pretraining data); domain
+shift rests on two datasets; one recipe per zoo, with training caps and 10 epochs below published
+recipes; the 9 kept pilot runs predate the record's script md5._
 
 ### 15.1 Paper B corrections (sections 12.3 to 12.21, 13, 14)
 
