@@ -1,0 +1,26 @@
+# You, Liu, Wang, Long. LogME: Practical Assessment of Pre-trained Models for Transfer Learning.
+# ICML 2021. Supplementary C, Table 5 (Original results in Figure 4), Accuracy rows, read from
+# arXiv 2102.11005 v3 (PDF md5 b90a4135431b75293346267ef57749d1, page 13 of 14) on 2026-12-18.
+# Test accuracy in percent after fine-tuning with a 7 x 7 grid of learning rate and weight decay
+# (paper Section 5.1). Their zoo has 10 models; the 9 in the C6 standard zoo are kept (Inception v1
+# is torchvision googlenet), NASNet-A Mobile is dropped; resnet34 and mnasnet1_0 are not covered.
+# Only the two C6 targets the paper covers (CIFAR100, Pets) are copied.
+model	target	acc_pts	paper	table	page
+resnet50	cifar100	84.5	You et al. 2021 (LogME, arXiv 2102.11005 v3)	Table 5	13
+resnet101	cifar100	87.0	You et al. 2021 (LogME, arXiv 2102.11005 v3)	Table 5	13
+resnet152	cifar100	87.6	You et al. 2021 (LogME, arXiv 2102.11005 v3)	Table 5	13
+densenet121	cifar100	84.8	You et al. 2021 (LogME, arXiv 2102.11005 v3)	Table 5	13
+densenet169	cifar100	85.0	You et al. 2021 (LogME, arXiv 2102.11005 v3)	Table 5	13
+densenet201	cifar100	86.0	You et al. 2021 (LogME, arXiv 2102.11005 v3)	Table 5	13
+googlenet	cifar100	83.2	You et al. 2021 (LogME, arXiv 2102.11005 v3)	Table 5	13
+inception_v3	cifar100	86.6	You et al. 2021 (LogME, arXiv 2102.11005 v3)	Table 5	13
+mobilenet_v2	cifar100	80.8	You et al. 2021 (LogME, arXiv 2102.11005 v3)	Table 5	13
+resnet50	pets	92.5	You et al. 2021 (LogME, arXiv 2102.11005 v3)	Table 5	13
+resnet101	pets	94.0	You et al. 2021 (LogME, arXiv 2102.11005 v3)	Table 5	13
+resnet152	pets	94.5	You et al. 2021 (LogME, arXiv 2102.11005 v3)	Table 5	13
+densenet121	pets	92.9	You et al. 2021 (LogME, arXiv 2102.11005 v3)	Table 5	13
+densenet169	pets	93.1	You et al. 2021 (LogME, arXiv 2102.11005 v3)	Table 5	13
+densenet201	pets	92.8	You et al. 2021 (LogME, arXiv 2102.11005 v3)	Table 5	13
+googlenet	pets	91.9	You et al. 2021 (LogME, arXiv 2102.11005 v3)	Table 5	13
+inception_v3	pets	93.5	You et al. 2021 (LogME, arXiv 2102.11005 v3)	Table 5	13
+mobilenet_v2	pets	90.5	You et al. 2021 (LogME, arXiv 2102.11005 v3)	Table 5	13
