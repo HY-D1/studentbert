@@ -49,9 +49,34 @@ def test_keeps_finished_pretrain_and_probe_logs() -> None:
         assert (t / "failed_logs" / "pt_203.log").exists(), "unfinished pretrain log"
 
 
+def test_keeps_finished_c6_logs_and_moves_failed_ones() -> None:
+    ok = ("{} vit_s lr 0.001 seed {}: val 81.20, test 80.10, loss 0.1234, nonfinite 0, 95 s, "
+          "peak 3.1 GB\n")
+    with tempfile.TemporaryDirectory() as d:
+        t = Path(d)
+        (t / "bin").mkdir()
+        (t / "bin" / "squeue").write_text("#!/bin/sh\nexit 0\n")
+        (t / "bin" / "squeue").chmod(0o755)
+        logs = {"c6gold_a_301.log": ok.format("cub", 1) + ok.format("cub", 2) + "\n",
+                "c6gold_b_302.log": ok.format("cub", 1) + "cub vit_s lr 0.001 seed 2: FAILED, see "
+                "runs/cub/vit_s/lr0.001_seed2.error.txt\nABORT: 1 runs failed\n",
+                "c6gold_c_303.log": ok.format("cub", 1) + "slurmstepd: error: *** JOB 303 ON d1007 "
+                "CANCELLED AT 2026-12-17T10:00:00 DUE TO TIME LIMIT ***\n"}
+        for name, text in logs.items():
+            (t / name).write_text(text)
+        env = {**os.environ, "PATH": f"{t / 'bin'}:{os.environ['PATH']}", "USER": "me"}
+        r = subprocess.run(["bash", str(TOOL), *logs], cwd=t, env=env, capture_output=True,
+                           text=True, timeout=10)
+        assert r.returncode == 0 and "moved 2 log(s)" in r.stdout, r.stdout
+        assert (t / "c6gold_a_301.log").exists(), "finished C6 log"
+        assert (t / "failed_logs" / "c6gold_b_302.log").exists(), "C6 log with a failed run"
+        assert (t / "failed_logs" / "c6gold_c_303.log").exists(), "C6 log cut by the time limit"
+
+
 def main() -> None:
     tests = [test_moves_only_finished_runs_without_a_test_auc,
-             test_keeps_finished_pretrain_and_probe_logs]
+             test_keeps_finished_pretrain_and_probe_logs,
+             test_keeps_finished_c6_logs_and_moves_failed_ones]
     failed = 0
     for t in tests:
         try:

@@ -29,8 +29,10 @@ studentbert/
 │   ├── models/             # edubert, dkt, akt, saint_plus
 │   ├── training/           # masking
 │   ├── eval/               # AUC, ECE
-│   ├── estimators/         # transferability estimators: LogME, H-score, NLEEP, PARC,
-│   │                       #   causal KT features, target-sample protocol
+│   ├── estimators/         # transferability estimators: LogME (with intercept, see
+│   │                       #   docs/logme_intercept_note.md), H-score (plain, shrunk and
+│   │                       #   regularized), NLEEP, PARC, causal KT features, target-sample protocol
+│   ├── rounding.py         # round_half_up: one Decimal rounding, ties away from zero
 │   └── utils.py            # device and seed helpers
 ├── scripts/                # preprocess_*.py, pretrain/finetune/downstream entry points,
 │                           #   probe_edubert_v2.py, estimator scoring, Task 4 (NLP), checks,
@@ -40,7 +42,8 @@ studentbert/
 ├── slurm/                  # archived sbatch job scripts
 │   └── generators/         # gen_*.sh that emit one-condition-x-seed sbatch batches
 ├── tools/                  # cluster helpers: drip_submit / drip_multi, tg1_final_build,
-│   │                       #   reversal_pipeline, probe_rerun_info
+│   │                       #   reversal_pipeline, move_failed_logs, check_inputs (exit 1 on a
+│   │                       #   failed check), probe_rerun_info
 │   └── patches/            # audited one-shot patches to scripts, generators, .gitignore and
 │                           #   RESULTS.md sections (kept for provenance)
 ├── configs/                # Paper B encoder recipes log, Task 4 published tables

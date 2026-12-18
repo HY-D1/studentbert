@@ -35,7 +35,13 @@ for q in "$@"; do
     echo "no such queue directory: $q"
     exit 2
   fi
+  q="${q%/}"
   mkdir -p "$q/done"
+  if [ -L "$q" ] || [ ! -O "$q" ] || [ -L "$q/done" ] || [ ! -O "$q/done" ] \
+      || [ -n "$(find "$q" "$q/done" -maxdepth 0 -perm -0002)" ]; then
+    echo "ABORT: $q or its done/ is a link, not owned by you, or writable by others; refusing to submit from it" >&2
+    exit 1
+  fi
 done
 
 pending() { ls "$1"/*.sbatch 2>/dev/null | wc -l; }
@@ -109,10 +115,13 @@ while :; do
       exec 9>&-
       continue
     fi
+    s0=$(($(date +%s) - 120))
+    t0=$(date -d "@$s0" +%Y-%m-%dT%H:%M:%S 2>/dev/null || date -r "$s0" +%Y-%m-%dT%H:%M:%S)
+    if [ -z "$t0" ]; then
+      echo "$(stamp) ABORT: cannot format the submit time; $q/$b left in the queue" >&2
+      exit 1
+    fi
     mv "$f" "$q/done/$b"
-    # Only a job submitted from now on proves this submit; an earlier same-name job, even one
-    # still running (sacct -S lists it), does not.
-    t0=$(date +%Y-%m-%dT%H:%M:%S)
     if out=$(sbatch "$q/done/$b" 2>&1); then
       echo "$(stamp) $out   <- $q/$b"
       submitted=1

@@ -30,6 +30,13 @@ import argparse
 import os
 import sys, json, re, glob
 import statistics as st
+from decimal import Decimal
+
+try:
+    from src.rounding import round_half_up
+except ModuleNotFoundError:
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    from src.rounding import round_half_up
 
 # ----------------------------------------------------------------------------
 # 0. CONFIG: datasets, seeds, and the curated "recorded" values that came from
@@ -175,13 +182,16 @@ def baseline_auc(text):
     v = re.findall(r"test\s+AUC[^0-9]*([01]\.\d+)", text)
     return v[-1] if v else None
 
+def dmean(values):
+    return sum(Decimal(repr(v)) for v in values) / len(values)
+
 def agg(vals):
     """mean/std/n from a list of string floats (dedup already done by caller)."""
     fs = [float(x) for x in vals if x is not None]
     if not fs: return None
-    return {"mean": round(st.mean(fs),4),
-            "std": round(st.pstdev(fs),4) if len(fs)>1 else 0.0,
-            "n": len(fs), "values": [round(f,4) for f in fs]}
+    return {"mean": float(dmean(fs)),
+            "std": st.pstdev(fs) if len(fs)>1 else 0.0,
+            "n": len(fs), "values": fs}
 
 def collect_by_seed(logdir, pattern_fn, parse_fn):
     """For each seed, find first matching log, parse one value. Returns list of values (dedup by seed)."""
@@ -243,7 +253,7 @@ def collect_probe7(logdir):
         # gain
         f = res[ds]["full"]; sc = res[ds]["scratch"]
         if f and sc:
-            res[ds]["gain"] = round(f["mean"]-sc["mean"],4)
+            res[ds]["gain"] = float(round_half_up(dmean(f["values"]) - dmean(sc["values"])))
     return res
 
 def collect_truncation(logdir):
@@ -263,11 +273,11 @@ def collect_truncation(logdir):
 # ----------------------------------------------------------------------------
 def fmt_agg(a):
     if a is None: return "NOT FOUND"
-    return f"{a['mean']:.4f} \u00b1{a['std']:.4f} (n={a['n']})"
+    return f"{round_half_up(a['mean'])} \u00b1{round_half_up(a['std'])} (n={a['n']})"
 
 def fmt_vals(a):
     if a is None: return "-"
-    return ", ".join(f"{v:.4f}" for v in a["values"])
+    return ", ".join(str(round_half_up(v)) for v in a["values"])
 
 def render_md(coll):
     L = []
@@ -411,7 +421,7 @@ def render_md(coll):
         for K in ["10","20","40","80","160","320","512"]:
             r = tr.get(K,{})
             def m(x): 
-                a=r.get(x); return f"{a['mean']:.4f}" if a else "-"
+                a=r.get(x); return str(round_half_up(a['mean'])) if a else "-"
             W(f"| {K} | {m('full')} | {m('skill_only')} | {m('correct_only')} | {m('scratch')} |")
     W("\n**Honest limit:** precise threshold fuzzy. Empty pps gap is 0.325-2.414 on raw median length, and 0.325-1.041 under the 512-step model cap, which lowers Algebra2005 to 4.697, Bridge2006 to 1.041 and Algebra2006 to 1.058. The ordering and the regime split hold under both definitions; state which one any interval claim uses. LODO does not generalize "
       f"({RECORDED['lodo_negative']['note']}).")

@@ -15,6 +15,9 @@ for f in "$@"; do
   [ -f "$f" ] || continue
   # Success lines: trainers (test AUC), pretrain_edubert.py, probe_edubert_v2.py.
   grep -qE "^(test AUC|best mlm_loss|test probe acc)" "$f" && continue
+  # scripts/c6_finetune.py prints one result line per run and nothing at the end, so a C6 log is
+  # finished only if its last line is a result line (a failure, ABORT or kill message comes last).
+  grep -v '^[[:space:]]*$' "$f" | tail -n 1 | grep -qE ' seed [0-9]+: val [0-9.]+, test [0-9.]+, loss ' && continue
   id="${f%.log}"
   id="${id##*_}"
   if printf '%s\n' "$live" | grep -qx "$id"; then

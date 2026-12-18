@@ -4,6 +4,7 @@ import argparse
 import collections
 import csv
 import json
+import sys
 from pathlib import Path
 
 
@@ -76,6 +77,7 @@ def main(argv: list[str] | None = None) -> None:
     a = ap.parse_args(argv)
     ties = top_ties(Path(a.pairs))
     print(f"reversal_pairs: (target, seed) with an exact H-score tie at rank 1: {len(ties)} {ties}")
+    failed = int(bool(ties))
     checks = [(p, ("task", "pooling", "seed", "model"), ("extract_s", "scoring_s"),
                {"estimator": "hscore"}) for p in a.nlp_scores]
     checks += [(a.qt_scores, ("estimator", "task", "seed", "model"), ("score", "seconds"), None),
@@ -83,12 +85,16 @@ def main(argv: list[str] | None = None) -> None:
     for p, key, value, only in checks:
         dup, conflict = duplicates(Path(p), key, value, only)
         print(f"{Path(p).name}: duplicate keys {dup}, with differing values {conflict}")
+        failed += conflict > 0
     if a.kt_scores:
         dup, conflict = kt_duplicates([Path(p) for p in a.kt_scores])
         print(f"KT score files ({len(a.kt_scores)}): duplicate keys {dup}, with differing "
               f"values {conflict}")
+        failed += conflict > 0
         for files, n, diff in kt_conflicts([Path(p) for p in a.kt_scores]):
             print(f"  {n} conflicting keys, largest difference {diff:.6g}: {' + '.join(files)}")
+    if failed:
+        sys.exit(f"ABORT: {failed} check(s) found ties or duplicate keys with differing values")
 
 
 if __name__ == "__main__":

@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 from tools import check_inputs as ci
+
+TOOL = Path(__file__).resolve().parents[1] / "tools" / "check_inputs.py"
 
 
 def test_ties_and_duplicates() -> None:
@@ -37,12 +40,49 @@ def test_ties_and_duplicates() -> None:
         assert abs(got[0][2] - 0.1) < 1e-12
 
 
+def test_exit_code_is_1_only_when_a_check_fails() -> None:
+    with tempfile.TemporaryDirectory() as d:
+        t = Path(d)
+        head = "target\test_seed\tfrozen_rank_a\tfrozen_rank_b\thscore_a\thscore_b\n"
+        (t / "pairs.tsv").write_text(head + "x\t1\t1\t2\t0.6\t0.5\n")
+        nlp = {"estimator": "hscore", "task": "a", "pooling": "cls", "seed": 1, "model": "m"}
+        (t / "nlp.jsonl").write_text(json.dumps(nlp))
+        (t / "qt.jsonl").write_text(json.dumps({"estimator": "e", "task": "a", "seed": 1,
+                                                "model": "m", "score": 0.1}))
+        (t / "log.jsonl").write_text(json.dumps({"task": "a", "model": "m", "seconds": 1.0}))
+        args = [sys.executable, str(TOOL), "--pairs", "pairs.tsv", "--nlp-scores", "nlp.jsonl",
+                "--qt-scores", "qt.jsonl", "--qt-extract-log", "log.jsonl"]
+        r = subprocess.run(args, cwd=t, capture_output=True, text=True, timeout=30)
+        assert r.returncode == 0 and "ABORT" not in r.stderr, (r.stdout, r.stderr)
+        (t / "pairs.tsv").write_text(head + "x\t1\t1\t2\t0.5\t0.5\n")
+        r = subprocess.run(args, cwd=t, capture_output=True, text=True, timeout=30)
+        assert r.returncode == 1 and "ABORT: 1 check(s)" in r.stderr, (r.stdout, r.stderr)
+        assert "tie at rank 1: 1" in r.stdout, "the report is still printed"
+        (t / "pairs.tsv").write_text(head + "x\t1\t1\t2\t0.6\t0.5\n")
+        (t / "qt.jsonl").write_text(2 * (json.dumps({"estimator": "e", "task": "a", "seed": 1,
+                                                     "model": "m", "score": 0.1}) + "\n"))
+        r = subprocess.run(args, cwd=t, capture_output=True, text=True, timeout=30)
+        assert r.returncode == 0 and "duplicate keys 1, with differing values 0" in r.stdout, (
+            r.stdout, r.stderr)
+        (t / "qt.jsonl").write_text("\n".join(json.dumps({"estimator": "e", "task": "a",
+                                                          "seed": 1, "model": "m", "score": v})
+                                              for v in (0.1, 0.2)) + "\n")
+        r = subprocess.run(args, cwd=t, capture_output=True, text=True, timeout=30)
+        assert r.returncode == 1 and "with differing values 1" in r.stdout, (r.stdout, r.stderr)
+
+
 def main() -> None:
-    try:
-        test_ties_and_duplicates()
-        print("ok   test_ties_and_duplicates\n1 passed, 0 failed")
-    except Exception as e:  # noqa: BLE001
-        print(f"FAIL test_ties_and_duplicates: {e!r}\n0 passed, 1 failed")
+    tests = [test_ties_and_duplicates, test_exit_code_is_1_only_when_a_check_fails]
+    failed = 0
+    for t in tests:
+        try:
+            t()
+            print(f"ok   {t.__name__}")
+        except Exception as e:  # noqa: BLE001
+            failed += 1
+            print(f"FAIL {t.__name__}: {e!r}")
+    print(f"{len(tests) - failed} passed, {failed} failed")
+    if failed:
         sys.exit(1)
 
 

@@ -698,6 +698,21 @@ def test_task2_hscore_identities():
         raise AssertionError("one class must be refused")
 
 
+def test_ledoit_wolf_matches_sklearn():
+    from sklearn.covariance import LedoitWolf
+
+    from src.estimators.hscore import ledoit_wolf
+
+    rng = np.random.default_rng(1)
+    f = rng.normal(size=(300, 40)) @ rng.normal(size=(40, 40)) + 2.0
+    xc = f - f.mean(0)
+    cov, s = ledoit_wolf(xc)
+    ref = LedoitWolf(assume_centered=True).fit(xc)
+    assert 0.0 < s < 1.0
+    assert abs(s - ref.shrinkage_) < 1e-10, (s, ref.shrinkage_)
+    assert np.max(np.abs(cov - ref.covariance_)) < 1e-10 * np.max(np.abs(ref.covariance_))
+
+
 def test_task2_nleep_properties():
     from src.estimators.nleep import gmm_diag, nleep, pca
 

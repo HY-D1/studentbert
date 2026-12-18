@@ -23,9 +23,10 @@ echo "$(date +%T) W&B export of new ids"
 srun --mem=4G --time=01:00:00 "$PY" analysis/wandb_export_by_id.py --ids "$OUT/wandb_ids_needed.txt" --out wandb_by_id.jsonl
 echo "$(date +%T) build, pass 2"
 build
-TASK2=$(grep -h -o -- "--out [^ ]*" queue_tg1_task2*/done/*.sbatch 2>/dev/null | cut -d' ' -f2 | sort -u | tr '\n' ' ')
+# || true: with pipefail no match would end the script before the message below.
+TASK2=$(grep -h -o -- "--out [^ ]*" queue_tg1_task2*/done/*.sbatch 2>/dev/null | cut -d' ' -f2 | sort -u | tr '\n' ' ' || true)
 if [ -z "$TASK2" ]; then
-  echo "no Task 2 score files named in queue_tg1_task2*/done; stopping before evaluation"
+  echo "ABORT: no Task 2 score files named in queue_tg1_task2*/done; stopping before evaluation"
   exit 1
 fi
 # Completeness, not just presence: a non-empty file passed on 2026-09-24 although its job had been

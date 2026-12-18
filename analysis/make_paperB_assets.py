@@ -45,8 +45,14 @@ import ast
 import csv
 import hashlib
 import sys
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_DOWN, ROUND_HALF_UP, Decimal
 from pathlib import Path
+
+try:
+    from src.rounding import round_half_up
+except ModuleNotFoundError:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from src.rounding import round_half_up
 
 SECTIONS = {"0.1": ("### 0.1 Dataset characterization", "\n---\n",
                     "7429722373c4661a86577b277c574cb0"),
@@ -179,6 +185,16 @@ def load_summary(path: str) -> dict:
     return {r["estimator"]: r for r in rows_ if r["track"] == "B" and r["view"] == "pretrained"}
 
 
+def reround(v: str, places: int, sign: bool = False) -> str:
+    d = Decimal(v)
+    q = Decimal(1).scaleb(-places)
+    if d.quantize(q, rounding=ROUND_HALF_UP) != d.quantize(q, rounding=ROUND_HALF_DOWN):
+        sys.exit(f"ABORT: {v} sits on a rounding tie at {places} decimals; its rounded copy in "
+                 "RESULTS.md cannot be rounded again, read the full-precision value instead")
+    r = round_half_up(d, places)
+    return f"{r:+}" if sign else str(r)
+
+
 def parc_rows(results: str) -> tuple[list[str], str, dict]:
     """The pretrained-view StudentBERT row, the own-encoder count and the NLP rows of 12.21."""
     import re
@@ -221,8 +237,8 @@ def estimators(results: str, summary: dict | None = None) -> str:
     c, own, _ = parc_rows(results)
     extra = ""
     if summary is not None:
-        extra = (f" & {tex_num(f'{float(c[3]):+.3f}')} & {float(c[4]):.3f} & "
-                 f"{float(c[10]):.3f}")
+        extra = (f" & {tex_num(reround(c[3], 3, sign=True))} & {reround(c[4], 3)} & "
+                 f"{reround(c[10], 3)}")
     body.append(f"PARC & {tex_num(c[2])} & {c[5]} & {c[6]} & {c[7]} & {c[8]} & {c[9]} & "
                 f"{own}{extra} \\\\")
     note = "hscore_shrunk makes the same pick as hscore in all 21 rankings"
@@ -403,14 +419,14 @@ def warning(results: str) -> str:
     n, over, reg = grab("12.15", always)
     if (n, over) != ("30", "20"):
         sys.exit(f"ABORT: 12.15 has {n} recommendations and {over} overtaken, expected 30 and 20")
-    reg = Decimal(reg).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    reg = reround(reg, 2)
     out.append(head + f"NLP, seeds 42, 1, 2 (epoch-3 rule first tested here): {n} "
                f"recommendations, {over} overtaken; always following H-score {reg} points}}}} "
                "\\\\")
     for k in (1, 2, 3):
         g = grab("12.15", rf"^\| {k} \| (\d+\.\d) \| (\d+)/30 \| (\d+)/20 \| (\d+) \| "
                           r"(\d\.\d{4}) \|")
-        out.append(f"\\quad epoch {k} & {g[2]}/20 & {g[3]}/10 & {g[1]}/30 & {float(g[4]):.2f} & "
+        out.append(f"\\quad epoch {k} & {g[2]}/20 & {g[3]}/10 & {g[1]}/30 & {reround(g[4], 2)} & "
                    f"{g[0]} \\\\")
     # fresh seeds: the abstention rows of 12.18 and 12.19 (the all-task tables come first)
     for key, seeds, always in (("12.18", "3, 4, 5", "2.37"), ("12.19", "6, 7, 8", "2.70")):

@@ -29,7 +29,13 @@ if [ -z "$QDIR" ] || [ ! -d "$QDIR" ]; then
   exit 1
 fi
 
+QDIR="${QDIR%/}"
 mkdir -p "$QDIR/done"
+if [ -L "$QDIR" ] || [ ! -O "$QDIR" ] || [ -L "$QDIR/done" ] || [ ! -O "$QDIR/done" ] \
+    || [ -n "$(find "$QDIR" "$QDIR/done" -maxdepth 0 -perm -0002)" ]; then
+  echo "ABORT: $QDIR or its done/ is a link, not owned by you, or writable by others; refusing to submit from it" >&2
+  exit 1
+fi
 if [ "$DRYRUN" != "1" ] && command -v flock >/dev/null 2>&1; then
   exec 9>"$QDIR/.drip.lock"
   if ! flock -n 9; then
@@ -75,10 +81,13 @@ while :; do
       rm -f "$f"
       continue
     fi
+    s0=$(($(date +%s) - 120))
+    t0=$(date -d "@$s0" +%Y-%m-%dT%H:%M:%S 2>/dev/null || date -r "$s0" +%Y-%m-%dT%H:%M:%S)
+    if [ -z "$t0" ]; then
+      echo "ABORT: cannot format the submit time; $b left in the queue" >&2
+      exit 1
+    fi
     mv "$f" "$QDIR/done/$b"
-    # Only a job submitted from now on proves this submit; an earlier same-name job, even one
-    # still running (sacct -S lists it), does not.
-    t0=$(date +%Y-%m-%dT%H:%M:%S)
     out=$(sbatch "$QDIR/done/$b" 2>&1)
     rc=$?
     if [ $rc -eq 0 ]; then

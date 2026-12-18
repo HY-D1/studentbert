@@ -16,12 +16,26 @@ PY="${PY:-/projects/algl/dai.hany/envs/sb/bin/python}"
 BF=benchmark_final
 cd "$CODE"
 export PYTHONPATH=.
-if [ -e "$BF/reversal_pairs.tsv" ] && [ "${OVERWRITE:-0}" != "1" ]; then
-  echo "ABORT: $BF/reversal_pairs.tsv exists and RESULTS.md pins its md5; copy it aside, then rerun with OVERWRITE=1"
-  exit 1
+outputs=("$BF/early_ft_epochs.tsv" "$BF/reversal_pairs.tsv" "$BF/reversal_pairs_targets.tsv"
+  "$BF/reversal_model_pairs.tsv" "$BF/reversal_model_recs.tsv" "$BF/reversal_model_report.md")
+existing=()
+for f in "${outputs[@]}"; do
+  if [ -e "$f" ]; then
+    existing+=("$f")
+  fi
+done
+if [ "${#existing[@]}" -gt 0 ]; then
+  if [ "${OVERWRITE:-0}" != "1" ]; then
+    echo "ABORT: these outputs exist and RESULTS.md pins their md5s: ${existing[*]}; copy them aside, then rerun with OVERWRITE=1" >&2
+    exit 1
+  fi
+  for f in "${existing[@]}"; do
+    echo "OVERWRITE=1: will overwrite $f"
+  done
 fi
 
-n=$(ls tg1_layerdiag7_kt_*.jsonl 2>/dev/null | wc -l)
+# || true: with pipefail a glob that matches nothing would end the script before the ABORT below.
+n=$(ls tg1_layerdiag7_kt_*.jsonl 2>/dev/null | wc -l || true)
 if [ "$n" -ne 7 ]; then
   echo "ABORT: $n of 7 layer files; run slurm/generators/gen_layerdiag7.sh first"
   exit 1
@@ -35,6 +49,5 @@ fi
   --gold-cells "$BF/gold_cells.tsv" --early "$BF/early_ft_epochs.tsv" \
   --layers tg1_layerdiag7_kt_*.jsonl --out "$BF/reversal_pairs.tsv"
 "$PY" analysis/reversal_model.py --pairs "$BF/reversal_pairs.tsv" --out "$BF/reversal_model"
-md5sum "$BF/early_ft_epochs.tsv" "$BF/reversal_pairs.tsv" "$BF/reversal_pairs_targets.tsv" \
-  "$BF/reversal_model_pairs.tsv" "$BF/reversal_model_recs.tsv" "$BF/reversal_model_report.md"
+md5sum "${outputs[@]}"
 echo "reversal pipeline: done"

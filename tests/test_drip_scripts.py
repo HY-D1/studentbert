@@ -4,6 +4,7 @@ import os
 import subprocess
 import sys
 import tempfile
+from datetime import datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -66,6 +67,10 @@ def run(script: Path, args: list[str], env: dict, cwd: Path, timeout: float) -> 
     except subprocess.TimeoutExpired:
         return None
     return r.stdout
+
+
+def ago(seconds: int) -> str:
+    return (datetime.now() - timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%S")
 
 
 def calls(state: Path) -> list[str]:
@@ -135,11 +140,37 @@ def test_submit_ignores_an_earlier_job_of_the_same_name() -> None:
     for script in (SUBMIT, MULTI):
         with tempfile.TemporaryDirectory() as d:
             q, state, env = setup(Path(d), ["a.sbatch"])
-            (state / "submits").write_text("a.sbatch 2000-01-01T00:00:00\n")
+            (state / "submits").write_text(f"a.sbatch {ago(300)}\n")
             (state / "fail_once_a.sbatch").touch()
             out = run(script, [str(q)], env, Path(d), 30)
             assert out is not None and "SUBMIT FAILED for" in out, (script.name, out)
             assert calls(state) == ["a.sbatch", "a.sbatch"], (script.name, calls(state))
+
+
+
+def test_submit_finds_a_job_the_server_clock_dates_before_t0() -> None:
+    with tempfile.TemporaryDirectory() as d:
+        q, state, env = setup(Path(d), ["a.sbatch"])
+        (state / "submits").write_text(f"a.sbatch {ago(60)}\n")
+        (state / "fail_once_a.sbatch").touch()
+        out = run(SUBMIT, [str(q)], env, Path(d), 30)
+        assert out is not None and "was submitted" in out, out
+        assert calls(state) == ["a.sbatch"] and (q / "done" / "a.sbatch").exists()
+
+def test_refuses_a_queue_others_can_write_or_a_linked_queue() -> None:
+    for script in (SUBMIT, MULTI):
+        with tempfile.TemporaryDirectory() as d:
+            q, state, env = setup(Path(d), ["a.sbatch"])
+            q.chmod(0o777)
+            run(script, [str(q)], env, Path(d), 10)
+            assert calls(state) == [] and (q / "a.sbatch").exists(), script.name
+        with tempfile.TemporaryDirectory() as d:
+            q, state, env = setup(Path(d), ["a.sbatch"])
+            link = Path(d) / "queue_link"
+            link.symlink_to(q)
+            for arg in (str(link), f"{link}/"):
+                run(script, [arg], env, Path(d), 10)
+                assert calls(state) == [] and (q / "a.sbatch").exists(), (script.name, arg)
 
 
 def main() -> None:
@@ -148,7 +179,9 @@ def main() -> None:
              test_submit_waits_while_squeue_fails, test_submit_drops_a_copy_already_in_done,
              test_multi_done_cmd_waits_for_squeue,
              test_multi_submit_once_when_sbatch_errors_after_submitting,
-             test_submit_ignores_an_earlier_job_of_the_same_name]
+             test_submit_ignores_an_earlier_job_of_the_same_name,
+             test_submit_finds_a_job_the_server_clock_dates_before_t0,
+             test_refuses_a_queue_others_can_write_or_a_linked_queue]
     failed = 0
     for t in tests:
         try:

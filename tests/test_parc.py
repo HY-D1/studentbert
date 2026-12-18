@@ -67,9 +67,28 @@ def test_multiclass() -> None:
     assert s > 0.2 and info["classes"] == 4
 
 
+def test_spearman_step_matches_scipy() -> None:
+    from scipy.stats import spearmanr
+
+    F, y = separable(n=300, d=8, seed=4)
+    score, info = parc(F, y, seed=0)
+    assert info["n_probe"] == 300 and info["dim"] == 8
+    X = F - F.mean(axis=0)
+    _, _, vt = np.linalg.svd(X, full_matrices=False)
+    Z = X @ vt[:8].T
+    onehot = (y[:, None] == np.unique(y)[None, :]).astype(np.float64)
+    iu = np.triu_indices(300, k=1)
+    df = (1.0 - np.corrcoef(Z))[iu]
+    dy = (1.0 - np.corrcoef(onehot))[iu]
+    ref = float(spearmanr(df, dy)[0])
+    print(f"  parc {score:.12f}, scipy spearmanr {ref:.12f}")
+    assert abs(score - ref) < 1e-12
+
+
 def main() -> None:
     tests = [test_orientation, test_deterministic_and_shared_probe, test_rare_class_gets_two,
-             test_small_and_degenerate_inputs, test_multiclass]
+             test_small_and_degenerate_inputs, test_multiclass,
+             test_spearman_step_matches_scipy]
     failed = 0
     for t in tests:
         try:
