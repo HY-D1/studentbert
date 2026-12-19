@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """Split RESULTS.md by paper, verbatim, without changing it (Prof. Hazra, Nov 2026).
 
 RESULTS.md stays the single record: its sections are cited by md5 and pinned by the paper asset
@@ -22,6 +20,8 @@ RESULTS.md byte for byte, so a new section must be given a paper before the file
   python tools/split_results_by_paper.py --results RESULTS.md --out .
 """
 
+from __future__ import annotations
+
 import argparse
 import hashlib
 import re
@@ -43,7 +43,7 @@ ASSIGN = {"head": "S", "0": "S", "0.1": "S",
           "11.1": "O", "12": "S", "12.1": "S", "12.2": "O",
           **{f"12.{i}": "B" for i in range(3, 22)},
           **{f"12.{i}": "C" for i in range(22, 32)}, "12.32": "B", "12.33": "S",
-          "13": "B", "13.1": "B", "14": "B", **{f"14.{i}": "B" for i in range(1, 15)},
+          "13": "B", "13.1": "B", "14": "B", **{f"14.{i}": "B" for i in range(1, 16)},
           "15": "S", "15.1": "B", "15.2": "C", "15.3": "S", "15.4": "O",
           "15.5": "S", "15.6": "B", "15.7": "C", "15.8": "O"}
 HEADING = re.compile(r"^(#{2,3}) (\d+(?:\.\d+)?)[. ]", re.M)
