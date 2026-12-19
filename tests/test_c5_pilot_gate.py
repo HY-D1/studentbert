@@ -11,7 +11,7 @@ from pathlib import Path
 from tools import c5_pilot_gate as g
 
 REPO = Path(__file__).resolve().parents[1]
-GEN = REPO / "slurm" / "generators" / "gen_c5_kt_jobs_v2.sh"
+GEN = REPO / "slurm" / "generators" / "gen_c5_kt_jobs_v3.sh"
 
 
 def write_run(root: Path, regime: str, source: str, *, secs: float = 1000.0, lr: float = 1e-3,
@@ -103,6 +103,9 @@ def _gen_env(d: Path, pilot: bool) -> dict:
     (d / "bin").mkdir()
     (d / "bin" / "sinfo").write_text("#!/bin/sh\necho gpu:v100-sxm2:4\n")
     (d / "bin" / "sinfo").chmod(0o755)
+    (d / "squeue_names").write_text("")
+    (d / "bin" / "squeue").write_text(f"#!/bin/sh\ncat {d / 'squeue_names'}\n")
+    (d / "bin" / "squeue").chmod(0o755)
     return {**os.environ, "CODE": str(d / "code"), "Q": str(d / "q"), "C5_GPU": "v100-sxm2",
             "PILOT": "1" if pilot else "0", "TMPDIR": str(d), "PATH": f"{d / 'bin'}:{os.environ['PATH']}"}
 
@@ -140,10 +143,40 @@ def test_generator_refuses_a_linked_queue() -> None:
         assert not list((d / "elsewhere").iterdir())
 
 
+def test_generator_skips_squeue_and_reports_cut_runs() -> None:
+    with tempfile.TemporaryDirectory() as td:
+        d = Path(td)
+        env = _gen_env(d, pilot=True)
+        live = g.run_type("probe", g.TARGET, "junyi", 42)
+        cut = g.run_type("block", g.TARGET, "ednet", 42)
+        (d / "squeue_names").write_text(f"{live}.sbatch\nother_job.sbatch\n")
+        (d / "q" / "done").mkdir(parents=True)
+        (d / "q" / "done" / f"{cut}.sbatch").write_text("old\n")
+        out = subprocess.run(["bash", str(GEN)], env=env, capture_output=True, text=True)
+        names = {j.name for j in (d / "q").glob("*.sbatch")}
+        assert out.returncode == 0 and len(names) == 19, (out.stdout, out.stderr)
+        assert f"{live}.sbatch" not in names and f"{cut}.sbatch" not in names, names
+        assert "skipped (in squeue) 1" in out.stdout, out.stdout
+        want = f"failed or cut (in done/, no log, not in squeue): move {d / 'q'}/done/{cut}.sbatch back"
+        assert want in out.stdout, out.stdout
+
+
+def test_generator_aborts_when_squeue_fails() -> None:
+    with tempfile.TemporaryDirectory() as td:
+        d = Path(td)
+        env = _gen_env(d, pilot=True)
+        (d / "bin" / "squeue").write_text("#!/bin/sh\nexit 1\n")
+        out = subprocess.run(["bash", str(GEN)], env=env, capture_output=True, text=True)
+        assert out.returncode == 1 and "squeue failed" in out.stderr, (out.stdout, out.stderr)
+        assert not list((d / "q").glob("*.sbatch")), "queue written despite squeue failure"
+
+
 def main() -> None:
     tests = [test_pass_and_projection, test_projection_over_the_limit_aborts_unless_seeds_drop,
              test_recipe_and_regime_failures, test_missing_and_duplicate_logs_fail,
-             test_generator_pilot_and_gate_requirement, test_generator_refuses_a_linked_queue]
+             test_generator_pilot_and_gate_requirement, test_generator_refuses_a_linked_queue,
+             test_generator_skips_squeue_and_reports_cut_runs,
+             test_generator_aborts_when_squeue_fails]
     failed = 0
     for t in tests:
         try:

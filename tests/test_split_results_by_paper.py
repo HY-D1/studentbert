@@ -46,8 +46,17 @@ def test_aborts() -> None:
     assert err and "absent ['3']" in err, err
 
 
+def test_mislevelled_section_heading_aborts() -> None:
+    for bad in ("#### 12.34 Halving", "# 3. Three"):
+        _, err = split(TEXT + f"\n{bad}\n\ndelta\n", ASSIGN)
+        assert err and "outside a ## or ### heading" in err and bad in err, (bad, err)
+    d, err = split(TEXT.replace("gamma", "gamma\n\n#### 1. Report part\n\nx"), ASSIGN)
+    assert err is None, err
+
+
 def main() -> None:
-    tests = [test_sections_are_copied_verbatim, test_aborts]
+    tests = [test_sections_are_copied_verbatim, test_aborts,
+             test_mislevelled_section_heading_aborts]
     failed = 0
     for t in tests:
         try:

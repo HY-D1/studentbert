@@ -65,6 +65,22 @@ def test_loader_keeps_exactly_the_shape_matched_tensors() -> None:
         assert all(torch.equal(now[k], state[k]) for k in expect)
 
 
+def test_encoder_without_a_shared_tensor_aborts() -> None:
+    with tempfile.TemporaryDirectory() as d:
+        tmp = Path(d)
+        enc = _fake_encoder(tmp / "e.pt", "src", 9, seed=1, n_layers=6)
+        ck = torch.load(enc, map_location="cpu", weights_only=True)
+        del ck["model_state"]["emb_norm.weight"]
+        torch.save(ck, enc)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                c5.load_transferable(_model(), str(enc), "cpu")
+        except SystemExit as e:
+            assert "lacks shared tensors" in str(e.code) and "emb_norm.weight" in str(e.code)
+        else:
+            raise AssertionError("a missing shared tensor was not refused")
+
+
 def test_probe_trains_only_untransferred_tensors() -> None:
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d)
@@ -158,6 +174,7 @@ def test_settings_line_records_the_recipe() -> None:
 
 def main() -> None:
     tests = [test_loader_keeps_exactly_the_shape_matched_tensors,
+             test_encoder_without_a_shared_tensor_aborts,
              test_probe_trains_only_untransferred_tensors,
              test_block_adds_only_the_last_encoder_layer, test_full_trains_every_parameter,
              test_other_layer_counts_abort, test_check_frozen_catches_a_changed_tensor,

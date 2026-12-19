@@ -1,6 +1,3 @@
-from __future__ import annotations
-import re
-import os
 """Train a KT baseline (DKT, AKT or SAINT+) on a processed dataset; report test AUC.
 
 Usage:
@@ -28,9 +25,12 @@ LR schedule: linear warmup over warmup_frac of total steps, then linear decay
 to 0. Logged per optimizer step so decay is verifiable in W&B.
 """
 
+from __future__ import annotations
 
 import argparse
 import json
+import os
+import re
 from pathlib import Path
 
 import numpy as np
@@ -40,9 +40,10 @@ from torch.utils.data import DataLoader
 
 from src.data.dataset import InteractionDataset, collate_fn
 from src.eval.metrics import auc, ece
+from src.models.akt import AKT
 from src.models.dkt import DKT
 from src.models.saint_plus import SAINTPlus
-from src.models.akt import AKT
+from src.models.saint_plus_shifted import SAINTPlusShifted
 from src.utils import get_device, set_seed
 
 
@@ -127,7 +128,8 @@ def _wandb_fields(args, dataset):
     if ck:
         b = os.path.basename(ck)
         m = re.match(r'edubert_([a-zA-Z0-9]+)_pretrain', b)
-        if m: src = m.group(1)
+        if m:
+            src = m.group(1)
     init = getattr(args, 'init', 'scratch')
     cond = 'scratch' if init == 'scratch' else ('indomain' if src == dataset else src)
     return {'source': src, 'target': dataset, 'condition': cond}
@@ -135,7 +137,7 @@ def _wandb_fields(args, dataset):
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", choices=["dkt", "saint", "akt"], required=True)
+    ap.add_argument("--model", choices=["dkt", "saint", "akt", "saint_shifted"], required=True)
     ap.add_argument("--processed_dir", required=True)
     ap.add_argument("--epochs", type=int, default=10)
     ap.add_argument("--batch_size", type=int, default=64)
@@ -203,8 +205,9 @@ def main() -> None:
         model = AKT(num_skills=num_skills, d_model=256, n_heads=8,
                     n_blocks=2, d_ff=1024, dropout=dropout, max_len=args.max_seq_len).to(device)
     else:
-        model = SAINTPlus(num_skills=num_skills, d_model=256, n_heads=8,
-                          n_layers=2, dropout=dropout, max_len=args.max_seq_len).to(device)
+        cls = SAINTPlusShifted if args.model == "saint_shifted" else SAINTPlus
+        model = cls(num_skills=num_skills, d_model=256, n_heads=8,
+                    n_layers=2, dropout=dropout, max_len=args.max_seq_len).to(device)
 
     opt = torch.optim.Adam(model.parameters(), lr=args.lr)
 

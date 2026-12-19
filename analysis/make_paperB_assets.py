@@ -213,7 +213,7 @@ def estimators(results: str, summary: dict | None = None) -> str:
     for c in rows(text):
         if c[0] not in ESTIMATORS or len(c) != 8:
             sys.exit(f"ABORT: unexpected 12.3 row {c}")
-        mean, mx = [x.strip() for x in c[5].split("/")]
+        mean, mx = (x.strip() for x in c[5].split("/"))
         extra = ""
         if summary is not None:
             if c[0] == "largest source":
@@ -227,9 +227,9 @@ def estimators(results: str, summary: dict | None = None) -> str:
                         and f"{float(s['max_regret']):.4f}" == mx and s["negative_choices"] == c[6])
                 if not same:
                     sys.exit(f"ABORT: the summary disagrees with RESULTS.md 12.3 for {c[0]}")
-                tau = f"{float(s['tau']):+.3f}"
-                extra = (f" & {tex_num(tau)} & {float(s['pair_acc_decisive']):.3f} & "
-                         f"{float(s['seed_stability_tau']):.3f}")
+                tau = reround(s["tau"], 3, sign=True)
+                extra = (f" & {tex_num(tau)} & {reround(s['pair_acc_decisive'], 3)} & "
+                         f"{reround(s['seed_stability_tau'], 3)}")
         body.append(f"{ESTIMATORS[c[0]]} & {tex_num(c[2])} & {c[3]} & {c[4]} & {mean} & {mx} & "
                     f"{c[6]} & {c[7]}{extra} \\\\")
     if len(body) != 9:
@@ -352,7 +352,7 @@ def nlp(results: str) -> str:
     for c in rows(text[a:b]):
         if len(c) != 9 or c[0] not in names:
             sys.exit(f"ABORT: unexpected 13.1 row {c}")
-        mean, mx = [x.strip() for x in c[7].split("/")]
+        mean, mx = (x.strip() for x in c[7].split("/"))
         body.append(f"{names[c[0]]} & {c[1]} & {tex_num(c[2])} & {tex_num(c[3])} & {c[4]} & "
                     f"{c[5]} & {c[6]} & {mean} & {mx} & {c[8]} \\\\")
     if len(body) != 6:
@@ -366,7 +366,7 @@ def nlp(results: str) -> str:
     refs = 0
     for c in rows(text[b:text.index("SciERC is excluded", b)]):
         if len(c) == 8 and c[0] in ("frozen_oracle", "loto_best_average") and c[1] == "tuned":
-            mean, mx = [x.strip() for x in c[7].split("/")]
+            mean, mx = (x.strip() for x in c[7].split("/"))
             body.append(f"{names[c[0]]} & {c[1]} & {tex_num(c[2])} & {tex_num(c[3])} & {c[4]} & "
                         f"{c[5]} & {c[6]} & {mean} & {mx} & -- \\\\")
             refs += 1
@@ -441,7 +441,7 @@ def warning(results: str) -> str:
         out.append(head + f"NLP, fresh seeds {seeds}: 30 "
                    f"recommendations, {n_rev} overtaken; always following H-score {always} "
                    f"points}}}} \\\\")
-        for k, g in zip((1, 2, 3), found):
+        for k, g in zip((1, 2, 3), found, strict=False):
             fa = int(g[2]) - int(g[1])
             cost = grab(key, rf"^\| {k} epochs? \| (\d+\.\d) \|$")[0]
             out.append(f"\\quad epoch {k} & {g[1]}/{n_rev} & {fa}/{30 - n_rev} & {g[0]}/30 & "
@@ -602,7 +602,7 @@ def trajectories(results: str, path: Path) -> None:
              "algebra2006": "Algebra 2006: Junyi Academy minus own encoder"}
     fig, ax = plt.subplots(figsize=(5.2, 2.8))
     for key, marker in (("assist2017", "o"), ("algebra2006", "s")):
-        xs, ys = zip(*series[key])
+        xs, ys = zip(*series[key], strict=False)
         ax.plot(xs, ys, marker=marker, linewidth=1.4, markersize=4, label=label[key])
     ax.axhline(0.0, color="0.4", linewidth=0.8, linestyle="--")
     ax.set_xlabel("fine-tuning epoch")

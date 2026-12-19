@@ -12,7 +12,8 @@ from fractions import Fraction
 from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
-_CODE = {_HERE / "noise_floor.py": "fcc5c16b485fc061a04ff43599851224"}
+_CODE = {_HERE / "noise_floor.py": "fcc5c16b485fc061a04ff43599851224",
+         _HERE / "selective_trust.py": "561f9d471f9df4686c35bf6f5c7129a0"}
 for _p, _m in _CODE.items():
     if hashlib.md5(_p.read_bytes()).hexdigest() != _m:
         sys.exit(f"ABORT: {_p} md5 differs from {_m}")
@@ -183,7 +184,8 @@ def pct(vals: list[float | None]) -> tuple[float, float] | None:
     xs = sorted(v for v in vals if v is not None)
     if not xs:
         return None
-    return xs[int(0.025 * len(xs))], xs[max(int(0.975 * len(xs)) - 1, 0)]
+    k = int(0.025 * len(xs))
+    return xs[k], xs[len(xs) - 1 - k]
 
 
 def boot_matched(ds: list[rc.Decision], rows: list[dict], n: int = rc.BOOT) -> dict:

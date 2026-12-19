@@ -36,7 +36,10 @@ def load_transferable(model: EduBERTForKT, path: str, device) -> dict:
     shared = [k for k in skipped if not k.startswith(VOCAB_PREFIXES)]
     if shared:
         sys.exit(f"ABORT: shared tensors do not fit the target model: {shared}")
-    model.backbone.load_state_dict(transferable, strict=False)
+    missing, _ = model.backbone.load_state_dict(transferable, strict=False)
+    absent = [k for k in missing if not k.startswith(VOCAB_PREFIXES)]
+    if absent:
+        sys.exit(f"ABORT: the encoder lacks shared tensors of the target model: {absent}")
     mlm = ck.get("mlm_loss")
     mlm_s = f"{mlm:.4f}" if isinstance(mlm, int | float) else str(mlm)
     print(f"loaded {len(transferable)}/{len(state)} tensors from {path} "

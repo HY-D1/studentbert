@@ -127,6 +127,21 @@ def test_multi_done_cmd_waits_for_squeue() -> None:
         assert (state / "built").exists(), "no jobs left and squeue answers"
 
 
+def test_multi_lock_defaults_to_local_tmp() -> None:
+    with tempfile.TemporaryDirectory() as d:
+        q, state, env = setup(Path(d), [])
+        user = f"driptest{os.getpid()}"
+        env = {k: v for k, v in env.items() if k != "DRIP_LOCK"}
+        env.update({"ONCE": "1", "USER": user})
+        lock = Path(f"/tmp/{user}_drip_multi.lock")
+        try:
+            out = run(MULTI, [str(q)], env, Path(d), 10)
+            assert out is not None and lock.exists(), out
+            assert not (Path(d) / ".drip_multi.lock").exists()
+        finally:
+            lock.unlink(missing_ok=True)
+
+
 def test_multi_submit_once_when_sbatch_errors_after_submitting() -> None:
     with tempfile.TemporaryDirectory() as d:
         q, state, env = setup(Path(d), ["a.sbatch", "b.sbatch"])
@@ -177,7 +192,7 @@ def main() -> None:
     tests = [test_submit_once_when_sbatch_errors_after_submitting,
              test_submit_real_failure_returns_to_queue_and_retries,
              test_submit_waits_while_squeue_fails, test_submit_drops_a_copy_already_in_done,
-             test_multi_done_cmd_waits_for_squeue,
+             test_multi_done_cmd_waits_for_squeue, test_multi_lock_defaults_to_local_tmp,
              test_multi_submit_once_when_sbatch_errors_after_submitting,
              test_submit_ignores_an_earlier_job_of_the_same_name,
              test_submit_finds_a_job_the_server_clock_dates_before_t0,

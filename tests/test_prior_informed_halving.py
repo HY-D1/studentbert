@@ -155,6 +155,14 @@ def test_boot_matched() -> None:
     assert m == -1 and ci == (-1.0, -1.0)
 
 
+def test_pct_cuts_equal_tails() -> None:
+    for n in (9999, 10000, 39, 1):
+        lo, hi = pih.pct([float(i) for i in range(n)] + [None] * (10000 - n))
+        k = int(0.025 * n)
+        assert (lo, hi) == (float(k), float(n - 1 - k)), (n, lo, hi)
+    assert pih.pct([None, None]) is None
+
+
 def test_refuses_existing_output() -> None:
     import tempfile
     from pathlib import Path
@@ -176,7 +184,8 @@ def test_refuses_existing_output() -> None:
 
 
 def main() -> None:
-    tests = [test_halving_reproduces_regret_compute, test_halving_cost_sums_like_regret_compute,
+    tests = [test_pct_cuts_equal_tails, test_halving_reproduces_regret_compute,
+             test_halving_cost_sums_like_regret_compute,
              test_variants_on_a_hand_example,
              test_uninformed_average, test_u_zero_is_the_share_of_orders,
              test_i2_ranks_h_score_among_survivors, test_readouts, test_resamples_are_boot_ci_draws,

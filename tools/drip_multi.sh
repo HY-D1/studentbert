@@ -24,7 +24,7 @@ SLEEP="${SLEEP:-60}"
 ONCE="${ONCE:-0}"
 DRYRUN="${DRYRUN:-0}"
 DONE_CMD="${DONE_CMD:-}"
-LOCK="${DRIP_LOCK:-$PWD/.drip_multi.lock}"
+LOCK="${DRIP_LOCK:-/tmp/${USER:-$(id -un)}_drip_multi.lock}"
 
 if [ "$#" -lt 1 ]; then
   echo "usage: bash tools/drip_multi.sh QUEUE_DIR [QUEUE_DIR ...]"
@@ -64,7 +64,7 @@ fi
 
 exec 8>"$LOCK"
 if ! flock -n 8; then
-  echo "$(stamp) another drip_multi already runs from this directory; exiting"
+  echo "$(stamp) another drip_multi already holds $LOCK; exiting"
   exit 0
 fi
 echo "$(stamp) drip_multi: $# queue(s), cap $CAP in partition $PARTITION, node $(hostname -s)"

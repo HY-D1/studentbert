@@ -47,6 +47,7 @@ ASSIGN = {"head": "S", "0": "S", "0.1": "S",
           "15": "S", "15.1": "B", "15.2": "C", "15.3": "S", "15.4": "O",
           "15.5": "S", "15.6": "B", "15.7": "C", "15.8": "O"}
 HEADING = re.compile(r"^(#{2,3}) (\d+(?:\.\d+)?)[. ]", re.M)
+MISLEVELLED = re.compile(r"^(?:# \d|#+ \d+\.\d+[. ])")
 
 
 def md5(b: bytes) -> str:
@@ -74,6 +75,11 @@ def main(argv: list[str] | None = None) -> None:
              if re.match(r"#{2,3} ", ln) and not HEADING.match(ln)]
     if loose:
         sys.exit(f"ABORT: headings without a section number {loose}; nothing written")
+    mislevelled = [ln for ln in text.splitlines()
+                   if MISLEVELLED.match(ln) and not HEADING.match(ln)]
+    if mislevelled:
+        sys.exit(f"ABORT: section numbers outside a ## or ### heading {mislevelled}; "
+                 "nothing written")
     secs = sections(text)
     nums = [n for n, _ in secs]
     dup = sorted({n for n in nums if nums.count(n) > 1})

@@ -1,6 +1,3 @@
-from __future__ import annotations
-import re
-import os
 """Two downstream tasks on ASSISTments using a (pretrained or scratch) EduBERT encoder.
 
   --task dropout      : student-level early-dropout prediction (binary).
@@ -38,9 +35,13 @@ it flags 61% of students, since data collection simply ended). The label is now 
 cohort-relative bottom-quantile of total interactions described above.
 """
 
+from __future__ import annotations
 
 import argparse
+import copy
 import json
+import os
+import re
 from pathlib import Path
 
 import numpy as np
@@ -48,14 +49,10 @@ import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader, Dataset
 
+from src.estimators.features import VOCAB_PREFIXES, target_num_skills
 from src.eval.metrics import auc
 from src.models.edubert import EduBERT
 from src.utils import get_device, set_seed
-
-
-def infer_num_skills(processed_dir: str) -> int:
-    vocab = json.loads((Path(processed_dir) / "skill_vocab.json").read_text())
-    return max(vocab.values())
 
 
 def make_lr_lambda(total_steps, warmup_frac):
@@ -78,8 +75,10 @@ class StudentSeqDataset(Dataset):
     def __init__(self, processed_dir, split, max_seq_len, dropout_labels=None, k_prefix=None, window_censor=False):
         d = Path(processed_dir)
         data = np.load(d / "sequences.npz")
-        self.skill = data["skill"]; self.correct = data["correct"]
-        self.time_bin = data["time_bin"]; self.offsets = data["offsets"]
+        self.skill = data["skill"]
+        self.correct = data["correct"]
+        self.time_bin = data["time_bin"]
+        self.offsets = data["offsets"]
         self.student_ids = data["student_ids"]
         self.max_seq_len = max_seq_len
         splits = json.loads((d / "splits.json").read_text())
@@ -129,15 +128,18 @@ class StudentSeqDataset(Dataset):
 
 def collate(batch):
     lengths = torch.tensor([b["length"] for b in batch], dtype=torch.long)
-    L = int(lengths.max()); B = len(batch)
+    L = int(lengths.max())
+    B = len(batch)
     skill = torch.zeros(B, L, dtype=torch.long)
     correct = torch.zeros(B, L, dtype=torch.long)
     time_bin = torch.zeros(B, L, dtype=torch.long)
     mask = torch.zeros(B, L, dtype=torch.bool)
     for i, b in enumerate(batch):
         n = b["length"]
-        skill[i, :n] = b["skill"]; correct[i, :n] = b["correct"]
-        time_bin[i, :n] = b["time_bin"]; mask[i, :n] = True
+        skill[i, :n] = b["skill"]
+        correct[i, :n] = b["correct"]
+        time_bin[i, :n] = b["time_bin"]
+        mask[i, :n] = True
     out = {"skill": skill, "correct": correct, "time_bin": time_bin,
            "mask": mask, "length": lengths}
     if "label" in batch[0]:
@@ -221,9 +223,14 @@ class EduBERTForNextSkill(nn.Module):
 
 def load_encoder(model, ckpt_path, device):
     ck = torch.load(ckpt_path, map_location=device)
-    state = ck["model_state"]; tgt = model.backbone.state_dict()
+    state = ck["model_state"]
+    tgt = model.backbone.state_dict()
     keep = {k: v for k, v in state.items() if k in tgt and v.shape == tgt[k].shape}
     skipped = sorted(k for k in state if k not in keep)
+    shared = [k for k in skipped if not k.startswith(VOCAB_PREFIXES)]
+    if shared:
+        raise SystemExit(f"shared tensors do not fit the target model: {shared}; for a "
+                         "positional table, pass --max_seq_len equal to the encoder's")
     model.backbone.load_state_dict(keep, strict=False)
     print(f"loaded {len(keep)}/{len(state)} encoder tensors from {ckpt_path}")
     if skipped:
@@ -267,7 +274,8 @@ def f1_at_rate(y_true, y_prob):
 
 def topk_acc(logits, target, valid, k):
     """logits (N,K+1), target (N,), valid (N,) bool. Returns top-k accuracy."""
-    lt = logits[valid]; tt = target[valid]
+    lt = logits[valid]
+    tt = target[valid]
     if len(tt) == 0:
         return 0.0
     topk = lt.topk(k, dim=-1).indices            # (n,k)
@@ -314,10 +322,12 @@ def macro_ovr_auc(probs, target, valid, present_classes):
             a = _auc(yt, p[:, c])
         except Exception:
             continue
-        aucs.append(a); weights.append(n_pos)     # weight by support
+        aucs.append(a)
+        weights.append(n_pos)     # weight by support
     if not aucs:
         return float("nan"), float("nan"), 0
-    aucs = np.asarray(aucs); weights = np.asarray(weights, dtype=float)
+    aucs = np.asarray(aucs)
+    weights = np.asarray(weights, dtype=float)
     macro = float(aucs.mean())
     weighted = float((aucs * weights).sum() / weights.sum())
     return macro, weighted, len(aucs)
@@ -329,22 +339,29 @@ def run_dropout(model, loader, device, opt=None, sched=None, wb=None):
     bce = nn.BCEWithLogitsLoss()
     ys, ps, tot, nb = [], [], 0.0, 0
     for b in loader:
-        skill = b["skill"].to(device); correct = b["correct"].to(device)
-        tb = b["time_bin"].to(device); mask = b["mask"].to(device)
+        skill = b["skill"].to(device)
+        correct = b["correct"].to(device)
+        tb = b["time_bin"].to(device)
+        mask = b["mask"].to(device)
         label = b["label"].to(device)
         with torch.set_grad_enabled(train):
             logit = model(skill, correct, tb, key_padding_mask=~mask)
             loss = bce(logit, label)
             if train:
-                opt.zero_grad(); loss.backward()
+                opt.zero_grad()
+                loss.backward()
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
                 opt.step()
-                if sched: sched.step()
-                if wb: wb.log({"train/lr": sched.get_last_lr()[0]})
-        tot += loss.item(); nb += 1
+                if sched:
+                    sched.step()
+                if wb:
+                    wb.log({"train/lr": sched.get_last_lr()[0]})
+        tot += loss.item()
+        nb += 1
         ys.append(label.detach().cpu().numpy())
         ps.append(torch.sigmoid(logit).detach().cpu().numpy())
-    y = np.concatenate(ys); p = np.concatenate(ps)
+    y = np.concatenate(ys)
+    p = np.concatenate(ps)
     return tot / max(nb, 1), y, p
 
 
@@ -356,8 +373,10 @@ def run_next_skill(model, loader, device, opt=None, sched=None, wb=None,
     tot, nb = 0.0, 0
     all_logits, all_tgt, all_valid = [], [], []
     for b in loader:
-        skill = b["skill"].to(device); correct = b["correct"].to(device)
-        tb = b["time_bin"].to(device); mask = b["mask"].to(device)
+        skill = b["skill"].to(device)
+        correct = b["correct"].to(device)
+        tb = b["time_bin"].to(device)
+        mask = b["mask"].to(device)
         with torch.set_grad_enabled(train):
             logits = model(skill, correct, tb, key_padding_mask=~mask)  # (B,L,K+1)
             tgt = skill[:, 1:]                       # next-skill target
@@ -365,12 +384,16 @@ def run_next_skill(model, loader, device, opt=None, sched=None, wb=None,
             valid = mask[:, 1:] & mask[:, :-1]
             loss = ce(pred.reshape(-1, pred.size(-1)), (tgt * valid).reshape(-1))
             if train:
-                opt.zero_grad(); loss.backward()
+                opt.zero_grad()
+                loss.backward()
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
                 opt.step()
-                if sched: sched.step()
-                if wb: wb.log({"train/lr": sched.get_last_lr()[0]})
-        tot += loss.item(); nb += 1
+                if sched:
+                    sched.step()
+                if wb:
+                    wb.log({"train/lr": sched.get_last_lr()[0]})
+        tot += loss.item()
+        nb += 1
         if collect:
             all_logits.append(pred.reshape(-1, pred.size(-1)).detach().cpu())
             all_tgt.append(tgt.reshape(-1).detach().cpu())
@@ -388,7 +411,8 @@ def _wandb_fields(args, dataset):
     if ck:
         b = os.path.basename(ck)
         m = re.match(r'edubert_([a-zA-Z0-9]+)_pretrain', b)
-        if m: src = m.group(1)
+        if m:
+            src = m.group(1)
     init = getattr(args, 'init', 'scratch')
     cond = 'scratch' if init == 'scratch' else ('indomain' if src == dataset else src)
     return {'source': src, 'target': dataset, 'condition': cond}
@@ -430,7 +454,7 @@ def main():
 
     set_seed(args.seed)
     device = get_device()
-    num_skills = infer_num_skills(args.processed_dir)
+    num_skills = target_num_skills(args.processed_dir)
     dataset = Path(args.processed_dir).name
     run_name = f"edubert_{dataset}_{args.run_type}"
     print(f"device={device}  task={args.task}  num_skills={num_skills}  "
@@ -463,7 +487,8 @@ def main():
     if args.task == "dropout":
         labels, pos_rate, mean_total = build_dropout_labels(args.processed_dir, args.max_seq_len)
         print(f"[dropout] label=bottom-quartile disengagement; positive rate={pos_rate:.4f}")
-        if wb: wb.log({"data/pos_rate": pos_rate})
+        if wb:
+            wb.log({"data/pos_rate": pos_rate})
         if args.n_students:
             print("[dropout] WARNING: --n_students=%d is IGNORED by the "
                   "dropout task and always has been. The flag applies to "
@@ -500,9 +525,10 @@ def main():
     total_steps = args.epochs * max(1, len(train_loader))
     sched = torch.optim.lr_scheduler.LambdaLR(opt, make_lr_lambda(total_steps, args.warmup_frac))
 
-    ckpt_dir = Path(args.ckpt_dir); ckpt_dir.mkdir(parents=True, exist_ok=True)
+    ckpt_dir = Path(args.ckpt_dir)
+    ckpt_dir.mkdir(parents=True, exist_ok=True)
     best_path = ckpt_dir / f"{run_name}_best.pt"
-    best_metric = -1.0
+    best_metric, best_state = -1.0, None
 
     for ep in range(1, args.epochs + 1):
         if args.task == "dropout":
@@ -510,38 +536,45 @@ def main():
             _, yv, pv = run_dropout(model, val_loader, device)
             val_auc = auc(yv, pv)
             print(f"epoch {ep:3d}  loss={tr_loss:.4f}  val_AUC={val_auc:.4f}")
-            if wb: wb.log({"epoch": ep, "train/loss": tr_loss, "val/auc": val_auc})
+            if wb:
+                wb.log({"epoch": ep, "train/loss": tr_loss, "val/auc": val_auc})
             metric = val_auc
         else:
             tr_loss, *_ = run_next_skill(model, train_loader, device, opt, sched, wb)
             _, lg, tg, vd = run_next_skill(model, val_loader, device, collect=True)
             t1 = topk_acc(lg, tg, vd, 1)
             print(f"epoch {ep:3d}  loss={tr_loss:.4f}  val_top1={t1:.4f}")
-            if wb: wb.log({"epoch": ep, "train/loss": tr_loss, "val/top1": t1})
+            if wb:
+                wb.log({"epoch": ep, "train/loss": tr_loss, "val/top1": t1})
             metric = t1
         if metric > best_metric:
             best_metric = metric
-            torch.save({"model_state": model.state_dict(), "epoch": ep,
+            best_state = copy.deepcopy(model.state_dict())
+            torch.save({"model_state": best_state, "epoch": ep,
                         "metric": metric, "config": vars(args)}, best_path)
 
     # ---- test with best checkpoint ----
-    if best_path.exists():
-        model.load_state_dict(torch.load(best_path, map_location=device)["model_state"])
+    if best_state is None:
+        raise SystemExit(f"no epoch had a validation metric above {best_metric}; nothing to test")
+    model.load_state_dict(best_state)
 
     print(f"\n=== {args.task} ({run_name}, init={args.init}) ===")
     if args.task == "dropout":
         _, yt, pt = run_dropout(model, test_loader, device)
-        test_auc = auc(yt, pt); test_f1 = f1_minority(yt, pt)
+        test_auc = auc(yt, pt)
+        test_f1 = f1_minority(yt, pt)
         test_f1_rate = f1_at_rate(yt, pt)
         test_pos = float(np.mean(yt))
         print(f"test AUC          : {test_auc:.4f}")
         print(f"test F1 (minority): {test_f1:.4f}")
         print(f"test F1 (rate-matched): {test_f1_rate:.4f}")
         print(f"test pos-rate     : {test_pos:.4f}")
-        if wb: wb.log({"test/auc": test_auc, "test/f1": test_f1, "test/f1_rate": test_f1_rate, "test/pos_rate": test_pos})
+        if wb:
+            wb.log({"test/auc": test_auc, "test/f1": test_f1, "test/f1_rate": test_f1_rate, "test/pos_rate": test_pos})
     else:
         _, lg, tg, vd = run_next_skill(model, test_loader, device, collect=True)
-        t1 = topk_acc(lg, tg, vd, 1); t5 = topk_acc(lg, tg, vd, 5)
+        t1 = topk_acc(lg, tg, vd, 1)
+        t5 = topk_acc(lg, tg, vd, 5)
         probs = torch.softmax(lg, dim=-1)
         present = np.unique(tg[vd].numpy())
         present = present[present > 0]
@@ -552,7 +585,8 @@ def main():
         print(f"test macro-OVR AUC: {m_auc:.4f}  (over {n_cls} classes)")
         print(f"test macro-top1   : {mt1:.4f}  (over {n_mt1} classes)")
         print(f"test weighted-OVR AUC: {w_auc:.4f}  (over {n_cls} classes)")
-        if wb: wb.log({"test/top1": t1, "test/top5": t5, "test/macro_auc": m_auc, "test/weighted_auc": w_auc, "test/macro_top1": mt1})
+        if wb:
+            wb.log({"test/top1": t1, "test/top5": t5, "test/macro_auc": m_auc, "test/weighted_auc": w_auc, "test/macro_top1": mt1})
 
         excl_idx = None
         if args.exclude_label:
@@ -581,11 +615,12 @@ def main():
             print(f"test weighted-OVR AUC (excl): {w_auc_x:.4f}  (over {n_cls_x} classes)")
             print(f"test top-1 acc  (excl, class masked): {t1_xm:.4f}")
             print(f"test macro-top1 (excl, class masked): {mt1_xm:.4f}  (over {n_mt1_xm} classes)")
-            if wb: wb.log({"test/top1_excl": t1_x, "test/top5_excl": t5_x,
-                           "test/macro_top1_excl": mt1_x, "test/macro_auc_excl": m_auc_x,
-                           "test/weighted_auc_excl": w_auc_x,
-                           "test/top1_excl_masked": t1_xm, "test/macro_top1_excl_masked": mt1_xm,
-                           "test/n_excluded": n_drop, "test/excluded_class": excl_idx})
+            if wb:
+                wb.log({"test/top1_excl": t1_x, "test/top5_excl": t5_x,
+                        "test/macro_top1_excl": mt1_x, "test/macro_auc_excl": m_auc_x,
+                        "test/weighted_auc_excl": w_auc_x,
+                        "test/top1_excl_masked": t1_xm, "test/macro_top1_excl_masked": mt1_xm,
+                        "test/n_excluded": n_drop, "test/excluded_class": excl_idx})
 
         if args.save_preds:
             _pdir = Path(args.preds_dir)
@@ -600,7 +635,8 @@ def main():
             )
             print(f"saved test predictions to {_out}")
 
-    if wb: wb.finish()
+    if wb:
+        wb.finish()
 
 
 if __name__ == "__main__":
