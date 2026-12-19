@@ -1,6 +1,6 @@
 # Paper B: reliable transfer guidance (estimators, warning signal, fresh-seed validation)
 
-Generated from RESULTS.md (md5 8a21ea9bdc8ab1214118f2197d021e6b) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 185c3bc7e2f9cc3178b6877d2e83b492) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 12.3: a990d4030a606f0669466ec1b8ceb3c4
 - 12.4: 9c1bf912b795dbb1c64da6500d423ae1
@@ -39,6 +39,7 @@ Generated from RESULTS.md (md5 8a21ea9bdc8ab1214118f2197d021e6b) by tools/split_
 - 14.12: 97e921ab78dc99e41726d108b0574e9f
 - 14.13: c7dc03cbc551383ff1a34f52420790a6
 - 14.14: 1d08e900367775d087b95934ed54cd19
+- 14.15: 39c2b51692ed9326619ac4ceecf008c0
 - 15.1: ef8cf9fcf91f18ccd8c98c3287b171fc
 - 15.6: bb52bb11ca7377b51f9a6b4f0bee0f77
 
@@ -3538,6 +3539,296 @@ each cell (standard Pets 9 of 11), and the design does not extend the grid; zoo 
 controlled variable (the heterogeneous zoo also differs in era, size and pretraining data); domain
 shift rests on two datasets; one recipe per zoo, with training caps and 10 epochs below published
 recipes; the 9 kept pilot runs predate the record's script md5._
+
+### 14.15 C7. SFDA, PED, TransRate, GBC and LEAD on the vision benchmark
+
+Task: Prof. Hazra (task list of 2026-11-30, Paper B): C7, run SFDA, PED, LEAD, TransRate and GBC on
+the vision benchmark with the official code, and not on knowledge tracing. Design:
+docs/paperB_c7_estimators_design.md (commit 318cda0, 2026-12-14), committed before any C7 code or
+run, fixed the source rule (official repository; else the authors' printed listing; else a later
+paper's public code; else our own from the paper), the inputs (the C6 training features and labels
+of both zoos on the 4 targets, the C6 golds and frozen reference), outcomes 1 to 5 and the reading
+rule. Amendment 1 (commit 4864636, 2026-12-18) fixed PED's rescaling input (run A: ImageNet
+validation features; run B: the candidate's own training features, as sensitivity). Amendment 2
+(commit a9afefb, with the scorer, before any C7 score) fixed the sources found at setup and made run
+B PED's main run, because ImageNet validation images were not available (Harry, 2026-12-18); run A
+was not run. Amendment 3 (commit 4698374, 2026-12-18) fixed the LEAD settings the paper leaves open
+and the analysis details; it was written after the SFDA, PED, TransRate and GBC scores existed
+(checked then only for md5s, row counts, status and agreement between two compute nodes) and before
+any LEAD score or C7 correlation with a gold. Sources: SFDA and PED official repositories
+(TencentARC/SFDA 3b7edf76, lixiaotong97/PED e5af6e79, called unchanged); TransRate the authors'
+printed listing (src/estimators/transrate.py); GBC the authors' code in google-research
+stable_transfer, transcribed from TensorFlow to numpy (src/estimators/gbc.py); LEAD our
+implementation from the paper (src/estimators/lead.py; no authors' code found). Runs:
+scripts/c7_score.py at commit b3c55f3 (md5 d4618cef67529a9f55669eccabfabffa; jobs 12712660 to
+12712667, the c7r2 files) and at commit 9321cd0 for LEAD (md5 286144b7ae4f1598732945955a1615e4,
+pinned below, which only adds LEAD; jobs 12713268 and 12713269, tests job 12713241); every row
+scored with status ok. The analysis (analysis/paperB_c7_estimators.py and its test, commit 4f4e5db)
+was tested on synthetic fixtures; before its commit it was run on the Mac on real inputs only for
+the md5 pins, the C6 reproduction and the LEAD log parsing, with no C7 correlation with a gold
+computed; it then ran once on the cluster (job 12715032). Evidence class: pre-specified for outcomes
+1 to 5 and the reading; the LEAD diagnostics are descriptive. Definitions in
+analysis/paperB_c7_estimators.py: rho_frozen, rho_tuned, gap = rho_frozen minus rho_tuned, pick,
+top-1 and regret against the best gold in the zoo, and weighted tau = scipy.stats.weightedtau(score,
+gold) with its defaults (judge(), line 135, and tau_w(), line 127; Spearman, pick and the rank-1 tie
+stop from analysis/paperB_c6_vision.py pick(), line 158); the script reproduces every C6 value of
+benchmark_final/paperB_c6_vision.tsv and checks its own H-score and LogME values against them
+(reproduce_c6(), line 84, and all_outcomes(), line 146); the reading counts the 8 (zoo, target)
+cells with gap > 0 on the mean gold: at least 6, the gap holds; at most 2, no gap; otherwise mixed
+(reading(), line 169); Outcome 3 applies the C6 rule (a comparison holds on the mean gold and in at
+least 2 of the 3 single-seed golds; holds() of analysis/paperB_c6_vision.py, line 196) to the gaps
+(comparisons(), line 177); Outcome 4 is weighted tau of each score against the fine-tuned accuracies
+of configs/c6/logme2021_table5.tsv over the 9 standard models they cover, next to the values in
+configs/c7/published_tauw.tsv, checked against the rendered PDF pages (published(), line 204); the
+LEAD diagnostics map each c_k line and liblinear warning of the pinned LEAD logs to the model scored
+next and check each score against the score file (lead_log(), line 220).
+
+Files (md5): docs/paperB_c7_estimators_design.md 8866ba38d76ad7bd8fde9d265a5a09e5,
+docs/paperB_c7_amendment1_ped_rescaling.md eca3f5a88997c6fdfbd92ace6146fcc7,
+docs/paperB_c7_amendment2_sources.md 2bf65324f24f2a77e97ac69abf722b96,
+docs/paperB_c7_amendment3_lead_and_analysis.md 6d9d2a4d0adcb48a50db5ddd652e897a, scripts/c7_score.py
+286144b7ae4f1598732945955a1615e4, src/estimators/transrate.py fbed49fcdf0e567b72e8d17bbfa96fc9,
+src/estimators/gbc.py 08045d654dda3382f29b0d3ccf32dbf8, src/estimators/lead.py
+48f0416851a7d96dccd4f81333621c61, tests/test_c7_score.py 4d621146e5101715f793e91f61f921d2,
+tests/test_lead.py 3ebdcd1d0b8dd2fe15d6f543efe4a7c7, analysis/paperB_c7_estimators.py
+929c4aebe7ba7121c994350821a6ae82, tests/test_paperB_c7_estimators.py
+2442cdd0bf50ea09e336abd0a66dafe7, analysis/paperB_c6_vision.py 78e40705383c134c0124ff3aef0dcf02,
+configs/c6/logme2021_table5.tsv 9ed0efc5cc9c381bb906638eb4d26618, configs/c7/published_tauw.tsv
+4c0dfac215263eadb8b0355446004257, benchmark_final/c7r2_standard_sfda.tsv
+f81e3580b1755c082e308ebd94e80a5e, benchmark_final/c7r2_standard_ped.tsv
+f45db3245313a31d774477885e853c8b, benchmark_final/c7r2_standard_transrate.tsv
+1c29dc8633aa0845a2088c450f4b43c7, benchmark_final/c7r2_standard_gbc.tsv
+5d7202b6a177da7a2e3058aa5a412403, benchmark_final/c7r2_hetero_sfda.tsv
+b79220cd64db77dfe13d3c9a06b5ad88, benchmark_final/c7r2_hetero_ped.tsv
+4bd9d5675109f394cb7021616cc023a6, benchmark_final/c7r2_hetero_transrate.tsv
+b2a051a81cf3db93b0fdb96ca4a05526, benchmark_final/c7r2_hetero_gbc.tsv
+196f4f653f87dcd6b3b0f8e8b35128ba, benchmark_final/c7lead_standard.tsv
+a5dfc01cd4f2758c01455a730a814dd4, benchmark_final/c7lead_hetero.tsv
+dde3fcd0db81488b1988f38c863496ab, c7lead_standard_12713268.log 3b15c9de67c14d32ffda74c11e83c9d0,
+c7lead_hetero_12713269.log 6cf8f42a22a341bc91248d131b32c3c6, benchmark_final/paperB_c6_vision.tsv
+3428cf54656de1aa72feeb2f663dfbcf, benchmark_final/paperB_c6_vision_gold.tsv
+b5bdd82cc27c71dd81628bf9d213e63d, benchmark_final/paperB_c7_estimators_report.md
+557e2a1055ac6257160bbe8e6212bf09, benchmark_final/paperB_c7_estimators.tsv
+132385ca3301550900b08613eb0556b6.
+
+Report as written by analysis/paperB_c7_estimators.py, its title replaced by this heading and its
+headings lowered two levels:
+
+PED main run is run B (general_X = the candidate's own training features), not the authors' rescaling (amendment 2: ImageNet validation images unavailable).
+
+Design docs/paperB_c7_estimators_design.md with amendments 1 to 3 (pre-specified; amendment 3 was written after the c7r2 scores existed and before any C7 correlation with a gold). Golds, frozen reference, H-score and LogME from C6 (benchmark_final/paperB_c6_vision*.tsv, reproduced exactly). Spearman with average ranks; weighted tau is scipy.stats.weightedtau(score, gold) with its defaults; a rank-1 tie stops the script. Top-1 and regret are against the best gold in the whole zoo.
+
+#### Settings and inputs
+
+- Sources: sfda official; ped official, run B (not the authors' rescaling); transrate authors' listing; gbc authors' code transcribed; lead ours.
+- Seeds 42, 1, 2; targets cifar100, pets, eurosat, bloodmnist.
+- Not scorable (dropped, never imputed): standard sfda 0; standard ped 0; standard transrate 0; standard gbc 0; hetero sfda 0; hetero ped 0; hetero transrate 0; hetero gbc 0; standard lead 0; hetero lead 0.
+- Command: analysis/paperB_c7_estimators.py --frozen benchmark_final --c6-table benchmark_final/paperB_c6_vision.tsv --gold benchmark_final/paperB_c6_vision_gold.tsv --scores benchmark_final --lead-logs . --out benchmark_final/paperB_c7_estimators
+- Input md5s:
+  - analysis/paperB_c6_vision.py: 78e40705383c134c0124ff3aef0dcf02
+  - c6 gold: b5bdd82cc27c71dd81628bf9d213e63d
+  - c6 table: 3428cf54656de1aa72feeb2f663dfbcf
+  - c6_frozen_hetero_bloodmnist.tsv: 75afefa37463cabd26800046b3b62fb6
+  - c6_frozen_hetero_cifar100.tsv: f7d4074df8557e8a090776718d64b23b
+  - c6_frozen_hetero_eurosat.tsv: 2034d18e144a23cd6bcae116e5b4922d
+  - c6_frozen_hetero_pets.tsv: 2a4f91876ccbd5cb7b42aa1c259852c3
+  - c6_frozen_standard_bloodmnist.tsv: 8d48b66eb30503d6d5efd8a1276cb654
+  - c6_frozen_standard_cifar100.tsv: 063858014bc8df2df6a09d70fba9f771
+  - c6_frozen_standard_eurosat.tsv: 2591fd9eaacf8c762120c4e4124941fb
+  - c6_frozen_standard_pets.tsv: 92c15817d886738b49dfe55dd0bf493a
+  - c7lead_hetero.tsv: dde3fcd0db81488b1988f38c863496ab
+  - c7lead_hetero_12713269.log: 6cf8f42a22a341bc91248d131b32c3c6
+  - c7lead_standard.tsv: a5dfc01cd4f2758c01455a730a814dd4
+  - c7lead_standard_12713268.log: 3b15c9de67c14d32ffda74c11e83c9d0
+  - c7r2_hetero_gbc.tsv: 196f4f653f87dcd6b3b0f8e8b35128ba
+  - c7r2_hetero_ped.tsv: 4bd9d5675109f394cb7021616cc023a6
+  - c7r2_hetero_sfda.tsv: b79220cd64db77dfe13d3c9a06b5ad88
+  - c7r2_hetero_transrate.tsv: b2a051a81cf3db93b0fdb96ca4a05526
+  - c7r2_standard_gbc.tsv: 5d7202b6a177da7a2e3058aa5a412403
+  - c7r2_standard_ped.tsv: f45db3245313a31d774477885e853c8b
+  - c7r2_standard_sfda.tsv: f81e3580b1755c082e308ebd94e80a5e
+  - c7r2_standard_transrate.tsv: 1c29dc8633aa0845a2088c450f4b43c7
+  - configs/c6/logme2021_table5.tsv: 9ed0efc5cc9c381bb906638eb4d26618
+  - configs/c7/published_tauw.tsv: 4c0dfac215263eadb8b0355446004257
+  - docs/paperB_c7_amendment1_ped_rescaling.md: eca3f5a88997c6fdfbd92ace6146fcc7
+  - docs/paperB_c7_amendment2_sources.md: 2bf65324f24f2a77e97ac69abf722b96
+  - docs/paperB_c7_amendment3_lead_and_analysis.md: 6d9d2a4d0adcb48a50db5ddd652e897a
+  - docs/paperB_c7_estimators_design.md: 8866ba38d76ad7bd8fde9d265a5a09e5
+  - scripts/c7_score.py: 286144b7ae4f1598732945955a1615e4
+
+#### Reading (design rule: gap > 0 on at least 6 of 8 cells, the gap holds; at most 2, no gap; otherwise mixed; mean gold)
+
+| estimator | cells with gap > 0 | reading | single-seed counts (seeds 42, 1, 2) |
+|---|---|---|---|
+| hscore | 6 of 8 | the gap holds | 6, 6, 6 |
+| logme | 4 of 8 | mixed | 3, 5, 4 |
+| sfda | 7 of 8 | the gap holds | 6, 7, 7 |
+| ped | 7 of 8 | the gap holds | 5, 6, 6 |
+| transrate | 6 of 8 | the gap holds | 3, 5, 5 |
+| gbc | 6 of 8 | the gap holds | 7, 8, 6 |
+| lead | 6 of 8 | the gap holds | 7, 8, 6 |
+
+H-score and LogME rows apply the same rule to the C6 values, for comparison.
+
+#### Outcomes 1 and 2. Against the frozen reference and the gold (mean gold)
+
+| zoo | target | estimator | n | rho_frozen | rho_tuned | gap (single-seed range) | tau_w | pick | top-1 | regret |
+|---|---|---|---|---|---|---|---|---|---|---|
+| standard | cifar100 | hscore | 11 | +0.4273 | +0.7727 | -0.3455 (-0.3727 to -0.3091) | +0.7379 | resnet152 | yes | 0.00 |
+| standard | cifar100 | logme | 11 | +0.5091 | +0.7545 | -0.2455 (-0.2909 to -0.2091) | +0.6634 | resnet101 | no | 0.72 |
+| standard | cifar100 | sfda | 11 | +0.5091 | +0.7909 | -0.2818 (-0.3091 to -0.2364) | +0.7721 | resnet152 | yes | 0.00 |
+| standard | cifar100 | ped | 11 | +0.2364 | +0.5182 | -0.2818 (-0.3091 to -0.2455) | +0.2756 | inception_v3 | no | 2.29 |
+| standard | cifar100 | transrate | 11 | -0.0455 | +0.4273 | -0.4727 (-0.5000 to -0.4636) | +0.3604 | inception_v3 | no | 2.29 |
+| standard | cifar100 | gbc | 11 | +0.8273 | +0.7091 | +0.1182 (+0.1000 to +0.1364) | +0.6872 | resnet101 | no | 0.72 |
+| standard | cifar100 | lead | 11 | +0.6182 | +0.3273 | +0.2909 (+0.2364 to +0.3000) | +0.1517 | resnet34 | no | 3.52 |
+| standard | pets | hscore | 11 | +0.7727 | +0.7000 | +0.0727 (+0.0757 to +0.2032) | +0.6018 | inception_v3 | yes | 0.00 |
+| standard | pets | logme | 11 | +0.6727 | +0.7455 | -0.0727 (-0.0835 to +0.0349) | +0.6529 | inception_v3 | yes | 0.00 |
+| standard | pets | sfda | 11 | +0.7364 | +0.6182 | +0.1182 (-0.0199 to +0.2990) | +0.2924 | resnet152 | no | 0.62 |
+| standard | pets | ped | 11 | +0.7182 | +0.6091 | +0.1091 (-0.0609 to +0.2899) | +0.2278 | resnet152 | no | 0.62 |
+| standard | pets | transrate | 11 | +0.4273 | +0.3818 | +0.0455 (-0.1240 to +0.2587) | +0.3016 | resnet101 | no | 0.24 |
+| standard | pets | gbc | 11 | +0.5909 | +0.7636 | -0.1727 (-0.2929 to +0.0123) | +0.5390 | resnet101 | no | 0.24 |
+| standard | pets | lead | 11 | -0.3182 | -0.2545 | -0.0636 (-0.3501 to +0.0281) | -0.3051 | resnet34 | no | 0.88 |
+| standard | eurosat | hscore | 11 | +0.5604 | +0.7517 | -0.1913 (-0.1503 to -0.0743) | +0.6343 | resnet101 | no | 0.02 |
+| standard | eurosat | logme | 11 | +0.2688 | +0.4100 | -0.1412 (-0.1367 to -0.0137) | +0.4649 | resnet101 | no | 0.02 |
+| standard | eurosat | sfda | 11 | +0.7608 | +0.6651 | +0.0957 (+0.0137 to +0.2460) | +0.4367 | densenet201 | no | 0.18 |
+| standard | eurosat | ped | 11 | +0.7380 | +0.5011 | +0.2369 (+0.1093 to +0.3098) | +0.3126 | densenet201 | no | 0.18 |
+| standard | eurosat | transrate | 11 | -0.2916 | +0.1686 | -0.4601 (-0.3462 to -0.2413) | +0.1524 | inception_v3 | no | 0.35 |
+| standard | eurosat | gbc | 11 | +0.6424 | +0.0501 | +0.5923 (+0.3690 to +0.4963) | -0.0440 | densenet169 | no | 0.05 |
+| standard | eurosat | lead | 11 | +0.6879 | +0.3052 | +0.3827 (+0.2050 to +0.2870) | +0.0843 | densenet121 | no | 0.04 |
+| standard | bloodmnist | hscore | 11 | +0.5182 | +0.0182 | +0.5000 (+0.0570 to +0.7745) | -0.0815 | resnet101 | no | 0.03 |
+| standard | bloodmnist | logme | 11 | +0.0818 | -0.1000 | +0.1818 (-0.0734 to +0.4434) | -0.0205 | resnet101 | no | 0.03 |
+| standard | bloodmnist | sfda | 11 | +0.7727 | +0.1455 | +0.6273 (+0.3526 to +0.9055) | -0.1231 | densenet201 | no | 0.06 |
+| standard | bloodmnist | ped | 11 | +0.6364 | +0.0636 | +0.5727 (+0.1021 to +0.9842) | -0.1611 | densenet201 | no | 0.06 |
+| standard | bloodmnist | transrate | 11 | -0.2000 | -0.4091 | +0.2091 (-0.5973 to +0.3904) | -0.4089 | inception_v3 | no | 0.15 |
+| standard | bloodmnist | gbc | 11 | +0.1091 | +0.1818 | -0.0727 (-0.0602 to +0.4607) | +0.3780 | googlenet | yes | 0.00 |
+| standard | bloodmnist | lead | 11 | +0.7273 | +0.0455 | +0.6818 (+0.3703 to +1.1885) | -0.0425 | densenet201 | no | 0.06 |
+| hetero | cifar100 | hscore | 12 | +0.8601 | +0.8252 | +0.0350 (+0.0280 to +0.0490) | +0.6886 | convnext_base.fb_in22k_ft_in1k | no | 0.04 |
+| hetero | cifar100 | logme | 12 | +0.8951 | +0.9091 | -0.0140 (-0.0280 to -0.0070) | +0.7567 | convnext_base.fb_in22k_ft_in1k | no | 0.04 |
+| hetero | cifar100 | sfda | 12 | +0.9790 | +0.8322 | +0.1469 (+0.1259 to +0.1608) | +0.6428 | vit_base_patch14_dinov2.lvd142m | no | 0.16 |
+| hetero | cifar100 | ped | 12 | +0.3147 | +0.1189 | +0.1958 (+0.1259 to +0.2308) | +0.0999 | convnextv2_base.fcmae | no | 59.43 |
+| hetero | cifar100 | transrate | 12 | +0.8881 | +0.8322 | +0.0559 (+0.0629 to +0.0769) | +0.7625 | convnext_base.fb_in22k_ft_in1k | no | 0.04 |
+| hetero | cifar100 | gbc | 12 | +0.9510 | +0.8042 | +0.1469 (+0.1189 to +0.1678) | +0.6161 | vit_base_patch14_dinov2.lvd142m | no | 0.16 |
+| hetero | cifar100 | lead | 12 | +0.5944 | +0.4545 | +0.1399 (+0.0839 to +0.1608) | +0.5296 | vit_base_patch16_224.augreg_in21k_ft_in1k | yes | 0.00 |
+| hetero | pets | hscore | 12 | +0.9161 | +0.8531 | +0.0629 (+0.0350 to +0.1735) | +0.8240 | convnext_base.fb_in1k | yes | 0.00 |
+| hetero | pets | logme | 12 | +0.9301 | +0.8601 | +0.0699 (+0.0559 to +0.2015) | +0.8091 | convnext_base.fb_in1k | yes | 0.00 |
+| hetero | pets | sfda | 12 | +0.5664 | +0.3497 | +0.2168 (+0.1538 to +0.2022) | +0.1376 | convnext_base.fb_in22k_ft_in1k | no | 0.27 |
+| hetero | pets | ped | 12 | -0.4196 | -0.4266 | +0.0070 (-0.0490 to +0.0070) | -0.4894 | convnextv2_base.fcmae | no | 4.83 |
+| hetero | pets | transrate | 12 | +0.5664 | +0.1818 | +0.3846 (+0.2722 to +0.4266) | +0.0127 | vit_base_patch16_224.augreg_in21k_ft_in1k | no | 1.20 |
+| hetero | pets | gbc | 12 | +0.9580 | +0.7133 | +0.2448 (+0.2085 to +0.2517) | +0.5045 | convnext_base.fb_in22k_ft_in1k | no | 0.27 |
+| hetero | pets | lead | 12 | +0.0210 | -0.1678 | +0.1888 (+0.1331 to +0.2657) | -0.2581 | vit_base_patch16_224.augreg_in21k_ft_in1k | no | 1.20 |
+| hetero | eurosat | hscore | 12 | +0.8531 | +0.4421 | +0.4110 (+0.3278 to +0.5734) | +0.3318 | convnext_base.clip_laion2b | no | 0.10 |
+| hetero | eurosat | logme | 12 | +0.8042 | +0.4526 | +0.3516 (+0.3173 to +0.4965) | +0.3345 | convnext_base.clip_laion2b | no | 0.10 |
+| hetero | eurosat | sfda | 12 | +0.8811 | +0.5088 | +0.3723 (+0.2717 to +0.5804) | +0.4091 | convnext_base.clip_laion2b | no | 0.10 |
+| hetero | eurosat | ped | 12 | +0.6224 | +0.4351 | +0.1873 (-0.1861 to +0.3776) | +0.3374 | vit_base_patch16_224.dino | no | 0.12 |
+| hetero | eurosat | transrate | 12 | -0.0839 | -0.1263 | +0.0424 (-0.3475 to +0.1888) | -0.1102 | convnext_base.fb_in22k_ft_in1k | no | 0.15 |
+| hetero | eurosat | gbc | 12 | +0.7762 | +0.5193 | +0.2569 (+0.2718 to +0.4212) | +0.2781 | convnext_base.clip_laion2b | no | 0.10 |
+| hetero | eurosat | lead | 12 | +0.7203 | +0.7509 | -0.0306 (-0.0350 to +0.1809) | +0.5459 | vit_base_patch16_clip_224.laion2b | no | 0.12 |
+| hetero | bloodmnist | hscore | 12 | +0.9371 | -0.1509 | +1.0879 (+0.7336 to +1.4407) | -0.0466 | vit_base_patch16_224.dino | no | 0.19 |
+| hetero | bloodmnist | logme | 12 | +0.9371 | -0.1684 | +1.1055 (+0.7160 to +1.4832) | -0.0624 | vit_base_patch16_224.dino | no | 0.19 |
+| hetero | bloodmnist | sfda | 12 | +0.9510 | -0.2667 | +1.2177 (+0.8598 to +1.5646) | -0.1491 | vit_base_patch16_224.dino | no | 0.19 |
+| hetero | bloodmnist | ped | 12 | +0.8392 | -0.3719 | +1.2111 (+0.8041 to +1.6123) | -0.1858 | vit_base_patch16_224.dino | no | 0.19 |
+| hetero | bloodmnist | transrate | 12 | +0.4196 | +0.3895 | +0.0301 (-0.1891 to +0.2423) | +0.4710 | convnext_base.fb_in22k_ft_in1k | yes | 0.00 |
+| hetero | bloodmnist | gbc | 12 | +0.6993 | +0.2000 | +0.4993 (+0.3505 to +0.9440) | +0.1494 | vit_base_patch16_224.dino | no | 0.19 |
+| hetero | bloodmnist | lead | 12 | +0.6993 | -0.0737 | +0.7730 (+0.5818 to +1.3377) | -0.2308 | vit_base_patch16_224.augreg_in21k_ft_in1k | no | 0.24 |
+
+Frozen reference against the gold (C6 Outcome 1, oracle rho on the mean gold): standard cifar100 0.7455; standard pets 0.8364; standard eurosat 0.4749; standard bloodmnist 0.2273; hetero cifar100 0.8741; hetero pets 0.7692; hetero eurosat 0.7123; hetero bloodmnist -0.1333.
+
+#### Outcome 3. C6 hypothesis comparisons on the gap, per added estimator
+
+A comparison holds if the larger gap is where predicted on the mean gold and in at least 2 of 3 single-seed golds (C6 rule); opposite, the reverse. Counts, not a significance claim.
+
+| estimator | H1 holds | H1 opposite | H2 standard holds | H2 standard opposite | H2 hetero holds | H2 hetero opposite |
+|---|---|---|---|---|---|---|
+| sfda | 4/4 | 0/4 | 3/4 | 1/4 | 4/4 | 0/4 |
+| ped | 2/4 | 2/4 | 4/4 | 0/4 | 3/4 | 1/4 |
+| transrate | 3/4 | 1/4 | 3/4 | 1/4 | 0/4 | 3/4 |
+| gbc | 3/4 | 1/4 | 3/4 | 1/4 | 4/4 | 0/4 |
+| lead | 1/4 | 2/4 | 3/4 | 0/4 | 2/4 | 2/4 |
+
+#### Outcome 4. Weighted tau against the LogME Table 5 golds (standard zoo; descriptive, not a gate)
+
+Our scores against the published fine-tuned accuracies over the models those golds cover, next to the published weighted tau. Their zoos and fine-tuning differ from ours. PED values here are not the authors' rescaling.
+
+| target | estimator | models | ours | published |
+|---|---|---|---|---|
+| cifar100 | hscore | 9 of 9 | +0.7953 | none |
+| cifar100 | logme | 9 of 9 | +0.6171 | 0.692 (Shao et al. 2022 (SFDA, arXiv 2207.03036 v2), Table 1, p. 10); 0.603 (Hu et al. 2024 (LEAD, arXiv 2507.14559 v1), Table 1, p. 6) |
+| cifar100 | sfda | 9 of 9 | +0.7497 | 0.866 (Shao et al. 2022 (SFDA, arXiv 2207.03036 v2), Table 1, p. 10); 0.749 (Hu et al. 2024 (LEAD, arXiv 2507.14559 v1), Table 1, p. 6) |
+| cifar100 | ped | 9 of 9 | +0.3054 | 0.749 (Hu et al. 2024 (LEAD, arXiv 2507.14559 v1), Table 1, p. 6) |
+| cifar100 | transrate | 9 of 9 | +0.4429 | none |
+| cifar100 | gbc | 9 of 9 | +0.5624 | 0.830 (Hu et al. 2024 (LEAD, arXiv 2507.14559 v1), Table 1, p. 6) |
+| cifar100 | lead | 9 of 9 | +0.2491 | 0.835 (Hu et al. 2024 (LEAD, arXiv 2507.14559 v1), Table 1, p. 6) |
+| pets | hscore | 9 of 9 | +0.5420 | none |
+| pets | logme | 9 of 9 | +0.5298 | 0.411 (Shao et al. 2022 (SFDA, arXiv 2207.03036 v2), Table 1, p. 10); 0.372 (Hu et al. 2024 (LEAD, arXiv 2507.14559 v1), Table 1, p. 6) |
+| pets | sfda | 9 of 9 | +0.6340 | 0.734 (Shao et al. 2022 (SFDA, arXiv 2207.03036 v2), Table 1, p. 10); 0.625 (Hu et al. 2024 (LEAD, arXiv 2507.14559 v1), Table 1, p. 6) |
+| pets | ped | 9 of 9 | +0.5876 | 0.625 (Hu et al. 2024 (LEAD, arXiv 2507.14559 v1), Table 1, p. 6) |
+| pets | transrate | 9 of 9 | +0.5144 | none |
+| pets | gbc | 9 of 9 | +0.4786 | 0.358 (Hu et al. 2024 (LEAD, arXiv 2507.14559 v1), Table 1, p. 6) |
+| pets | lead | 9 of 9 | -0.1466 | 0.841 (Hu et al. 2024 (LEAD, arXiv 2507.14559 v1), Table 1, p. 6) |
+
+#### Outcome 5. Seconds per score (CPU, scoring only)
+
+| zoo | estimator | scores | median seconds |
+|---|---|---|---|
+| hetero | gbc | 48 | 0.6 |
+| hetero | lead | 48 | 10.4 |
+| hetero | ped | 48 | 5.1 |
+| hetero | sfda | 48 | 4.9 |
+| hetero | transrate | 48 | 0.3 |
+| standard | gbc | 44 | 1.3 |
+| standard | lead | 44 | 24.1 |
+| standard | ped | 44 | 11.6 |
+| standard | sfda | 44 | 6.5 |
+| standard | transrate | 44 | 1.8 |
+
+#### LEAD diagnostics (from the pinned LEAD logs)
+
+c_k near 1 leaves the SVM cross-entropy alone; near 0 pulls every sample to its label, so the score is near 0 whatever the SVM fit.
+
+| zoo | target | lowest c_k median (model) | median of c_k medians | highest |
+|---|---|---|---|---|
+| standard | cifar100 | 0.4939 (resnet34) | 0.8116 | 0.9054 |
+| standard | pets | 0.8021 (resnet34) | 0.9332 | 0.9790 |
+| standard | eurosat | 0.9716 (resnet34) | 0.9892 | 0.9961 |
+| standard | bloodmnist | 0.9560 (resnet34) | 0.9873 | 0.9946 |
+| hetero | cifar100 | 0.0134 (vit_base_patch16_224.augreg_in21k_ft_in1k) | 0.6975 | 0.9789 |
+| hetero | pets | 0.2569 (vit_base_patch16_224.augreg_in21k_ft_in1k) | 0.8852 | 0.9955 |
+| hetero | eurosat | 0.6956 (vit_base_patch16_224.augreg_in21k_ft_in1k) | 0.9647 | 0.9985 |
+| hetero | bloodmnist | 0.7392 (vit_base_patch16_224.augreg_in21k_ft_in1k) | 0.9779 | 0.9987 |
+
+liblinear ConvergenceWarnings (LinearSVC default iteration limit, as amendment 3 fixes it): 3, in hetero cifar100 vit_base_patch14_dinov2.lvd142m (1); hetero pets vit_base_patch14_dinov2.lvd142m (1); hetero pets convnext_base.fb_in22k_ft_in1k (1).
+
+_Read: by the design's reading rule (gap > 0 on at least 6 of 8 cells on the mean gold), the gap
+holds for all five added estimators: SFDA 7 of 8, PED 7 of 8, TransRate 6 of 8, GBC 6 of 8 and LEAD
+6 of 8, as for H-score (6 of 8); LogME, from C6, is mixed (4 of 8). The margins are thin: TransRate,
+GBC and LEAD are at the threshold, and on the single-seed golds TransRate has 3, 5 and 5 cells, PED
+5, 6 and 6, SFDA 6, 7 and 7, and GBC and LEAD 7, 8 and 6 (the same cells on seeds 42 and 1,
+different cells on seed 2). The reading is a count over 8 cells, not a significance claim. On
+heterogeneous BloodMNIST, where the frozen reference itself has rho_ref -0.1333 against the gold,
+the gap is largest for SFDA (+1.2177), PED (+1.2111) and LEAD (+0.7730), as for H-score (+1.0879)
+and LogME (+1.1055); TransRate's gap there is +0.0301 (its largest is heterogeneous Pets, +0.3846),
+and GBC's largest is standard EuroSAT (+0.5923). Outcome 3 (counts out of 4): H1 holds for SFDA 4,
+GBC 3, TransRate 3, PED 2 and LEAD 1; H2 holds in the standard zoo for 3 or 4 of the added
+estimators each, and in the heterogeneous zoo for SFDA 4, GBC 4, PED 3, LEAD 2 and TransRate 0
+(opposite 3). Caveats: PED is run B, not the authors' rescaling. LEAD is our implementation from the
+paper; its weighted tau against the LogME Table 5 golds (+0.2491 on CIFAR-100, -0.1466 on Pets) is
+far from the published 0.835 and 0.841. Our values differ from the published ones for other
+estimators too, since zoos, golds and features differ (SFDA, official code, +0.7497 and +0.6340
+against 0.866 and 0.734 in the SFDA paper or 0.749 and 0.625 in the LEAD paper; PED run B +0.3054
+against 0.749 on CIFAR-100; GBC +0.5624 against 0.830 on CIFAR-100 and +0.4786 against 0.358 on
+Pets), but LEAD's differences are the largest and on Pets the sign is reversed; the LEAD row
+therefore describes LEAD as implemented here. Seen after the run (descriptive): LEAD picks the model
+with the lowest c_k median in 5 of 8 cells (resnet34 on standard CIFAR-100 and Pets;
+vit_base_patch16_224.augreg_in21k_ft_in1k on heterogeneous CIFAR-100, Pets and BloodMNIST); on
+heterogeneous CIFAR-100 that median is 0.0134, where the score is near 0 whatever the SVM fit. There
+were 3 liblinear convergence warnings, all in heterogeneous cells. PED's regret of 59.43 on
+heterogeneous CIFAR-100 comes from its pick convnextv2_base.fcmae, the model whose CIFAR-100 gold is
+far below its frozen reference in C6. As in C6, a gap on the mean gold can fall outside its
+single-seed range (H-score, standard Pets: +0.0727, seeds +0.0757 to +0.2032), since rho against the
+mean gold is not the mean of the single-seed rhos. The median time per score on CPU is 0.3 to 24.1
+seconds. Limits: the design's limits apply (4 targets per zoo; our features differ from the
+published settings; defaults not tuned on our golds); Outcome 4 compares different zoos and golds
+and is not a gate._
 
 ### 15.1 Paper B corrections (sections 12.3 to 12.21, 13, 14)
 
