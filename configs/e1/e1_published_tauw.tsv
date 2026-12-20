@@ -1,0 +1,14 @@
+# Published weighted Kendall tau (tau_w) of NLEEP and PARC on supervised ImageNet CNN zoos, CIFAR-100
+# and Pets only (the two C6 targets these papers cover). Copied on 2026-12-20 and checked against the
+# rendered PDF pages: SFDA arXiv 2207.03036 v2 (PDF md5 6b0f82e57fb5be8b65b79f677fe1c5a3), Table 1,
+# page 10, row NLEEP, columns CF-100 and Pets (no PARC row); LEAD arXiv 2507.14559 v1 (PDF md5
+# c69fe090344ec2b04ae9717f7eda61e5), Table 1, page 6, rows Nleep and PARC, columns CIFAR100 and Pets.
+# Their golds are their own fine-tuning results. This is the file docs/paperB_e1_amendment1_partB.md
+# names configs/e1/published_tauw.tsv (renamed so it cannot be confused with configs/c7/published_tauw.tsv).
+estimator	target	tau_w	paper	table	page
+nleep	cifar100	0.823	Shao et al. 2022 (SFDA, arXiv 2207.03036 v2)	Table 1	10
+nleep	pets	0.599	Shao et al. 2022 (SFDA, arXiv 2207.03036 v2)	Table 1	10
+nleep	cifar100	0.686	Hu et al. 2024 (LEAD, arXiv 2507.14559 v1)	Table 1	6
+nleep	pets	0.686	Hu et al. 2024 (LEAD, arXiv 2507.14559 v1)	Table 1	6
+parc	cifar100	-0.092	Hu et al. 2024 (LEAD, arXiv 2507.14559 v1)	Table 1	6
+parc	pets	0.114	Hu et al. 2024 (LEAD, arXiv 2507.14559 v1)	Table 1	6
