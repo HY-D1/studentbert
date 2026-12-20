@@ -1,6 +1,6 @@
 # Other papers (Paper A, LAK, TLT): sections outside Papers B and C
 
-Generated from RESULTS.md (md5 5f4345980de3525dc3725239c45f1b63) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 aff1b1ae3cd6cd4e08b10bf2559cae62) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 1: 6cbefe62839a6584fd0fe22184804b29
 - 1.1: dd4d8bd7185a656b88f805284d1d9ddf

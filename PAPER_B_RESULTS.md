@@ -1,6 +1,6 @@
 # Paper B: reliable transfer guidance (estimators, warning signal, fresh-seed validation)
 
-Generated from RESULTS.md (md5 5f4345980de3525dc3725239c45f1b63) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 aff1b1ae3cd6cd4e08b10bf2559cae62) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 12.3: a990d4030a606f0669466ec1b8ceb3c4
 - 12.4: 9c1bf912b795dbb1c64da6500d423ae1
@@ -41,6 +41,7 @@ Generated from RESULTS.md (md5 5f4345980de3525dc3725239c45f1b63) by tools/split_
 - 14.14: 1d08e900367775d087b95934ed54cd19
 - 14.15: 39c2b51692ed9326619ac4ceecf008c0
 - 14.16: 2829c3d17eba0026605a4dfd84bb2744
+- 14.17: 35c0264b19247f66d75c6fb707cd9ad5
 - 15.1: ef8cf9fcf91f18ccd8c98c3287b171fc
 - 15.6: bb52bb11ca7377b51f9a6b4f0bee0f77
 - 15.9: d1055ddbc255603b793d6b41cafb3f08
@@ -4012,6 +4013,87 @@ transfer (skill table and heads), so it is not the logistic readout of the froze
 R0); the reproduction line prints the 14.2 intervals as 14.2 recorded them (upper end +0.4388),
 which 15.9 later corrected; the reading is a direction rule over 7 targets, not a significance
 claim._
+
+### 14.17 E3. Pre-specified against exploratory analyses (Paper B task sections 14.8 to 14.16)
+
+Task: Prof. Hazra and Dr. Dinesh (task list of 2026-11-30, Paper B): E3, a short table separating
+pre-specified from exploratory analyses. RESULTS.md 14.6 holds that table for the Paper B sections
+of the time (12.3 to 12.21, 12.32, 13, 13.1); this section extends it to the Paper B task sections
+recorded since (14.8 to 14.16) and the corrections that re-read them (15.1, 15.6, 15.9). Design: the
+E3 part of docs/paperB_stats_design.md (commit 5c09bde) fixed the classes and the quote rule;
+docs/paperB_stats_amendment_e3_sections14.md (commit 508dd2a, 2026-12-20) extends the table to these
+sections and discloses that the mapping script had already been run on RESULTS.md versions with
+sections up to 14.15; it was also run, before that commit, on a local copy of RESULTS.md with 14.16
+applied (disclosed here). After an independent review the script gained rows for 15.1 and for the
+14.16 script choices, and its 14.16 Outcome 4 row was folded into the pre-specified row, as for the
+descriptive outcomes of 14.12, 14.14 and 14.15. Evidence class: descriptive (labels read from the
+text of each section; no number, rule or decision changes). Method: analysis/paperB_e3_labels.py
+holds one row per section part whose class differs from its neighbors, with a quote from that
+section; check() stops unless each quote occurs exactly once in RESULTS.md and lies inside its own
+section, and unless every Paper B section from 14.8 onward (and 15.1, 15.6, 15.9) has a row; the E3
+tables 14.6 and 14.17 are left out of both checks (blocks()), so a quote may also appear in an E3
+table. This patcher runs the script on RESULTS.md and checks the md5 of its report and table before
+inserting the report.
+
+Files (md5): docs/paperB_stats_design.md 276931c150d5bd18d560a5a5dbaa6cc9,
+docs/paperB_stats_amendment_e3_sections14.md d471fdb78b6856ef050003ba1c9b6d6f,
+analysis/paperB_e3_labels.py 67fc83e198cd619a4f280190c2dc7492, tests/test_paperB_e3_labels.py
+0e98f590818c32e0d8df4ecc656fe7c8, analysis/paperB_stats.py ac3eefdebfc1b37130fc8a3374f6fe49; report
+6da150554329bb60467d1795e27fd4ee, table paperB_e3_labels.tsv 438b9b31967ba9196379d362cd82c47a
+(written to a temporary folder by this patcher).
+
+Report as written by analysis/paperB_e3_labels.py, its title replaced by this heading:
+
+Classes of the E3 part of docs/paperB_stats_design.md, as used in RESULTS.md 14.6 and extended to these sections by docs/paperB_stats_amendment_e3_sections14.md; each row's evidence occurs exactly once in RESULTS.md outside the E3 tables (14.6, 14.17) and lies inside its section. Input: RESULTS.md 5f4345980de3525dc3725239c45f1b63.
+
+| section | part | class | pre-specified | evidence in RESULTS.md |
+|---|---|---|---|---|
+| 14.8 | own-reset fine-tunes, outcomes 1 to 3 and survival rules | pre-specified | yes | "5c09bde) fixed the treatment, the pilot gate, the three outcomes and both survival rules before any" |
+| 14.8 | estimator-side reset scores (runs of 2026-10-08) | retrospective | no | "that predate the design; they were reused rather than rerun, had entered 12.13 as a feature, and had" |
+| 14.8 | failure-rule and lead readings left open by the design | designed before the run (fixed in the script, no docs/ file) | no | "script before the run and are stated in the report: the failure rule uses an estimator's mean regret" |
+| 14.8 | corrections to the section 14 test md5 and the 12.20 rounding | descriptive | no | "No count, rule or decision changes; 14.4 already prints the values by the rule, and text quoting the" |
+| 14.9 | frozen reference and F1 on the estimators' rankings (outcomes 1 to 4) | descriptive | no | "then the analysis. Evidence class: descriptive (no new data, compute or tuned threshold), with the" |
+| 14.9 | comparison rule verdict on the bound claim | retrospective (rule fixed in the docs/ design before any per-seed reference number) | no | "comparison rule fixed before any per-seed reference number existed. The 7 frozen_gold_kt jsonl files" |
+| 14.10 | rule, early-leader, successive-halving, override and abstention rows (from 12.27) | descriptive | no | "including the point values of the rule and the early leader at epoch 3, were known from 12.27 when" |
+| 14.10 | Hyperband rows, paired differences, agreement diagnostic and verdict | retrospective (verdict rule fixed in the docs/ design before these numbers) | no | "retrospective (no new runs), with the verdict rule fixed before the Hyperband and paired-difference" |
+| 14.11 | runs with the amendment 1 pilot, outcomes 1 to 4 and reading rule | pre-specified | yes | "rule before any C4 code or run existed; docs/paperB_c4_lr_sweep_amendment1.md (commit a77d781, with" |
+| 14.11 | amendment 2: value sources, tie rule, intervals, outcome 4 rule and bootstrap | pre-specified (amendment after the runs finished, before any C4 AUC was read except the pilot range) | yes | "docs/paperB_c4_lr_sweep_amendment2.md (commit 32d73f4, 2026-12-07, after the 294 runs finished)" |
+| 14.12 | layer-mean features, outcomes 1 to 5 and reading rule | pre-specified | yes | "Evidence class: pre-specified. Features: knowledge tracing scores the 6 encoder layers of each" |
+| 14.13 | D6 readouts and E2 MLP reference, outcomes 1 to 5 and reading rule | pre-specified | yes | "and the reading rule and was committed before the D6 code (commit 69f8e2e). The readout script, the" |
+| 14.13 | amendment 1: reproduction tolerances | pre-specified (amendment after the first run stopped, before any outcome was computed; per-record test AUCs were in the existing job logs) | yes | "written after the first run stopped and before any outcome was computed; the readout job logs, which" |
+| 14.14 | hypotheses H1 and H2, outcomes 1 to 5 and reading | pre-specified | yes | "class: pre-specified for outcomes 1 to 5 and the reading. Definitions in" |
+| 14.14 | BatchNorm momentum amendment | pre-specified (amendment after the 12-run pilot, before the main runs) | yes | "fixed implementation details before any fine-tuning run. After the 12-run pilot and before the main" |
+| 14.14 | post-hoc diagnostics (11-model zoo, seed spread, golds below the frozen reference, single-seed estimation part) | post hoc | no | "#### C6 post-hoc diagnostics (not pre-specified)" |
+| 14.15 | five added estimators (amendments 1 and 2 before any score), outcomes 1 to 5 and reading | pre-specified | yes | "computed; it then ran once on the cluster (job 12715032). Evidence class: pre-specified for outcomes" |
+| 14.15 | amendment 3: LEAD settings and analysis details | pre-specified (amendment after four estimators' scores existed, before any LEAD score or correlation with a gold) | yes | "and the analysis details; it was written after the SFDA, PED, TransRate and GBC scores existed" |
+| 14.15 | LEAD diagnostics | descriptive | no | "1 to 5 and the reading; the LEAD diagnostics are descriptive. Definitions in" |
+| 14.16 | knowledge-tracing regimes, outcomes 1 to 3 and reading rule | pre-specified | yes | "committed before any C5 code or run, fixed the hypothesis (the shift grows with depth: probe < last" |
+| 14.16 | tolerance fix of the reading rule after the first analysis run | post hoc (correction; changes only the gap_logme verdict) | no | "post hoc: made after the first run's verdicts were seen" |
+| 14.16 | the analysis script's reading of the design (directions, zero, LP-FT minus P) | designed before the run (fixed in the script after the training runs, pilot AUCs seen; no docs/ file) | no | "Fixed in the analysis script before the analysis was first run (after the C5 training runs ended;" |
+| 15.1 | cross-check corrections of 12.3 to 14.10 (signs, ties, intervals) | post hoc (correction) | no | "Task: the Paper B items of the cross-check (sections 12.3 to 12.21, 13, 14). Evidence class: post" |
+| 15.6 | multiple-comparison note on PB-12 (14.10) | post hoc | no | "Task: the PB-12 question of 15.5. Evidence class: post hoc, read from RESULTS.md 14.10," |
+| 15.9 | equal-tail interval recompute (14.2, 14.5, 14.11 to 14.13) | post hoc (correction, descriptive) | no | "line 65) does the same. The lower end is unaffected. Evidence class: post hoc correction," |
+
+_Read: 25 rows over 12 sections: pre-specified 11 (amendments 4, each with its timing in the class), designed before the run 2, descriptive 4, retrospective 3, post hoc 5._
+
+Files: paperB_e3_labels.tsv 438b9b31967ba9196379d362cd82c47a.
+
+_Read: of the 25 rows, 11 are pre-specified (4 of them amendments, each with its timing in the
+class), 2 designed before the run, 4 descriptive, 3 retrospective and 5 post hoc. Rows that needed a
+judgment, because a section mixes timings: the 14.8 reset scores are retrospective because the runs
+predate the design and were reused; the 14.9 bound-claim verdict and the 14.10 Hyperband rows are
+retrospective because the rule was fixed in docs/ before these numbers were computed, from runs that
+already existed (14.9 calls itself descriptive; the verdict row is labelled retrospective since it
+applies a rule to existing files); the four amendments (14.11 amendment 2, 14.13 amendment 1, the
+14.14 BatchNorm amendment after the 12-run pilot, 14.15 amendment 3) stay pre-specified with their
+timing in the class, since each was committed before the outcome it governs was computed, although
+14.11 amendment 2 came after the pilot range was seen, 14.13 amendment 1 when the per-record test
+AUCs were already in the job logs, and 14.15 amendment 3 after four estimators' scores existed; the
+14.16 script choices are designed before the run (fixed after the training runs, with the pilot AUCs
+seen, and before the analysis ran); the 14.15 LEAD diagnostics are descriptive; the 14.16 tolerance
+fix and the 15.1 corrections are post hoc. Descriptive outcomes that a design lists next to
+pre-specified ones stay inside the pre-specified row. The table checks quotes, not commit order:
+each class rests on the commit order its section states._
 
 ### 15.1 Paper B corrections (sections 12.3 to 12.21, 13, 14)
 
