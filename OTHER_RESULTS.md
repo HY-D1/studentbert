@@ -1,6 +1,6 @@
 # Other papers (Paper A, LAK, TLT): sections outside Papers B and C
 
-Generated from RESULTS.md (md5 185c3bc7e2f9cc3178b6877d2e83b492) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 cd02961f9106510a4596988719c01f34) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 1: 6cbefe62839a6584fd0fe22184804b29
 - 1.1: dd4d8bd7185a656b88f805284d1d9ddf
@@ -26,7 +26,7 @@ Generated from RESULTS.md (md5 185c3bc7e2f9cc3178b6877d2e83b492) by tools/split_
 - 11.1: ab948da478cf648b544f594e282e941c
 - 12.2: cfb8a894a27caed48851d69e0ab2ffca
 - 15.4: 51f16669bcb828773e05ba3cc76811dc
-- 15.8: 774a962a78ead6a6b731b2da69577e4b
+- 15.8: 124935e024c1058369acf88ad9108144
 
 ---
 
@@ -909,3 +909,4 @@ Corrections:
 
 _Read: at full precision the 24 duplicated runs of the 1,366 row (48 executions) differ by up to
 0.0699 AUC, with medians 0.0199 to 0.0422 by cell._
+

@@ -6737,3 +6737,85 @@ Corrections:
 
 _Read: at full precision the 24 duplicated runs of the 1,366 row (48 executions) differ by up to
 0.0699 AUC, with medians 0.0199 to 0.0422 by cell._
+
+### 15.9 Equal-tail bootstrap intervals (sections 14.2, 14.5, 14.11 to 14.13)
+
+Task: Harry (2026-12-18) asked that the items of the whole-repository audit of that day be fixed.
+One item: the cluster-bootstrap intervals of analysis/warning_metrics.py (cluster_ci, line 114) take
+the upper end at sorted index int(0.975 n) of the n kept resamples, one above the equal-tail index
+(n minus 1 minus int(0.025 n)) whenever 0.025 n is a whole number (n a multiple of 40; with 20,000
+resamples and none dropped, index 19500 against 19499); analysis/paired_bootstrap_lak.py (boot_ci,
+line 65) does the same. The lower end is unaffected. Evidence class: post hoc correction,
+descriptive. analysis/intervals.py (equal_tail, cluster_ci, boot_ci) keeps the same resamples
+(random.Random(0), 20,000) and counts the resamples dropped as undefined;
+analysis/cluster_ci_recompute.py reruns a recorded script with these functions in place of the old
+ones. The recomputes ran on the cluster with the recorded arguments, except that each wrote under a
+new output name (the wrapper refuses an existing output) and paperB_stats skipped its F1 figure
+(--no-figure; figure() in paperB_stats.py plots point values only). They ran at 76ae079
+(cluster_ci_recompute.py 12b26fac8b0af827233ab4d15f8cead4, test_intervals.py
+57c7a750ff71bb770936ed74fe62fe1f), C4 at ab40d5e (the md5s below, which add use_equal_tail_142; the
+interval code is the same); the logs print no commit, and the cluster test logs show 6 and then 7
+tests, as in those two versions. paperB_stats.py was given RESULTS.md as it stood before 14.1 to
+14.7 were added (git show 6c65d7b^:RESULTS.md), since its quote check needs each quoted line once
+and 14.6 repeats 24 of the 26 lines the script quotes. paperB_c4_lr_sweep.py checks its recorded
+gold against the 14.2 cells, so the recompute set its LogME gap check to the equal-tail value
+(cluster_ci_recompute.py, use_equal_tail_142); every other check ran as recorded. Unchanged, md5
+equal to the cited files: 12.20 warning_metrics_report.md (each of the 40 intervals of that
+recompute dropped some resamples as undefined, and no kept count, 19610 to 19992, is a multiple of
+40), 14.8 c1_skill_table_report.md, 14.9 a1a2_reference_report.md, the 14.12 and 14.13 rankings, and
+the C4 values, rankings and pairs of 14.11; each of the 18 table rows of the paired_bootstrap_lak.py
+recompute (lak_12727660.log) is found in RESULTS.md as printed. Not covered here: the same upper
+index in analysis/phase2_eval.py, phase2_supplement.py, phase3_eval.py and nlp_option1_supplement.py
+(12.16); their recorded intervals are not rechecked.
+
+Files (md5): analysis/intervals.py 967f98569941d0c66223244dd6698543,
+analysis/cluster_ci_recompute.py a725ceab70953618c04158f224fdf818, tests/test_intervals.py
+37a38c1c1d78b20bde1143cb12a01337, paperB_stats_report.md 6ff97dd4a452c982484a8051b2341fe0,
+paperB_stats.tsv 6937e9dd92db300243626d6497edeecd, paperB_c3_layer_mean_report.md
+92845553688c9f4760f0b61d0b65d94d, paperB_c3_layer_mean_summary.tsv 3a2e1d68b14be0465c459ad32bc696b3,
+c4_lr_sweep_v2_report.md 47f1372862d058bdc3d54983e14512d6, paperB_d6_readout_report.md
+73cdf379d7d380ee00edae5d93942b11, paperB_d6_readout_summary.tsv 03a3145d3b011e55094ddbed0f7c5235,
+a1a2_reference_summary.tsv 8fe7cba39f8fe76e03abfb05d91f4af3, lak_12727660.log
+4b22e97eb4240b843fc1ca9c03126e7f, RESULTS_before_6c65d7b.md 3700313c02db18d4488df1ae282c023e; the
+recomputed files are written to /projects/algl/dai.hany/cici_20261219 on the cluster.
+
+Check lines, verbatim from the recomputed reports:
+
+- paperB_stats_report.md: `| KT | hscore | gap_frozen_minus_tuned |  | +0.2806 [+0.1412, +0.4388]; +0.2143 to +0.3313 | 7 | 7 |`
+- paperB_stats_report.md: `| KT | logme | gap_frozen_minus_tuned |  | +0.2806 [+0.1412, +0.4371]; +0.2143 to +0.3313 | 7 | 7 |`
+- paperB_stats_report.md: `| validation, epoch 2 | +0.5153 [+0.2840, +0.7245]; +0.4603 to +0.5873 | 13/21 | 0.0010 [0.0002, 0.0025]; 0.0003 to 0.0012 |`
+- paperB_stats_report.md: `| KT | logme, ties as zero | est | +0.0009 [+0.0000, +0.0022]; +0.0005 to +0.0011 | +0.14 [+0.00, +0.35]; +0.08 to +0.21 |`
+- c4_lr_sweep_v2_report.md: `| hscore | gap | +0.2806 [+0.1412, +0.4388]; +0.2143 to +0.3313 | +0.3163 [+0.1259, +0.5272]; +0.2361 to +0.3730 | excludes zero |`
+- c4_lr_sweep_v2_report.md: `| logme | gap | +0.2806 [+0.1412, +0.4371]; +0.2143 to +0.3313 | +0.3061 [+0.1276, +0.5034]; +0.2302 to +0.3611 | excludes zero |`
+- paperB_c3_layer_mean_report.md: `| KT | hscore | last | +0.8027 [+0.7415, +0.8656]; +0.7778 to +0.8274 | +0.2806 [+0.1412, +0.4388]; +0.2143 to +0.3313 | +0.2806 |  |`
+- paperB_c3_layer_mean_report.md: `| KT | hscore | lmean | +0.7908 [+0.7041, +0.8707]; +0.7679 to +0.8194 | +0.2653 [+0.0714, +0.4694]; +0.1845 to +0.3254 | +0.2806 | 0.01 |`
+- paperB_c3_layer_mean_report.md: `| KT | logme | last | +0.7313 [+0.6139, +0.8401]; +0.6964 to +0.7718 | +0.2806 [+0.1412, +0.4371]; +0.2143 to +0.3313 | +0.2806 |  |`
+- paperB_d6_readout_report.md: `| R0 logistic, L2 1e-4 (12.10) | hscore | +0.5221 | +0.8027 [+0.7415, +0.8656]; +0.7778 to +0.8274 | +0.2806 [+0.1412, +0.4388]; +0.2143 to +0.3313 |`
+- paperB_d6_readout_report.md: `| R0 logistic, L2 1e-4 (12.10) | logme | +0.4507 | +0.7313 [+0.6139, +0.8401]; +0.6964 to +0.7718 | +0.2806 [+0.1412, +0.4371]; +0.2143 to +0.3313 |`
+
+Corrections:
+
+- PB-15 (14.2, 14.11, 14.12, 14.13). The knowledge-tracing LogME gap (rank correlation with frozen
+  performance minus that with the fine-tuned gold, recorded gold) is +0.2806 [+0.1412, +0.4371];
+  +0.2143 to +0.3313, not +0.2806 [+0.1412, +0.4388]; +0.2143 to +0.3313, in the LogME row of the
+  14.2 table, the recorded-gold column of the 14.11 LogME gap row, the 14.12 KT LogME last-layer row
+  and the 14.13 R0 LogME row. The H-score gap keeps +0.2806 [+0.1412, +0.4388] everywhere, including
+  14.2's text, which quotes the H-score interval.
+- PB-16 (14.5). The KT fine-tuned rank correlation of the validation proxy at epoch 2 is +0.5153
+  [+0.2840, +0.7245]; +0.4603 to +0.5873, not +0.5153 [+0.2840, +0.7262].
+- PB-17 (14.12). The KT H-score gap on layer-mean scores is +0.2653 [+0.0714, +0.4694]; +0.1845 to
+  +0.3254, not +0.2653 [+0.0714, +0.4711], in the table and in the reading; it still lies above
+  zero.
+- PB-18 (14.11). The C4 report's check line says the recorded gold reproduces "the gap +0.2806
+  [+0.1412, +0.4388], both estimators"; with equal-tail intervals that holds for H-score, and
+  LogME's is +0.2806 [+0.1412, +0.4371] (PB-15). The C4 recompute writes the same sentence because
+  the text is fixed in paperB_c4_lr_sweep.py.
+- PB-19 (14.7, 14.9, 14.13). Upper ends that move only below the displayed precision, so their
+  displayed values stay: the KT LogME ties-as-zero estimation share of 14.7 and 14.9 (+0.35), the KT
+  F1 shift share of 14.9 and of the 14.13 R0 rows (0.31), the 14.13 readout AUC of R0 (0.7264) and
+  R1 (0.7270), and the 14.13 R2 H-score estimation part (+0.0008).
+
+_Read: with equal-tail intervals the upper ends in six table cells of 14.2, 14.5 and 14.11 to 14.13
+move to the next lower resample (the KT LogME gap to +0.4371, the epoch 2 validation proxy to
++0.7245, the KT H-score layer-mean gap to +0.4694); no point value, lower end or leave-one-out range
+changes, no reading's conclusion changes, and every interval said to exclude zero still does._
