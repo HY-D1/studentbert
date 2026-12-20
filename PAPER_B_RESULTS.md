@@ -1,6 +1,6 @@
 # Paper B: reliable transfer guidance (estimators, warning signal, fresh-seed validation)
 
-Generated from RESULTS.md (md5 cd02961f9106510a4596988719c01f34) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 e30da28085498c184daf167d4364e2c9) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 12.3: a990d4030a606f0669466ec1b8ceb3c4
 - 12.4: 9c1bf912b795dbb1c64da6500d423ae1
@@ -42,7 +42,7 @@ Generated from RESULTS.md (md5 cd02961f9106510a4596988719c01f34) by tools/split_
 - 14.15: 39c2b51692ed9326619ac4ceecf008c0
 - 15.1: ef8cf9fcf91f18ccd8c98c3287b171fc
 - 15.6: bb52bb11ca7377b51f9a6b4f0bee0f77
-- 15.9: e82f3bb65d74790e9c94b2111b369f66
+- 15.9: d1055ddbc255603b793d6b41cafb3f08
 
 ---
 
@@ -4289,3 +4289,4 @@ _Read: with equal-tail intervals the upper ends in six table cells of 14.2, 14.5
 move to the next lower resample (the KT LogME gap to +0.4371, the epoch 2 validation proxy to
 +0.7245, the KT H-score layer-mean gap to +0.4694); no point value, lower end or leave-one-out range
 changes, no reading's conclusion changes, and every interval said to exclude zero still does._
+

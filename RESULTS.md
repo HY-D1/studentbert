@@ -3397,6 +3397,500 @@ fine-tuning, but this stage does not test it: only 8 of the 32 large gaps have e
 collapsed, and the run files record row indices, not the dataset text, so a change of dataset
 content with the same label shares is not ruled out. The design's stage 2 (repeat runs with and
 without determinism flags) is the test._
+### 12.34 Prior-informed successive halving: compute saved at matched regret and regret at matched compute (analysis/prior_informed_halving.py, commit 1c3446e, job 12739841)
+
+Task: Prof. Hazra (2026-11-24, after a prior-work check and before drafting Paper C) asked for a
+prior-informed successive-halving test at matched regret and compute, that is, how much fine-tuning
+compute the transferability score saves; on 2026-11-25 she asked for compute saved at matched regret
+and regret at matched compute, both with paired confidence intervals (her wording paraphrased).
+Design: context/designs/prior_informed_halving_design.md (written 2026-11-24, md5
+15972f6a2577988f30f2ea51ad74252d; the variants U, I0, I1a, I1b, I2 and I3, rungs, accounting and
+read-outs) and its amendment 1 (written 2026-11-26, md5 58b7f385228052ccc8ead06b8c8197c5; the
+intervals for compute saved at matched regret, with the match redone in each resample), both written
+before any real-data run and kept outside the repository at Harry's request (2026-11-24), so no
+commit documents their dates: the analysis is designed before the run, not pre-specified; the
+design's docs/noise_floor_design.md means context/designs/noise_floor_design.md. Runs: the first
+real-data job (12285002, code 47b36cc) aborted at the reproduction check before any result, and
+commit 45fdb7f made the script sum the fine-tune cost in candidate order, as regret_compute does.
+The first completed run (job 12286693, code 45fdb7f, report af4c9d421b7aa016e511037fbb99c74c) ranked
+H-score among all candidates in I2, not among the survivors as the design reads; a code audit found
+this before that report was downloaded (note of 2026-12-01), and commit bc69195 fixed it and made
+U's zero-regret count an expected count over the random orders
+(context/designs/prior_informed_halving_note_2026-12-01.md, md5 572dab6ab7811ee609789d7ec640c878).
+Its rerun r2 (job 12292893, report c91e701a0a59d759daf3a9d73503b689, table
+5a9ce3dccc911e96524e3c2cc692d9c9) differs from the first completed run only in the I2 rows, the
+zero-regret column (U's values; one decimal throughout), a note defining that column and the Files
+line. The 2026-12-18 code audit found that the percentile's upper index is off by one when resamples
+drop; commit 76ae079 changed pct in analysis/prior_informed_halving.py (lines 183 to 188) to the
+equal-tail index xs[n - 1 - int(0.025 n)], the formula of analysis/intervals.py equal_tail. A
+2026-12-19 check found that r2 dropped resamples in 132 of its 203 percentile calls (none kept in
+8), and in 116 of them the kept count is not a multiple of 40, where the old index int(0.975 n) - 1
+is one below the equal-tail index. The run recorded here, r3 (job 12739841, commit 1c3446e,
+prior_informed_halving.py 9e8f31704210e0ef6bf2e8fe6c171200, the r2 arguments with a new --out;
+d42f28f, an output guard, and 76ae079 are the script's only changes since r2), writes the same table
+as r2; its report differs from r2's in 13 lines: the Inputs line (adds selective_trust.py), the
+Files line and 16 interval upper ends in 11 table rows, all higher; no point value, lower end or
+exclusion of zero changes. The r3 interval index is a post hoc correction made after r2's results
+were known; it moves only upper ends. The report's sentence that the script was not run on real data
+before this run is fixed text in the script and is true of none of the three reports. Offline replay
+of recorded curves; descriptive.
+
+Files (md5): prior_informed_halving.py 9e8f31704210e0ef6bf2e8fe6c171200,
+test_prior_informed_halving.py f1631d368b632887fdc4abcd836e8a8a, noise_floor.py
+fcc5c16b485fc061a04ff43599851224, selective_trust.py 561f9d471f9df4686c35bf6f5c7129a0,
+regret_compute.py fd4288700ffd9af74fe92911371935ae, nlp_budget_extension.py
+39d08a0959e4f99f5c01510912b2b840, trajectories.tsv e93329cbc69ae8a3af843c544d43793b,
+reversal_pairs.tsv 8f57558d142869b3e34a35ad18d095f7, tg1_task2_kt_algebra2005.jsonl
+268ff75c4c59a23b2fa4d9bcc85b60aa, tg1_task2_kt_algebra2006.jsonl d0f758940ee42bfdd8275e00ff12fe49,
+tg1_task2_kt_assist2009.jsonl 5823dd2999f96921409b9cce5272d924, tg1_task2_kt_assist2017.jsonl
+f8a29e8c85e022e3306350ee159e31ff, tg1_task2_kt_bridge2006.jsonl 38235d16b5d18d72d97bb9d8b9a9a0e0,
+tg1_task2_kt_ednet.jsonl 59096f8a8941896c18ca60515ffdd9f2, tg1_task2_kt_junyi.jsonl
+bc1af53d5d042f25d57057952795dad0, nlp_head_pairs.tsv d023dd9346eb1020afa11d1dacbaf579,
+p2_head_pairs.tsv 9123ad27c17496af7f5f51cdb1987bc1, p3_head_pairs.tsv
+9bad0afce43c426c8105473a6b8f918c, task4_scores.jsonl 9dfe5d930681ec04d79cb52c149bbc4e,
+task4_scores_fresh.jsonl 20c403eb43ade91bac987af41538299e, task4_scores_p3.jsonl
+34ef47d06f1e7d155c585547a51f9220, qt_scores.jsonl b7f48f2f5c6ee9c45ce17201a6d2f9ea,
+extract_log.jsonl 50ea8a9ba8fd20713c25211fd30c6f8e, prior_informed_halving_r3_report.md
+58c6ea7833538d026259e1f9b4d1f1d9, prior_informed_halving_r3.tsv 5a9ce3dccc911e96524e3c2cc692d9c9,
+pih_r3_12739841.log 6f0e52c567e0d7b7d91565cbd4facb4a. The design files are outside the repository
+and are cited, not pinned: context/designs/prior_informed_halving_design.md
+15972f6a2577988f30f2ea51ad74252d, context/designs/prior_informed_halving_amendment_1.md
+58b7f385228052ccc8ead06b8c8197c5, context/designs/prior_informed_halving_note_2026-12-01.md
+572dab6ab7811ee609789d7ec640c878.
+
+Check lines, verbatim from the run log:
+
+- `checks: 12.27 rows reproduced, halving reproduced, 10-epoch runs match their recorded runs, Quick-Tune medians reproduced`
+- `wrote prior_informed_halving_r3.tsv and prior_informed_halving_r3_report.md md5 58c6ea7833538d026259e1f9b4d1f1d9`
+
+Report as written by analysis/prior_informed_halving.py (headings lowered two levels):
+
+
+Evidence classes: the variants, rungs, accounting and read-outs follow a design written on 2026-11-24 before this script, kept outside the repository at Harry's request, so no commit documents its date; the intervals for compute saved at matched regret come from its amendment 1, written on 2026-11-26 after Prof. Hazra asked for paired intervals and before this script ran on real data, also kept outside the repository; the read-outs are descriptive. Successive halving at the 12.27 rungs (I0) was known before and is reproduced here decision by decision. U averages each decision over random candidate orders; the informed variants pay the frozen scoring time (off the axis on Quick-Tune, as in 12.27). Regret is against each domain's outcome; normalized by a random candidate's mean regret; 95% cluster bootstrap over targets or tasks (10,000 resamples, random.Random(0)). Offline replay of recorded curves, not new training. The script was not run on real data before this run; its tests use synthetic data.
+
+Inputs: trajectories.tsv e93329cbc69ae8a3af843c544d43793b, reversal_pairs.tsv 8f57558d142869b3e34a35ad18d095f7, tg1_task2_kt_algebra2005.jsonl 268ff75c4c59a23b2fa4d9bcc85b60aa, tg1_task2_kt_algebra2006.jsonl d0f758940ee42bfdd8275e00ff12fe49, tg1_task2_kt_assist2009.jsonl 5823dd2999f96921409b9cce5272d924, tg1_task2_kt_assist2017.jsonl f8a29e8c85e022e3306350ee159e31ff, tg1_task2_kt_bridge2006.jsonl 38235d16b5d18d72d97bb9d8b9a9a0e0, tg1_task2_kt_ednet.jsonl 59096f8a8941896c18ca60515ffdd9f2, tg1_task2_kt_junyi.jsonl bc1af53d5d042f25d57057952795dad0, nlp_head_pairs.tsv d023dd9346eb1020afa11d1dacbaf579, p2_head_pairs.tsv 9123ad27c17496af7f5f51cdb1987bc1, p3_head_pairs.tsv 9bad0afce43c426c8105473a6b8f918c, task4_scores.jsonl 9dfe5d930681ec04d79cb52c149bbc4e, task4_scores_fresh.jsonl 20c403eb43ade91bac987af41538299e, task4_scores_p3.jsonl 34ef47d06f1e7d155c585547a51f9220, qt_scores.jsonl b7f48f2f5c6ee9c45ce17201a6d2f9ea, extract_log.jsonl 50ea8a9ba8fd20713c25211fd30c6f8e. Design files: selective_trust_design.md f63bfdc6bc0df97a97fb2fc97ef0eddd, selective_trust_amendment_1.md de8a55b63b442dd2d1f28bb7bb2c1c9e, selective_trust_amendment_2.md e8c9ae36be77cfb3fd887b1a6f0a82f2, nlp_budget_extension_design.md d82d64f47e3d23f35a94316446a0041b. Code: noise_floor.py fcc5c16b485fc061a04ff43599851224, selective_trust.py 561f9d471f9df4686c35bf6f5c7129a0, regret_compute.py fd4288700ffd9af74fe92911371935ae. NLP 10-epoch runs: 630 (manifest md5 b9301dfc082b1e045459546c26521f56). Random orders per decision: 1000.
+
+Checks passed: the recorded decisions reproduce every RESULTS.md 12.27 "warning, abstain" row; the halving here equals regret_compute's halving for every decision, rung schedule and factor; the 10-epoch runs match their recorded runs; the Quick-Tune run medians reproduce the 12.27 curves.
+
+#### studentbert (test AUC)
+
+21 decisions, 36 configurations (6 variants: U uninformed (random order); I0 tie-break only; I1a prune to ceil(n/2); I1b prune to ceil(n/4); I2 prior in the ranking; I3 protected pick).
+
+Zero regret counts decisions whose pick has zero regret; for U it is the expected count over the random orders (each decision adds its share of zero-regret orders).
+
+| variant | factor | rungs | compute (GPU-h) | regret [95% CI] | normalized | zero regret | excess over the noise floor [95% CI] | frontier |
+|---|---|---|---|---|---|---|---|---|
+| U | 2 | start 1 | 0.078 | 0.0007 [0.0002, 0.0013] | 0.091 | 13.0 | 0.0004 [-0.0002, 0.0011] |  |
+| U | 2 | start 2 | 0.157 | 0.0007 [0.0001, 0.0015] | 0.099 | 14.5 | 0.0005 [-0.0002, 0.0013] |  |
+| U | 2 | start 5 | 0.394 | 0.0013 [0.0004, 0.0024] | 0.174 | 9.0 | 0.0011 [0.0002, 0.0022] |  |
+| U | 3 | start 1 | 0.068 | 0.0008 [0.0001, 0.0018] | 0.109 | 14.5 | 0.0006 [-0.0004, 0.0017] |  |
+| U | 3 | start 2 | 0.138 | 0.0014 [0.0002, 0.0034] | 0.186 | 11.0 | 0.0012 [-0.0001, 0.0032] |  |
+| U | 3 | start 5 | 0.344 | 0.0009 [0.0004, 0.0014] | 0.119 | 11.0 | 0.0006 [0.0001, 0.0013] |  |
+| I0 | 2 | start 1 | 0.085 | 0.0007 [0.0002, 0.0013] | 0.091 | 13.0 | 0.0004 [-0.0002, 0.0011] |  |
+| I0 | 2 | start 2 | 0.165 | 0.0007 [0.0001, 0.0015] | 0.098 | 15.0 | 0.0005 [-0.0002, 0.0013] |  |
+| I0 | 2 | start 5 | 0.402 | 0.0013 [0.0004, 0.0024] | 0.174 | 9.0 | 0.0011 [0.0002, 0.0022] |  |
+| I0 | 3 | start 1 | 0.076 | 0.0008 [0.0000, 0.0018] | 0.108 | 15.0 | 0.0006 [-0.0004, 0.0017] |  |
+| I0 | 3 | start 2 | 0.146 | 0.0014 [0.0002, 0.0034] | 0.186 | 11.0 | 0.0012 [-0.0001, 0.0032] |  |
+| I0 | 3 | start 5 | 0.351 | 0.0009 [0.0004, 0.0014] | 0.119 | 11.0 | 0.0006 [0.0001, 0.0013] |  |
+| I1a | 2 | start 1 | 0.037 | 0.0013 [0.0002, 0.0029] | 0.178 | 11.0 | 0.0011 [-0.0002, 0.0027] |  |
+| I1a | 2 | start 2 | 0.065 | 0.0011 [0.0002, 0.0025] | 0.143 | 12.0 | 0.0008 [-0.0001, 0.0024] |  |
+| I1a | 2 | start 5 | 0.152 | 0.0014 [0.0003, 0.0027] | 0.187 | 14.0 | 0.0012 [-0.0000, 0.0026] |  |
+| I1a | 3 | start 1 | 0.046 | 0.0007 [0.0000, 0.0016] | 0.096 | 15.0 | 0.0005 [-0.0004, 0.0015] | yes |
+| I1a | 3 | start 2 | 0.085 | 0.0013 [0.0002, 0.0033] | 0.177 | 11.0 | 0.0011 [-0.0001, 0.0031] |  |
+| I1a | 3 | start 5 | 0.200 | 0.0010 [0.0004, 0.0016] | 0.132 | 11.0 | 0.0007 [0.0001, 0.0014] |  |
+| I1b | 2 | start 1 | 0.017 | 0.0015 [0.0006, 0.0023] | 0.196 | 10.0 | 0.0012 [0.0003, 0.0022] | yes |
+| I1b | 2 | start 2 | 0.027 | 0.0013 [0.0002, 0.0032] | 0.172 | 13.0 | 0.0010 [-0.0002, 0.0031] | yes |
+| I1b | 2 | start 5 | 0.056 | 0.0007 [0.0000, 0.0016] | 0.087 | 18.0 | 0.0004 [-0.0004, 0.0015] | yes |
+| I1b | 3 | start 1 | 0.017 | 0.0015 [0.0006, 0.0023] | 0.196 | 10.0 | 0.0012 [0.0003, 0.0022] | yes |
+| I1b | 3 | start 2 | 0.027 | 0.0013 [0.0002, 0.0032] | 0.172 | 13.0 | 0.0010 [-0.0002, 0.0031] | yes |
+| I1b | 3 | start 5 | 0.056 | 0.0007 [0.0000, 0.0016] | 0.087 | 18.0 | 0.0004 [-0.0004, 0.0015] | yes |
+| I2 | 2 | start 1 | 0.086 | 0.0012 [0.0002, 0.0023] | 0.164 | 11.0 | 0.0010 [0.0000, 0.0020] |  |
+| I2 | 2 | start 2 | 0.165 | 0.0012 [0.0002, 0.0023] | 0.164 | 11.0 | 0.0010 [0.0000, 0.0020] |  |
+| I2 | 2 | start 5 | 0.399 | 0.0012 [0.0002, 0.0023] | 0.164 | 11.0 | 0.0010 [0.0000, 0.0020] |  |
+| I2 | 3 | start 1 | 0.076 | 0.0007 [0.0001, 0.0016] | 0.099 | 12.0 | 0.0005 [-0.0000, 0.0014] |  |
+| I2 | 3 | start 2 | 0.146 | 0.0013 [0.0003, 0.0023] | 0.169 | 9.0 | 0.0010 [0.0001, 0.0021] |  |
+| I2 | 3 | start 5 | 0.354 | 0.0013 [0.0004, 0.0023] | 0.177 | 10.0 | 0.0011 [0.0002, 0.0021] |  |
+| I3 | 2 | start 1 | 0.086 | 0.0007 [0.0002, 0.0013] | 0.091 | 13.0 | 0.0004 [-0.0002, 0.0011] |  |
+| I3 | 2 | start 2 | 0.165 | 0.0005 [0.0000, 0.0013] | 0.064 | 16.0 | 0.0002 [-0.0002, 0.0010] | yes |
+| I3 | 2 | start 5 | 0.404 | 0.0012 [0.0004, 0.0024] | 0.165 | 9.0 | 0.0010 [0.0002, 0.0022] |  |
+| I3 | 3 | start 1 | 0.076 | 0.0008 [0.0000, 0.0018] | 0.109 | 16.0 | 0.0006 [-0.0004, 0.0017] |  |
+| I3 | 3 | start 2 | 0.146 | 0.0012 [0.0002, 0.0026] | 0.153 | 12.0 | 0.0009 [-0.0001, 0.0025] |  |
+| I3 | 3 | start 5 | 0.352 | 0.0009 [0.0004, 0.0014] | 0.119 | 11.0 | 0.0006 [0.0001, 0.0013] |  |
+
+Regret at matched compute (each informed configuration against the U configuration at the nearest compute, ties to the lower; difference informed minus U, paired over decisions):
+
+| variant | factor | rungs | compute | U at nearest compute | U compute | regret difference [95% CI] |
+|---|---|---|---|---|---|---|
+| I0 | 2 | start 1 | 0.085 | factor 2, start 1 | 0.078 | 0.0000 [0.0000, 0.0000] |
+| I0 | 2 | start 2 | 0.165 | factor 2, start 2 | 0.157 | -0.0000 [-0.0000, 0.0000] |
+| I0 | 2 | start 5 | 0.402 | factor 2, start 5 | 0.394 | 0.0000 [0.0000, 0.0000] |
+| I0 | 3 | start 1 | 0.076 | factor 2, start 1 | 0.078 | 0.0001 [-0.0003, 0.0007] |
+| I0 | 3 | start 2 | 0.146 | factor 3, start 2 | 0.138 | 0.0000 [0.0000, 0.0000] |
+| I0 | 3 | start 5 | 0.351 | factor 3, start 5 | 0.344 | 0.0000 [0.0000, 0.0000] |
+| I1a | 2 | start 1 | 0.037 | factor 3, start 1 | 0.068 | 0.0005 [0.0001, 0.0010] |
+| I1a | 2 | start 2 | 0.065 | factor 3, start 1 | 0.068 | 0.0003 [-0.0003, 0.0009] |
+| I1a | 2 | start 5 | 0.152 | factor 2, start 2 | 0.157 | 0.0007 [-0.0010, 0.0025] |
+| I1a | 3 | start 1 | 0.046 | factor 3, start 1 | 0.068 | -0.0001 [-0.0007, 0.0004] |
+| I1a | 3 | start 2 | 0.085 | factor 2, start 1 | 0.078 | 0.0006 [-0.0004, 0.0023] |
+| I1a | 3 | start 5 | 0.200 | factor 2, start 2 | 0.157 | 0.0002 [-0.0010, 0.0014] |
+| I1b | 2 | start 1 | 0.017 | factor 3, start 1 | 0.068 | 0.0007 [-0.0001, 0.0015] |
+| I1b | 2 | start 2 | 0.027 | factor 3, start 1 | 0.068 | 0.0005 [-0.0003, 0.0016] |
+| I1b | 2 | start 5 | 0.056 | factor 3, start 1 | 0.068 | -0.0002 [-0.0005, 0.0000] |
+| I1b | 3 | start 1 | 0.017 | factor 3, start 1 | 0.068 | 0.0007 [-0.0001, 0.0015] |
+| I1b | 3 | start 2 | 0.027 | factor 3, start 1 | 0.068 | 0.0005 [-0.0003, 0.0016] |
+| I1b | 3 | start 5 | 0.056 | factor 3, start 1 | 0.068 | -0.0002 [-0.0005, 0.0000] |
+| I2 | 2 | start 1 | 0.086 | factor 2, start 1 | 0.078 | 0.0006 [0.0001, 0.0011] |
+| I2 | 2 | start 2 | 0.165 | factor 2, start 2 | 0.157 | 0.0005 [-0.0007, 0.0016] |
+| I2 | 2 | start 5 | 0.399 | factor 2, start 5 | 0.394 | -0.0001 [-0.0018, 0.0016] |
+| I2 | 3 | start 1 | 0.076 | factor 2, start 1 | 0.078 | 0.0001 [-0.0006, 0.0006] |
+| I2 | 3 | start 2 | 0.146 | factor 3, start 2 | 0.138 | -0.0001 [-0.0016, 0.0012] |
+| I2 | 3 | start 5 | 0.354 | factor 3, start 5 | 0.344 | 0.0004 [-0.0008, 0.0017] |
+| I3 | 2 | start 1 | 0.086 | factor 2, start 1 | 0.078 | 0.0000 [0.0000, 0.0000] |
+| I3 | 2 | start 2 | 0.165 | factor 2, start 2 | 0.157 | -0.0003 [-0.0008, 0.0000] |
+| I3 | 2 | start 5 | 0.404 | factor 2, start 5 | 0.394 | -0.0001 [-0.0002, 0.0000] |
+| I3 | 3 | start 1 | 0.076 | factor 2, start 1 | 0.078 | 0.0001 [-0.0003, 0.0007] |
+| I3 | 3 | start 2 | 0.146 | factor 3, start 2 | 0.138 | -0.0003 [-0.0008, 0.0000] |
+| I3 | 3 | start 5 | 0.352 | factor 3, start 5 | 0.344 | 0.0000 [0.0000, 0.0000] |
+
+Compute saved at matched regret (for each U configuration, the cheapest configuration of each informed variant with mean regret at most U's; saving is U's compute minus that configuration's; intervals from amendment 1: the match is redone in each of the 10,000 resamples, percentiles over the resamples with a match; the regret difference is the matched configuration minus U, paired over decisions; 30 pairs):
+
+| U configuration | U compute | U regret | variant | cheapest matching configuration | its compute | saving (GPU-h) [95% CI] | share of U's compute [95% CI] | resamples without a match | regret difference [95% CI] |
+|---|---|---|---|---|---|---|---|---|---|
+| factor 2, start 1 | 0.078 | 0.0007 | I0 | factor 2, start 1 | 0.085 | -0.008 [-0.010, 0.009] | -0.098 [-0.215, 0.057] | 0 | 0.0000 [0.0000, 0.0000] |
+| factor 2, start 1 | 0.078 | 0.0007 | I1a | none | n/a | n/a [-0.170, 0.073] | n/a [-1.552, 0.548] | 1875 | n/a |
+| factor 2, start 1 | 0.078 | 0.0007 | I1b | factor 2, start 5 | 0.056 | 0.021 [0.004, 0.114] | 0.274 [0.156, 0.684] | 4190 | -0.0000 [-0.0005, 0.0007] |
+| factor 2, start 1 | 0.078 | 0.0007 | I2 | none | n/a | n/a [-0.002, 0.010] | n/a [-0.086, 0.061] | 5892 | n/a |
+| factor 2, start 1 | 0.078 | 0.0007 | I3 | factor 2, start 1 | 0.086 | -0.008 [-0.010, 0.009] | -0.100 [-0.222, 0.057] | 0 | 0.0000 [0.0000, 0.0000] |
+| factor 2, start 2 | 0.157 | 0.0007 | I0 | factor 2, start 1 | 0.085 | 0.071 [-0.010, 0.168] | 0.455 [-0.096, 0.534] | 0 | -0.0001 [-0.0010, 0.0008] |
+| factor 2, start 2 | 0.157 | 0.0007 | I1a | factor 3, start 1 | 0.046 | 0.111 [-0.041, 0.251] | 0.706 [-0.240, 0.783] | 2991 | -0.0000 [-0.0011, 0.0012] |
+| factor 2, start 2 | 0.157 | 0.0007 | I1b | factor 2, start 5 | 0.056 | 0.100 [0.028, 0.284] | 0.640 [0.578, 0.904] | 4257 | -0.0001 [-0.0011, 0.0008] |
+| factor 2, start 2 | 0.157 | 0.0007 | I2 | factor 3, start 1 | 0.076 | 0.081 [0.019, 0.177] | 0.516 [0.450, 0.536] | 4825 | -0.0000 [-0.0012, 0.0012] |
+| factor 2, start 2 | 0.157 | 0.0007 | I3 | factor 2, start 1 | 0.086 | 0.071 [-0.010, 0.168] | 0.454 [-0.100, 0.534] | 0 | -0.0001 [-0.0010, 0.0008] |
+| factor 2, start 5 | 0.394 | 0.0013 | I0 | factor 3, start 1 | 0.076 | 0.319 [0.010, 0.681] | 0.808 [0.088, 0.815] | 0 | -0.0005 [-0.0021, 0.0011] |
+| factor 2, start 5 | 0.394 | 0.0013 | I1a | factor 3, start 1 | 0.046 | 0.348 [0.066, 0.767] | 0.883 [0.500, 0.914] | 642 | -0.0006 [-0.0021, 0.0008] |
+| factor 2, start 5 | 0.394 | 0.0013 | I1b | factor 2, start 2 | 0.027 | 0.367 [0.112, 0.815] | 0.931 [0.834, 0.962] | 2095 | -0.0000 [-0.0021, 0.0026] |
+| factor 2, start 5 | 0.394 | 0.0013 | I2 | factor 3, start 1 | 0.076 | 0.318 [0.105, 0.690] | 0.807 [0.784, 0.815] | 2147 | -0.0006 [-0.0020, 0.0006] |
+| factor 2, start 5 | 0.394 | 0.0013 | I3 | factor 3, start 1 | 0.076 | 0.318 [0.036, 0.682] | 0.808 [0.110, 0.815] | 0 | -0.0005 [-0.0021, 0.0012] |
+| factor 3, start 1 | 0.068 | 0.0008 | I0 | factor 3, start 1 | 0.076 | -0.008 [-0.011, -0.005] | -0.113 [-0.254, -0.074] | 0 | -0.0000 [-0.0000, 0.0000] |
+| factor 3, start 1 | 0.068 | 0.0008 | I1a | factor 3, start 1 | 0.046 | 0.022 [-0.069, 0.052] | 0.322 [-1.381, 0.368] | 1240 | -0.0001 [-0.0007, 0.0004] |
+| factor 3, start 1 | 0.068 | 0.0008 | I1b | factor 2, start 5 | 0.056 | 0.011 [0.001, 0.086] | 0.169 [0.027, 0.753] | 216 | -0.0002 [-0.0005, 0.0000] |
+| factor 3, start 1 | 0.068 | 0.0008 | I2 | factor 3, start 1 | 0.076 | -0.008 [-0.011, -0.004] | -0.117 [-0.249, -0.075] | 4867 | -0.0001 [-0.0013, 0.0009] |
+| factor 3, start 1 | 0.068 | 0.0008 | I3 | factor 3, start 1 | 0.076 | -0.008 [-0.028, -0.005] | -0.115 [-0.382, -0.077] | 40 | -0.0000 [-0.0000, 0.0000] |
+| factor 3, start 2 | 0.138 | 0.0014 | I0 | factor 3, start 1 | 0.076 | 0.062 [-0.009, 0.139] | 0.451 [-0.103, 0.473] | 0 | -0.0006 [-0.0018, 0.0005] |
+| factor 3, start 2 | 0.138 | 0.0014 | I1a | factor 2, start 1 | 0.037 | 0.101 [0.021, 0.223] | 0.735 [0.523, 0.758] | 1294 | -0.0001 [-0.0010, 0.0010] |
+| factor 3, start 2 | 0.138 | 0.0014 | I1b | factor 2, start 2 | 0.027 | 0.111 [0.024, 0.257] | 0.803 [0.522, 0.894] | 497 | -0.0001 [-0.0007, 0.0004] |
+| factor 3, start 2 | 0.138 | 0.0014 | I2 | factor 3, start 1 | 0.076 | 0.062 [0.014, 0.143] | 0.449 [0.374, 0.472] | 2961 | -0.0007 [-0.0031, 0.0012] |
+| factor 3, start 2 | 0.138 | 0.0014 | I3 | factor 3, start 1 | 0.076 | 0.062 [-0.009, 0.139] | 0.450 [-0.103, 0.472] | 0 | -0.0006 [-0.0018, 0.0005] |
+| factor 3, start 5 | 0.344 | 0.0009 | I0 | factor 3, start 1 | 0.076 | 0.268 [-0.008, 0.570] | 0.780 [-0.047, 0.788] | 0 | -0.0001 [-0.0012, 0.0012] |
+| factor 3, start 5 | 0.344 | 0.0009 | I1a | factor 3, start 1 | 0.046 | 0.297 [0.049, 0.663] | 0.866 [0.427, 0.901] | 2046 | -0.0002 [-0.0012, 0.0009] |
+| factor 3, start 5 | 0.344 | 0.0009 | I1b | factor 2, start 5 | 0.056 | 0.287 [0.094, 0.686] | 0.836 [0.808, 0.954] | 3128 | -0.0002 [-0.0013, 0.0011] |
+| factor 3, start 5 | 0.344 | 0.0009 | I2 | factor 3, start 1 | 0.076 | 0.268 [0.089, 0.590] | 0.779 [0.754, 0.788] | 3779 | -0.0002 [-0.0011, 0.0007] |
+| factor 3, start 5 | 0.344 | 0.0009 | I3 | factor 3, start 1 | 0.076 | 0.268 [-0.008, 0.570] | 0.779 [-0.037, 0.788] | 0 | -0.0001 [-0.0012, 0.0013] |
+
+The static H-score choice (0.0012): the cheapest U configuration with mean regret at most this is factor 3, start 1 at 0.068 GPU-h per decision (0.0008; 95% CI of that compute with the match redone in each resample [0.019, 0.144], no match in 65 of 10,000 resamples).
+
+#### nlp (points)
+
+90 decisions, 48 configurations (6 variants: U uninformed (random order); I0 tie-break only; I1a prune to ceil(n/2); I1b prune to ceil(n/4); I2 prior in the ranking; I3 protected pick).
+
+Zero regret counts decisions whose pick has zero regret; for U it is the expected count over the random orders (each decision adds its share of zero-regret orders).
+
+| variant | factor | rungs | compute (GPU-h) | regret [95% CI] | normalized | zero regret | excess over the noise floor [95% CI] | frontier |
+|---|---|---|---|---|---|---|---|---|
+| U | 2 | rungs 1,2,3 | 0.158 | 1.37 [0.43, 2.99] | 0.408 | 44.0 | 0.44 [-0.22, 1.13] | yes |
+| U | 2 | start 1 | 0.183 | 1.45 [0.43, 2.99] | 0.431 | 39.0 | 0.52 [-0.15, 1.18] |  |
+| U | 2 | start 2 | 0.364 | 1.35 [0.35, 3.00] | 0.402 | 46.5 | 0.42 [-0.09, 1.08] |  |
+| U | 2 | start 3 | 0.498 | 1.09 [0.44, 2.07] | 0.324 | 43.3 | 0.16 [-0.01, 0.29] |  |
+| U | 3 | rungs 1,2 (of 1,2,3) | 0.122 | 1.56 [0.49, 3.40] | 0.465 | 40.0 | 0.63 [-0.10, 1.49] | yes |
+| U | 3 | start 1 | 0.158 | 1.28 [0.38, 2.80] | 0.382 | 40.5 | 0.35 [-0.18, 0.94] | yes |
+| U | 3 | start 2 | 0.315 | 1.32 [0.44, 2.68] | 0.393 | 40.5 | 0.39 [-0.10, 0.87] |  |
+| U | 3 | start 3 | 0.472 | 0.94 [0.29, 1.87] | 0.279 | 50.0 | 0.00 [-0.31, 0.33] | yes |
+| I0 | 2 | rungs 1,2,3 | 0.188 | 1.35 [0.41, 2.97] | 0.402 | 45.0 | 0.42 [-0.23, 1.10] |  |
+| I0 | 2 | start 1 | 0.212 | 1.43 [0.39, 3.00] | 0.426 | 41.0 | 0.50 [-0.19, 1.19] |  |
+| I0 | 2 | start 2 | 0.393 | 1.34 [0.35, 2.97] | 0.399 | 47.0 | 0.41 [-0.09, 1.05] |  |
+| I0 | 2 | start 3 | 0.527 | 1.10 [0.44, 2.05] | 0.327 | 43.0 | 0.16 [0.04, 0.29] |  |
+| I0 | 3 | rungs 1,2 (of 1,2,3) | 0.151 | 1.56 [0.49, 3.40] | 0.465 | 41.0 | 0.63 [-0.10, 1.49] | yes |
+| I0 | 3 | start 1 | 0.188 | 1.28 [0.38, 2.77] | 0.381 | 41.0 | 0.35 [-0.15, 0.91] | yes |
+| I0 | 3 | start 2 | 0.344 | 1.32 [0.44, 2.68] | 0.392 | 41.0 | 0.38 [-0.10, 0.87] |  |
+| I0 | 3 | start 3 | 0.502 | 0.95 [0.27, 1.98] | 0.282 | 52.0 | 0.02 [-0.31, 0.30] |  |
+| I1a | 2 | rungs 1,2,3 | 0.103 | 1.80 [0.47, 3.63] | 0.536 | 45.0 | 0.87 [-0.12, 1.86] | yes |
+| I1a | 2 | start 1 | 0.103 | 1.80 [0.47, 3.63] | 0.536 | 45.0 | 0.87 [-0.12, 1.86] | yes |
+| I1a | 2 | start 2 | 0.176 | 1.65 [0.60, 3.01] | 0.492 | 40.0 | 0.72 [0.01, 1.48] |  |
+| I1a | 2 | start 3 | 0.251 | 1.37 [0.68, 2.18] | 0.408 | 44.0 | 0.44 [-0.04, 1.09] |  |
+| I1a | 3 | rungs 1,2 (of 1,2,3) | 0.103 | 1.80 [0.47, 3.63] | 0.536 | 45.0 | 0.87 [-0.12, 1.86] | yes |
+| I1a | 3 | start 1 | 0.127 | 1.61 [0.47, 3.09] | 0.477 | 44.0 | 0.67 [-0.12, 1.50] |  |
+| I1a | 3 | start 2 | 0.226 | 1.66 [0.65, 2.93] | 0.493 | 40.0 | 0.72 [0.09, 1.46] |  |
+| I1a | 3 | start 3 | 0.326 | 1.49 [0.60, 2.62] | 0.443 | 45.0 | 0.56 [-0.06, 1.28] |  |
+| I1b | 2 | rungs 1,2,3 | 0.054 | 2.54 [0.88, 4.29] | 0.755 | 33.0 | 1.60 [0.34, 2.86] | yes |
+| I1b | 2 | start 1 | 0.054 | 2.54 [0.88, 4.29] | 0.755 | 33.0 | 1.60 [0.34, 2.86] | yes |
+| I1b | 2 | start 2 | 0.079 | 2.51 [0.90, 4.33] | 0.747 | 31.0 | 1.58 [0.35, 2.81] | yes |
+| I1b | 2 | start 3 | 0.104 | 2.51 [1.03, 4.13] | 0.746 | 30.0 | 1.57 [0.53, 2.62] |  |
+| I1b | 3 | rungs 1,2 (of 1,2,3) | 0.054 | 2.54 [0.88, 4.29] | 0.755 | 33.0 | 1.60 [0.34, 2.86] | yes |
+| I1b | 3 | start 1 | 0.054 | 2.54 [0.88, 4.29] | 0.755 | 33.0 | 1.60 [0.34, 2.86] | yes |
+| I1b | 3 | start 2 | 0.079 | 2.51 [0.90, 4.33] | 0.747 | 31.0 | 1.58 [0.35, 2.81] | yes |
+| I1b | 3 | start 3 | 0.104 | 2.51 [1.03, 4.13] | 0.746 | 30.0 | 1.57 [0.53, 2.62] |  |
+| I2 | 2 | rungs 1,2,3 | 0.188 | 2.76 [1.14, 4.25] | 0.822 | 28.0 | 1.83 [0.33, 3.33] |  |
+| I2 | 2 | start 1 | 0.212 | 2.76 [1.14, 4.25] | 0.822 | 28.0 | 1.83 [0.33, 3.33] |  |
+| I2 | 2 | start 2 | 0.394 | 2.72 [1.10, 4.17] | 0.809 | 29.0 | 1.79 [0.29, 3.29] |  |
+| I2 | 2 | start 3 | 0.527 | 2.70 [1.08, 4.13] | 0.803 | 30.0 | 1.77 [0.27, 3.26] |  |
+| I2 | 3 | rungs 1,2 (of 1,2,3) | 0.151 | 2.55 [1.00, 4.10] | 0.759 | 33.0 | 1.62 [0.37, 2.86] |  |
+| I2 | 3 | start 1 | 0.187 | 2.55 [1.09, 3.98] | 0.759 | 34.0 | 1.62 [0.50, 2.74] |  |
+| I2 | 3 | start 2 | 0.344 | 2.60 [1.10, 4.14] | 0.773 | 30.0 | 1.66 [0.54, 2.79] |  |
+| I2 | 3 | start 3 | 0.502 | 2.27 [0.91, 3.53] | 0.676 | 38.0 | 1.34 [0.30, 2.38] |  |
+| I3 | 2 | rungs 1,2,3 | 0.191 | 1.36 [0.44, 2.91] | 0.403 | 44.0 | 0.42 [-0.16, 1.06] |  |
+| I3 | 2 | start 1 | 0.217 | 1.46 [0.41, 3.00] | 0.433 | 40.0 | 0.52 [-0.14, 1.19] |  |
+| I3 | 2 | start 2 | 0.404 | 1.27 [0.38, 2.67] | 0.377 | 49.0 | 0.33 [-0.09, 0.78] |  |
+| I3 | 2 | start 3 | 0.534 | 1.03 [0.44, 1.83] | 0.306 | 44.0 | 0.09 [-0.13, 0.29] |  |
+| I3 | 3 | rungs 1,2 (of 1,2,3) | 0.166 | 1.52 [0.44, 3.29] | 0.451 | 43.0 | 0.58 [-0.11, 1.40] |  |
+| I3 | 3 | start 1 | 0.198 | 1.30 [0.39, 2.79] | 0.386 | 42.0 | 0.36 [-0.10, 0.90] |  |
+| I3 | 3 | start 2 | 0.367 | 1.22 [0.45, 2.32] | 0.364 | 43.0 | 0.29 [-0.05, 0.63] | yes |
+| I3 | 3 | start 3 | 0.528 | 0.87 [0.27, 1.75] | 0.260 | 53.0 | -0.06 [-0.36, 0.25] | yes |
+
+Regret at matched compute (each informed configuration against the U configuration at the nearest compute, ties to the lower; difference informed minus U, paired over decisions):
+
+| variant | factor | rungs | compute | U at nearest compute | U compute | regret difference [95% CI] |
+|---|---|---|---|---|---|---|
+| I0 | 2 | rungs 1,2,3 | 0.188 | factor 2, start 1 | 0.183 | -0.10 [-0.34, 0.06] |
+| I0 | 2 | start 1 | 0.212 | factor 2, start 1 | 0.183 | -0.02 [-0.05, 0.00] |
+| I0 | 2 | start 2 | 0.393 | factor 2, start 2 | 0.364 | -0.01 [-0.03, 0.00] |
+| I0 | 2 | start 3 | 0.527 | factor 2, start 3 | 0.498 | 0.01 [-0.05, 0.08] |
+| I0 | 3 | rungs 1,2 (of 1,2,3) | 0.151 | factor 2, rungs 1,2,3 | 0.158 | 0.19 [0.02, 0.42] |
+| I0 | 3 | start 1 | 0.188 | factor 2, start 1 | 0.183 | -0.17 [-0.43, 0.03] |
+| I0 | 3 | start 2 | 0.344 | factor 2, start 2 | 0.364 | -0.03 [-0.33, 0.21] |
+| I0 | 3 | start 3 | 0.502 | factor 2, start 3 | 0.498 | -0.14 [-0.29, 0.02] |
+| I1a | 2 | rungs 1,2,3 | 0.103 | factor 3, rungs 1,2 (of 1,2,3) | 0.122 | 0.24 [-0.11, 0.67] |
+| I1a | 2 | start 1 | 0.103 | factor 3, rungs 1,2 (of 1,2,3) | 0.122 | 0.24 [-0.11, 0.67] |
+| I1a | 2 | start 2 | 0.176 | factor 2, start 1 | 0.183 | 0.20 [-0.06, 0.48] |
+| I1a | 2 | start 3 | 0.251 | factor 3, start 2 | 0.315 | 0.05 [-0.66, 0.58] |
+| I1a | 3 | rungs 1,2 (of 1,2,3) | 0.103 | factor 3, rungs 1,2 (of 1,2,3) | 0.122 | 0.24 [-0.11, 0.67] |
+| I1a | 3 | start 1 | 0.127 | factor 3, rungs 1,2 (of 1,2,3) | 0.122 | 0.04 [-0.47, 0.59] |
+| I1a | 3 | start 2 | 0.226 | factor 2, start 1 | 0.183 | 0.21 [-0.09, 0.48] |
+| I1a | 3 | start 3 | 0.326 | factor 3, start 2 | 0.315 | 0.17 [-0.33, 0.69] |
+| I1b | 2 | rungs 1,2,3 | 0.054 | factor 3, rungs 1,2 (of 1,2,3) | 0.122 | 0.98 [0.05, 2.02] |
+| I1b | 2 | start 1 | 0.054 | factor 3, rungs 1,2 (of 1,2,3) | 0.122 | 0.98 [0.05, 2.02] |
+| I1b | 2 | start 2 | 0.079 | factor 3, rungs 1,2 (of 1,2,3) | 0.122 | 0.95 [0.16, 1.95] |
+| I1b | 2 | start 3 | 0.104 | factor 3, rungs 1,2 (of 1,2,3) | 0.122 | 0.95 [0.17, 1.92] |
+| I1b | 3 | rungs 1,2 (of 1,2,3) | 0.054 | factor 3, rungs 1,2 (of 1,2,3) | 0.122 | 0.98 [0.05, 2.02] |
+| I1b | 3 | start 1 | 0.054 | factor 3, rungs 1,2 (of 1,2,3) | 0.122 | 0.98 [0.05, 2.02] |
+| I1b | 3 | start 2 | 0.079 | factor 3, rungs 1,2 (of 1,2,3) | 0.122 | 0.95 [0.16, 1.95] |
+| I1b | 3 | start 3 | 0.104 | factor 3, rungs 1,2 (of 1,2,3) | 0.122 | 0.95 [0.17, 1.92] |
+| I2 | 2 | rungs 1,2,3 | 0.188 | factor 2, start 1 | 0.183 | 1.31 [-0.01, 2.87] |
+| I2 | 2 | start 1 | 0.212 | factor 2, start 1 | 0.183 | 1.31 [-0.01, 2.87] |
+| I2 | 2 | start 2 | 0.394 | factor 2, start 2 | 0.364 | 1.37 [-0.21, 3.07] |
+| I2 | 2 | start 3 | 0.527 | factor 2, start 3 | 0.498 | 1.61 [0.19, 3.07] |
+| I2 | 3 | rungs 1,2 (of 1,2,3) | 0.151 | factor 2, rungs 1,2,3 | 0.158 | 1.18 [0.12, 2.51] |
+| I2 | 3 | start 1 | 0.187 | factor 2, start 1 | 0.183 | 1.10 [0.27, 2.17] |
+| I2 | 3 | start 2 | 0.344 | factor 2, start 2 | 0.364 | 1.25 [0.22, 2.45] |
+| I2 | 3 | start 3 | 0.502 | factor 2, start 3 | 0.498 | 1.18 [0.22, 2.15] |
+| I3 | 2 | rungs 1,2,3 | 0.191 | factor 2, start 1 | 0.183 | -0.10 [-0.34, 0.06] |
+| I3 | 2 | start 1 | 0.217 | factor 2, start 1 | 0.183 | 0.01 [-0.04, 0.06] |
+| I3 | 2 | start 2 | 0.404 | factor 2, start 2 | 0.364 | -0.08 [-0.33, 0.08] |
+| I3 | 2 | start 3 | 0.534 | factor 2, start 3 | 0.498 | -0.06 [-0.26, 0.08] |
+| I3 | 3 | rungs 1,2 (of 1,2,3) | 0.166 | factor 3, start 1 | 0.158 | 0.23 [0.04, 0.49] |
+| I3 | 3 | start 1 | 0.198 | factor 2, start 1 | 0.183 | -0.15 [-0.43, 0.09] |
+| I3 | 3 | start 2 | 0.367 | factor 2, start 2 | 0.364 | -0.13 [-0.67, 0.23] |
+| I3 | 3 | start 3 | 0.528 | factor 2, start 3 | 0.498 | -0.22 [-0.36, -0.04] |
+
+Compute saved at matched regret (for each U configuration, the cheapest configuration of each informed variant with mean regret at most U's; saving is U's compute minus that configuration's; intervals from amendment 1: the match is redone in each of the 10,000 resamples, percentiles over the resamples with a match; the regret difference is the matched configuration minus U, paired over decisions; 40 pairs):
+
+| U configuration | U compute | U regret | variant | cheapest matching configuration | its compute | saving (GPU-h) [95% CI] | share of U's compute [95% CI] | resamples without a match | regret difference [95% CI] |
+|---|---|---|---|---|---|---|---|---|---|
+| factor 2, rungs 1,2,3 | 0.158 | 1.37 | I0 | factor 2, rungs 1,2,3 | 0.188 | -0.029 [-0.038, -0.020] | -0.185 [-0.190, -0.181] | 0 | -0.02 [-0.03, -0.01] |
+| factor 2, rungs 1,2,3 | 0.158 | 1.37 | I1a | factor 2, start 3 | 0.251 | -0.092 [-0.102, 0.059] | -0.584 [-0.619, 0.363] | 4542 | -0.00 [-0.91, 0.66] |
+| factor 2, rungs 1,2,3 | 0.158 | 1.37 | I1b | none | n/a | n/a [0.062, 0.110] | n/a [0.649, 0.656] | 9903 | n/a |
+| factor 2, rungs 1,2,3 | 0.158 | 1.37 | I2 | none | n/a | n/a [-0.326, 0.005] | n/a [-2.326, 0.039] | 9477 | n/a |
+| factor 2, rungs 1,2,3 | 0.158 | 1.37 | I3 | factor 2, rungs 1,2,3 | 0.191 | -0.032 [-0.473, -0.009] | -0.204 [-2.335, -0.055] | 94 | -0.02 [-0.08, 0.06] |
+| factor 2, start 1 | 0.183 | 1.45 | I0 | factor 2, rungs 1,2,3 | 0.188 | -0.005 [-0.007, 0.041] | -0.026 [-0.036, 0.181] | 0 | -0.10 [-0.34, 0.06] |
+| factor 2, start 1 | 0.183 | 1.45 | I1a | factor 2, start 3 | 0.251 | -0.068 [-0.080, 0.078] | -0.370 [-0.399, 0.448] | 3096 | -0.08 [-0.90, 0.41] |
+| factor 2, start 1 | 0.183 | 1.45 | I1b | none | n/a | n/a [0.080, 0.136] | n/a [0.698, 0.701] | 9920 | n/a |
+| factor 2, start 1 | 0.183 | 1.45 | I2 | none | n/a | n/a [-0.240, 0.023] | n/a [-1.731, 0.171] | 9627 | n/a |
+| factor 2, start 1 | 0.183 | 1.45 | I3 | factor 2, rungs 1,2,3 | 0.191 | -0.008 [-0.348, 0.025] | -0.042 [-1.822, 0.126] | 46 | -0.10 [-0.34, 0.06] |
+| factor 2, start 2 | 0.364 | 1.35 | I0 | factor 2, rungs 1,2,3 | 0.188 | 0.176 [-0.036, 0.245] | 0.484 [-0.080, 0.577] | 0 | -0.00 [-0.20, 0.14] |
+| factor 2, start 2 | 0.364 | 1.35 | I1a | none | n/a | n/a [0.083, 0.306] | n/a [0.298, 0.723] | 4987 | n/a |
+| factor 2, start 2 | 0.364 | 1.35 | I1b | none | n/a | n/a [0.193, 0.414] | n/a [0.849, 0.849] | 9889 | n/a |
+| factor 2, start 2 | 0.364 | 1.35 | I2 | none | n/a | n/a [-0.027, 0.221] | n/a [-0.084, 0.584] | 9369 | n/a |
+| factor 2, start 2 | 0.364 | 1.35 | I3 | factor 3, start 1 | 0.198 | 0.166 [-0.214, 0.225] | 0.456 [-0.465, 0.542] | 0 | -0.05 [-0.21, 0.07] |
+| factor 2, start 3 | 0.498 | 1.09 | I0 | factor 3, start 3 | 0.502 | -0.004 [-0.025, 0.442] | -0.008 [-0.058, 0.695] | 76 | -0.14 [-0.29, 0.02] |
+| factor 2, start 3 | 0.498 | 1.09 | I1a | none | n/a | n/a [0.147, 0.511] | n/a [0.488, 0.800] | 7994 | n/a |
+| factor 2, start 3 | 0.498 | 1.09 | I1b | none | n/a | n/a [0.271, 0.603] | n/a [0.887, 0.891] | 9889 | n/a |
+| factor 2, start 3 | 0.498 | 1.09 | I2 | none | n/a | n/a [0.060, 0.417] | n/a [0.202, 0.693] | 9877 | n/a |
+| factor 2, start 3 | 0.498 | 1.09 | I3 | factor 3, start 3 | 0.528 | -0.031 [-0.040, 0.412] | -0.062 [-0.085, 0.674] | 16 | -0.22 [-0.36, -0.04] |
+| factor 3, rungs 1,2 (of 1,2,3) | 0.122 | 1.56 | I0 | factor 3, rungs 1,2 (of 1,2,3) | 0.151 | -0.029 [-0.066, -0.026] | -0.241 [-0.544, -0.236] | 0 | -0.00 [-0.00, 0.00] |
+| factor 3, rungs 1,2 (of 1,2,3) | 0.122 | 1.56 | I1a | factor 2, start 3 | 0.251 | -0.129 [-0.149, 0.024] | -1.056 [-1.115, 0.185] | 3015 | -0.19 [-1.33, 0.55] |
+| factor 3, rungs 1,2 (of 1,2,3) | 0.122 | 1.56 | I1b | none | n/a | n/a [0.011, 0.073] | n/a [0.145, 0.557] | 9814 | n/a |
+| factor 3, rungs 1,2 (of 1,2,3) | 0.122 | 1.56 | I2 | none | n/a | n/a [-0.331, -0.017] | n/a [-3.110, -0.231] | 8783 | n/a |
+| factor 3, rungs 1,2 (of 1,2,3) | 0.122 | 1.56 | I3 | factor 3, rungs 1,2 (of 1,2,3) | 0.166 | -0.044 [-0.087, -0.029] | -0.362 [-0.559, -0.313] | 5 | -0.05 [-0.13, 0.04] |
+| factor 3, start 1 | 0.158 | 1.28 | I0 | factor 3, start 1 | 0.188 | -0.029 [-0.396, -0.020] | -0.186 [-2.190, -0.181] | 0 | -0.00 [-0.04, 0.03] |
+| factor 3, start 1 | 0.158 | 1.28 | I1a | none | n/a | n/a [-0.095, 0.067] | n/a [-0.616, 0.368] | 5817 | n/a |
+| factor 3, start 1 | 0.158 | 1.28 | I1b | none | n/a | n/a [0.066, 0.110] | n/a [0.655, 0.657] | 9920 | n/a |
+| factor 3, start 1 | 0.158 | 1.28 | I2 | none | n/a | n/a [-0.173, 0.005] | n/a [-1.475, 0.056] | 9649 | n/a |
+| factor 3, start 1 | 0.158 | 1.28 | I3 | factor 3, start 2 | 0.367 | -0.208 [-0.476, -0.027] | -1.317 [-2.349, -0.216] | 0 | -0.06 [-0.48, 0.24] |
+| factor 3, start 2 | 0.315 | 1.32 | I0 | factor 3, start 1 | 0.188 | 0.127 [-0.188, 0.211] | 0.404 [-0.598, 0.520] | 0 | -0.04 [-0.17, 0.12] |
+| factor 3, start 2 | 0.315 | 1.32 | I1a | none | n/a | n/a [0.044, 0.255] | n/a [0.188, 0.681] | 5259 | n/a |
+| factor 3, start 2 | 0.315 | 1.32 | I1b | none | n/a | n/a [0.163, 0.350] | n/a [0.826, 0.827] | 9889 | n/a |
+| factor 3, start 2 | 0.315 | 1.32 | I2 | none | n/a | n/a [-0.117, 0.171] | n/a [-0.658, 0.522] | 9664 | n/a |
+| factor 3, start 2 | 0.315 | 1.32 | I3 | factor 3, start 1 | 0.198 | 0.117 [-0.062, 0.187] | 0.373 [-0.181, 0.493] | 0 | -0.02 [-0.17, 0.12] |
+| factor 3, start 3 | 0.472 | 0.94 | I0 | none | n/a | n/a [-0.046, 0.372] | n/a [-0.114, 0.602] | 5894 | n/a |
+| factor 3, start 3 | 0.472 | 0.94 | I1a | none | n/a | n/a [0.121, 0.461] | n/a [0.463, 0.789] | 9797 | n/a |
+| factor 3, start 3 | 0.472 | 0.94 | I1b | none | n/a | n/a [0.255, 0.380] | n/a [0.881, 0.884] | 9953 | n/a |
+| factor 3, start 3 | 0.472 | 0.94 | I2 | none | n/a | n/a [0.195, 0.242] | n/a [0.673, 0.674] | 9976 | n/a |
+| factor 3, start 3 | 0.472 | 0.94 | I3 | factor 3, start 3 | 0.528 | -0.056 [-0.075, -0.036] | -0.119 [-0.143, -0.091] | 0 | -0.06 [-0.13, -0.01] |
+
+The static H-score choice (2.59): the cheapest U configuration with mean regret at most this is factor 3, rungs 1,2 (of 1,2,3) at 0.122 GPU-h per decision (1.56; 95% CI of that compute with the match redone in each resample [0.100, 0.354], no match in 4 of 10,000 resamples).
+
+#### quicktune (top-1 points)
+
+90 decisions, 36 configurations (6 variants: U uninformed (random order); I0 tie-break only; I1a prune to ceil(n/2); I1b prune to ceil(n/4); I2 prior in the ranking; I3 protected pick).
+
+Zero regret counts decisions whose pick has zero regret; for U it is the expected count over the random orders (each decision adds its share of zero-regret orders).
+
+| variant | factor | rungs | compute (GPU-h) | regret [95% CI] | normalized | zero regret | excess over the noise floor [95% CI] | frontier |
+|---|---|---|---|---|---|---|---|---|
+| U | 2 | start 1 | 0.402 | 11.15 [6.52, 16.41] | 0.255 | 30.2 | -12.47 [-17.76, -7.24] |  |
+| U | 2 | start 2 | 0.912 | 3.87 [1.13, 7.46] | 0.088 | 65.0 | -19.74 [-24.79, -14.75] |  |
+| U | 2 | start 3 | 1.441 | 2.88 [0.17, 7.63] | 0.066 | 78.0 | -20.74 [-25.81, -15.28] |  |
+| U | 3 | start 1 | 0.279 | 11.81 [6.93, 17.93] | 0.270 | 26.6 | -11.81 [-17.46, -5.75] |  |
+| U | 3 | start 2 | 0.646 | 5.58 [2.66, 9.12] | 0.127 | 47.1 | -18.04 [-23.29, -12.81] | yes |
+| U | 3 | start 3 | 0.969 | 3.62 [0.26, 9.11] | 0.083 | 72.0 | -19.99 [-25.42, -14.04] |  |
+| I0 | 2 | start 1 | 0.417 | 9.30 [5.42, 13.56] | 0.213 | 36.0 | -14.31 [-19.41, -9.15] |  |
+| I0 | 2 | start 2 | 0.932 | 2.51 [0.72, 4.72] | 0.057 | 69.0 | -21.11 [-25.91, -16.21] | yes |
+| I0 | 2 | start 3 | 1.459 | 2.67 [0.08, 7.31] | 0.061 | 78.0 | -20.95 [-25.95, -15.55] |  |
+| I0 | 3 | start 1 | 0.287 | 11.65 [6.68, 17.76] | 0.266 | 27.0 | -11.96 [-17.68, -5.90] |  |
+| I0 | 3 | start 2 | 0.657 | 4.28 [2.13, 6.77] | 0.098 | 48.0 | -19.34 [-24.50, -14.11] | yes |
+| I0 | 3 | start 3 | 0.987 | 3.43 [0.26, 8.53] | 0.078 | 72.0 | -20.19 [-25.46, -14.55] |  |
+| I1a | 2 | start 1 | 0.215 | 13.17 [8.26, 18.27] | 0.301 | 30.0 | -10.45 [-16.39, -4.33] |  |
+| I1a | 2 | start 2 | 0.485 | 7.51 [3.68, 12.65] | 0.172 | 39.0 | -16.10 [-21.68, -10.39] | yes |
+| I1a | 2 | start 3 | 0.752 | 5.13 [1.59, 10.22] | 0.117 | 54.0 | -18.49 [-23.89, -12.92] |  |
+| I1a | 3 | start 1 | 0.225 | 14.93 [8.59, 22.26] | 0.341 | 27.0 | -8.68 [-15.13, -1.75] |  |
+| I1a | 3 | start 2 | 0.502 | 5.77 [3.26, 8.57] | 0.132 | 42.0 | -17.85 [-22.97, -12.60] | yes |
+| I1a | 3 | start 3 | 0.767 | 5.12 [1.55, 10.23] | 0.117 | 55.0 | -18.50 [-23.66, -13.10] |  |
+| I1b | 2 | start 1 | 0.090 | 30.30 [20.72, 40.39] | 0.692 | 17.0 | 6.68 [-2.51, 16.14] | yes |
+| I1b | 2 | start 2 | 0.182 | 10.45 [4.50, 17.90] | 0.239 | 45.0 | -13.16 [-20.31, -5.33] | yes |
+| I1b | 2 | start 3 | 0.279 | 7.83 [2.74, 14.70] | 0.179 | 51.0 | -15.79 [-22.09, -8.93] | yes |
+| I1b | 3 | start 1 | 0.066 | 32.94 [23.14, 43.48] | 0.753 | 9.0 | 9.33 [-0.20, 19.32] | yes |
+| I1b | 3 | start 2 | 0.132 | 19.26 [10.39, 29.44] | 0.440 | 39.0 | -4.36 [-14.47, 6.46] | yes |
+| I1b | 3 | start 3 | 0.206 | 8.50 [3.14, 15.47] | 0.194 | 48.0 | -15.12 [-21.69, -8.07] | yes |
+| I2 | 2 | start 1 | 0.481 | 42.73 [32.54, 52.98] | 0.976 | 4.0 | 19.11 [10.65, 27.37] |  |
+| I2 | 2 | start 2 | 1.020 | 39.83 [29.58, 50.24] | 0.910 | 8.0 | 16.21 [8.04, 24.58] |  |
+| I2 | 2 | start 3 | 1.546 | 40.08 [29.76, 50.73] | 0.916 | 6.0 | 16.46 [8.00, 25.24] |  |
+| I2 | 3 | start 1 | 0.335 | 28.36 [18.01, 39.35] | 0.648 | 28.0 | 4.75 [-3.60, 13.38] |  |
+| I2 | 3 | start 2 | 0.728 | 29.48 [17.65, 41.27] | 0.674 | 29.0 | 5.86 [-4.48, 16.10] |  |
+| I2 | 3 | start 3 | 1.103 | 24.48 [13.83, 36.08] | 0.559 | 30.0 | 0.87 [-8.85, 11.41] |  |
+| I3 | 2 | start 1 | 0.429 | 9.30 [5.42, 13.56] | 0.213 | 36.0 | -14.31 [-19.41, -9.15] |  |
+| I3 | 2 | start 2 | 0.954 | 2.23 [0.46, 4.42] | 0.051 | 72.0 | -21.39 [-26.05, -16.65] | yes |
+| I3 | 2 | start 3 | 1.473 | 2.67 [0.08, 7.31] | 0.061 | 78.0 | -20.95 [-25.95, -15.55] |  |
+| I3 | 3 | start 1 | 0.300 | 11.65 [6.68, 17.76] | 0.266 | 27.0 | -11.96 [-17.68, -5.90] |  |
+| I3 | 3 | start 2 | 0.679 | 3.56 [1.68, 5.74] | 0.081 | 51.0 | -20.06 [-24.98, -14.97] | yes |
+| I3 | 3 | start 3 | 1.030 | 2.82 [0.11, 7.55] | 0.065 | 72.0 | -20.79 [-25.83, -15.36] |  |
+
+Regret at matched compute (each informed configuration against the U configuration at the nearest compute, ties to the lower; difference informed minus U, paired over decisions):
+
+| variant | factor | rungs | compute | U at nearest compute | U compute | regret difference [95% CI] |
+|---|---|---|---|---|---|---|
+| I0 | 2 | start 1 | 0.417 | factor 2, start 1 | 0.402 | -1.85 [-6.09, 0.60] |
+| I0 | 2 | start 2 | 0.932 | factor 2, start 2 | 0.912 | -1.36 [-4.31, 0.29] |
+| I0 | 2 | start 3 | 1.459 | factor 2, start 3 | 1.441 | -0.21 [-0.57, 0.00] |
+| I0 | 3 | start 1 | 0.287 | factor 3, start 1 | 0.279 | -0.16 [-1.29, 1.35] |
+| I0 | 3 | start 2 | 0.657 | factor 3, start 2 | 0.646 | -1.30 [-3.95, 0.05] |
+| I0 | 3 | start 3 | 0.987 | factor 3, start 3 | 0.969 | -0.19 [-0.58, 0.00] |
+| I1a | 2 | start 1 | 0.215 | factor 3, start 1 | 0.279 | 1.36 [-5.39, 6.70] |
+| I1a | 2 | start 2 | 0.485 | factor 2, start 1 | 0.402 | -3.63 [-7.07, -0.66] |
+| I1a | 2 | start 3 | 0.752 | factor 3, start 2 | 0.646 | -0.45 [-3.38, 2.55] |
+| I1a | 3 | start 1 | 0.225 | factor 3, start 1 | 0.279 | 3.12 [0.19, 6.45] |
+| I1a | 3 | start 2 | 0.502 | factor 2, start 1 | 0.402 | -5.38 [-10.79, -0.86] |
+| I1a | 3 | start 3 | 0.767 | factor 3, start 2 | 0.646 | -0.46 [-3.41, 2.62] |
+| I1b | 2 | start 1 | 0.090 | factor 3, start 1 | 0.279 | 18.49 [9.88, 28.06] |
+| I1b | 2 | start 2 | 0.182 | factor 3, start 1 | 0.279 | -1.35 [-6.45, 3.97] |
+| I1b | 2 | start 3 | 0.279 | factor 3, start 1 | 0.279 | -3.98 [-9.24, 1.35] |
+| I1b | 3 | start 1 | 0.066 | factor 3, start 1 | 0.279 | 21.14 [12.11, 31.02] |
+| I1b | 3 | start 2 | 0.132 | factor 3, start 1 | 0.279 | 7.45 [-0.20, 16.01] |
+| I1b | 3 | start 3 | 0.206 | factor 3, start 1 | 0.279 | -3.31 [-8.68, 2.14] |
+| I2 | 2 | start 1 | 0.481 | factor 2, start 1 | 0.402 | 31.58 [21.93, 41.43] |
+| I2 | 2 | start 2 | 1.020 | factor 3, start 3 | 0.969 | 36.20 [25.86, 46.72] |
+| I2 | 2 | start 3 | 1.546 | factor 2, start 3 | 1.441 | 37.20 [27.09, 47.66] |
+| I2 | 3 | start 1 | 0.335 | factor 3, start 1 | 0.279 | 16.55 [6.29, 27.69] |
+| I2 | 3 | start 2 | 0.728 | factor 3, start 2 | 0.646 | 23.90 [12.28, 35.40] |
+| I2 | 3 | start 3 | 1.103 | factor 3, start 3 | 0.969 | 20.86 [10.90, 31.97] |
+| I3 | 2 | start 1 | 0.429 | factor 2, start 1 | 0.402 | -1.85 [-6.09, 0.60] |
+| I3 | 2 | start 2 | 0.954 | factor 3, start 3 | 0.969 | -1.39 [-7.08, 2.46] |
+| I3 | 2 | start 3 | 1.473 | factor 2, start 3 | 1.441 | -0.21 [-0.57, 0.00] |
+| I3 | 3 | start 1 | 0.300 | factor 3, start 1 | 0.279 | -0.16 [-1.29, 1.35] |
+| I3 | 3 | start 2 | 0.679 | factor 3, start 2 | 0.646 | -2.02 [-5.37, 0.03] |
+| I3 | 3 | start 3 | 1.030 | factor 3, start 3 | 0.969 | -0.80 [-2.20, 0.00] |
+
+Compute saved at matched regret (for each U configuration, the cheapest configuration of each informed variant with mean regret at most U's; saving is U's compute minus that configuration's; intervals from amendment 1: the match is redone in each of the 10,000 resamples, percentiles over the resamples with a match; the regret difference is the matched configuration minus U, paired over decisions; 30 pairs):
+
+| U configuration | U compute | U regret | variant | cheapest matching configuration | its compute | saving (GPU-h) [95% CI] | share of U's compute [95% CI] | resamples without a match | regret difference [95% CI] |
+|---|---|---|---|---|---|---|---|---|---|
+| factor 2, start 1 | 0.402 | 11.15 | I0 | factor 2, start 1 | 0.417 | -0.015 [-0.255, 0.131] | -0.038 [-0.641, 0.314] | 0 | -1.85 [-6.09, 0.60] |
+| factor 2, start 1 | 0.402 | 11.15 | I1a | factor 2, start 2 | 0.485 | -0.084 [-0.120, 0.199] | -0.208 [-0.324, 0.480] | 0 | -3.63 [-7.07, -0.66] |
+| factor 2, start 1 | 0.402 | 11.15 | I1b | factor 2, start 2 | 0.182 | 0.220 [0.113, 0.270] | 0.548 [0.291, 0.660] | 1265 | -0.69 [-6.65, 5.24] |
+| factor 2, start 1 | 0.402 | 11.15 | I2 | none | n/a | n/a [-0.752, -0.316] | n/a [-2.022, -0.766] | 9901 | n/a |
+| factor 2, start 1 | 0.402 | 11.15 | I3 | factor 2, start 1 | 0.429 | -0.028 [-0.278, 0.119] | -0.069 [-0.699, 0.284] | 0 | -1.85 [-6.09, 0.60] |
+| factor 2, start 2 | 0.912 | 3.87 | I0 | factor 2, start 2 | 0.932 | -0.020 [-0.106, 0.287] | -0.022 [-0.119, 0.304] | 0 | -1.36 [-4.31, 0.29] |
+| factor 2, start 2 | 0.912 | 3.87 | I1a | none | n/a | n/a [0.129, 0.447] | n/a [0.145, 0.478] | 6581 | n/a |
+| factor 2, start 2 | 0.912 | 3.87 | I1b | none | n/a | n/a [0.601, 0.777] | n/a [0.679, 0.801] | 9590 | n/a |
+| factor 2, start 2 | 0.912 | 3.87 | I2 | none | n/a | n/a n/a | n/a n/a | 10000 | n/a |
+| factor 2, start 2 | 0.912 | 3.87 | I3 | factor 3, start 2 | 0.679 | 0.233 [-0.130, 0.269] | 0.255 [-0.143, 0.283] | 0 | -0.31 [-4.13, 2.79] |
+| factor 2, start 3 | 1.441 | 2.88 | I0 | factor 2, start 2 | 0.932 | 0.508 [-0.034, 0.993] | 0.353 [-0.023, 0.703] | 0 | -0.37 [-5.75, 3.35] |
+| factor 2, start 3 | 1.441 | 2.88 | I1a | none | n/a | n/a [0.817, 1.178] | n/a [0.618, 0.840] | 8500 | n/a |
+| factor 2, start 3 | 1.441 | 2.88 | I1b | none | n/a | n/a [1.136, 1.264] | n/a [0.798, 0.875] | 9992 | n/a |
+| factor 2, start 3 | 1.441 | 2.88 | I2 | none | n/a | n/a n/a | n/a n/a | 10000 | n/a |
+| factor 2, start 3 | 1.441 | 2.88 | I3 | factor 2, start 2 | 0.954 | 0.486 [-0.044, 0.984] | 0.337 [-0.031, 0.696] | 0 | -0.65 [-6.05, 3.12] |
+| factor 3, start 1 | 0.279 | 11.81 | I0 | factor 3, start 1 | 0.287 | -0.007 [-0.390, -0.001] | -0.025 [-1.391, -0.003] | 0 | -0.16 [-1.29, 1.35] |
+| factor 3, start 1 | 0.279 | 11.81 | I1a | factor 2, start 2 | 0.485 | -0.206 [-0.238, 0.076] | -0.736 [-0.903, 0.265] | 0 | -4.30 [-7.58, -1.33] |
+| factor 3, start 1 | 0.279 | 11.81 | I1b | factor 2, start 2 | 0.182 | 0.098 [0.012, 0.141] | 0.350 [0.041, 0.506] | 623 | -1.35 [-6.45, 3.97] |
+| factor 3, start 1 | 0.279 | 11.81 | I2 | none | n/a | n/a [-0.871, -0.063] | n/a [-3.480, -0.224] | 9886 | n/a |
+| factor 3, start 1 | 0.279 | 11.81 | I3 | factor 3, start 1 | 0.300 | -0.021 [-0.411, -0.012] | -0.074 [-1.472, -0.040] | 0 | -0.16 [-1.29, 1.35] |
+| factor 3, start 2 | 0.646 | 5.58 | I0 | factor 3, start 2 | 0.657 | -0.012 [-0.298, 0.221] | -0.018 [-0.467, 0.345] | 0 | -1.30 [-3.95, 0.05] |
+| factor 3, start 2 | 0.646 | 5.58 | I1a | factor 2, start 3 | 0.752 | -0.107 [-0.142, 0.189] | -0.165 [-0.225, 0.286] | 1371 | -0.45 [-3.38, 2.55] |
+| factor 3, start 2 | 0.646 | 5.58 | I1b | none | n/a | n/a [0.337, 0.502] | n/a [0.544, 0.735] | 8010 | n/a |
+| factor 3, start 2 | 0.646 | 5.58 | I2 | none | n/a | n/a n/a | n/a n/a | 10000 | n/a |
+| factor 3, start 2 | 0.646 | 5.58 | I3 | factor 3, start 2 | 0.679 | -0.034 [-0.309, 0.211] | -0.053 [-0.481, 0.329] | 0 | -2.02 [-5.37, 0.03] |
+| factor 3, start 3 | 0.969 | 3.62 | I0 | factor 2, start 2 | 0.932 | 0.036 [-0.026, 0.533] | 0.038 [-0.027, 0.562] | 0 | -1.11 [-6.80, 2.69] |
+| factor 3, start 3 | 0.969 | 3.62 | I1a | none | n/a | n/a [0.203, 0.704] | n/a [0.211, 0.758] | 7044 | n/a |
+| factor 3, start 3 | 0.969 | 3.62 | I1b | none | n/a | n/a [0.665, 0.849] | n/a [0.703, 0.821] | 9899 | n/a |
+| factor 3, start 3 | 0.969 | 3.62 | I2 | none | n/a | n/a n/a | n/a n/a | 10000 | n/a |
+| factor 3, start 3 | 0.969 | 3.62 | I3 | factor 3, start 2 | 0.679 | 0.289 [-0.071, 0.524] | 0.299 [-0.074, 0.551] | 0 | -0.06 [-5.87, 3.83] |
+
+The static H-score choice (40.56): the cheapest U configuration with mean regret at most this is factor 3, start 1 at 0.279 GPU-h per decision (11.81; 95% CI of that compute with the match redone in each resample [0.254, 0.306], no match in 0 of 10,000 resamples).
+
+Limitations: offline replay of recorded curves; StudentBERT has 7 targets and NLP 5 tasks; on Quick-Tune the outcome comes from the same curves as the signal, its scoring is off the axis and its noise floor measures a hyperparameter draw, not a seed; several variants are compared without a multiplicity correction; successive halving at the 12.27 rungs was known before.
+
+Files: prior_informed_halving_r3.tsv 5a9ce3dccc911e96524e3c2cc692d9c9
+
+_Read: the score's compute value differs by domain and by variant. The static H-score pick's regret
+(0.0012 test AUC on StudentBERT, 2.59 points on NLP, 40.56 top-1 points on Quick-Tune) is reached,
+with a mean regret at or below it (no interval for that difference), by the cheapest uninformed (U)
+configuration tested in each domain: 0.068 GPU-h per decision on StudentBERT (regret 0.0008; [0.019,
+0.144], no match in 65 of 10,000 resamples), 0.122 on NLP (1.56; [0.100, 0.354], 4 without a match)
+and 0.279 on Quick-Tune (11.81; [0.254, 0.306]); no cheaper schedule was tested, so these are upper
+bounds on the compute needed. At matched compute (the U configuration at the nearest compute, not an
+equal one), no informed configuration on StudentBERT has a lower regret than U with an interval that
+excludes zero (0 of 30), and two have a higher one (I1a and I2 at factor 2, start 1: 0.0005 [0.0001,
+0.0010] and 0.0006 [0.0001, 0.0011]). On NLP 15 of 40 have a higher regret (I1b at 8 of 8, 0.95 to
+0.98, for example 0.98 [0.05, 2.02]; I2 at 5 of 8, 1.10 [0.27, 2.17] to 1.61 [0.19, 3.07]; I0 and I3
+at factor 3, rungs 1,2: 0.19 [0.02, 0.42] and 0.23 [0.04, 0.49]) and 1 has a lower one (I3 at factor
+3, start 3: -0.22 [-0.36, -0.04], at 0.528 against U's 0.498 GPU-h). On Quick-Tune 9 of 30 have a
+higher regret (I2 at 6 of 6, 16.55 [6.29, 27.69] to 37.20 [27.09, 47.66]; I1b at start 1, 18.49
+[9.88, 28.06] and 21.14 [12.11, 31.02]; I1a at factor 3, start 1, 3.12 [0.19, 6.45]) and 2 a lower
+one (I1a at start 2: -3.63 [-7.07, -0.66] and -5.38 [-10.79, -0.86], at 0.485 and 0.502 against U's
+0.402 GPU-h). At matched regret, each saving interval covers only the resamples with a match. On
+StudentBERT, against factor 2, start 5 (0.394 GPU-h, regret 0.0013) every informed variant saves
+0.318 to 0.367 GPU-h (5 of 5; for example I1b 0.367 [0.112, 0.815]), but U's own factor 3, start 1
+(0.068 GPU-h, 0.0008) also has a lower regret, and I0 (the score as a tie-break only) saves 0.319,
+so changing U's schedule alone reaches a lower regret at less compute than I0, I2 and I3 (0.068
+against 0.076 GPU-h); against U's cheapest configuration (factor 3, start 1) only I1b saves with an
+interval above zero (0.011 [0.001, 0.086], no match in 216 of 10,000 resamples), and I0, I2 and I3
+cost more (-0.008 each, about the scoring time; for example I0 -0.008 [-0.011, -0.005]). On NLP none
+of the 18 of 40 pairs with a full-data match saves compute with an interval above zero; the 14
+intervals above zero belong to pairs without a full-data match, with 4987 to 9976 of 10,000
+resamples without a match; where I0 matches (7 of 8), it costs more at 5 (interval below zero at 3,
+for example -0.029 [-0.038, -0.020]). On Quick-Tune only I1b saves compute with a full-data match
+and an interval above zero (0.220 [0.113, 0.270], 1265 without a match; 0.098 [0.012, 0.141], 623).
+100 matched-compute and 100 matched-regret pairs are compared without a multiplicity correction,
+StudentBERT has 7 targets and NLP 5 tasks, and on Quick-Tune the outcome comes from the same curves
+as the signal and the scoring is off the axis._
 
 ## 13. Cross-domain check: NLP encoder selection (Bassignana et al., EMNLP 2022; analysis/task4_evaluate.py, analysis/task4_ceiling.py; /projects/algl/dai.hany/task4/)
 
@@ -6819,3 +7313,92 @@ _Read: with equal-tail intervals the upper ends in six table cells of 14.2, 14.5
 move to the next lower resample (the KT LogME gap to +0.4371, the epoch 2 validation proxy to
 +0.7245, the KT H-score layer-mean gap to +0.4694); no point value, lower end or leave-one-out range
 changes, no reading's conclusion changes, and every interval said to exclude zero still does._
+
+### 15.10 Older NLP bootstrap intervals rechecked (12.16, 12.18, 12.19, 12.29); two method notes (1, 6)
+
+Task: 15.9 left open the upper end of the bootstrap intervals in the older NLP scripts that 12.16,
+12.18 and 12.19 rest on, and a recheck on 2026-12-19 found a related index in the script of 12.29.
+Evidence class: post hoc check, descriptive; the two notes are read from the code and the git
+history. The five expressions, each in a file whose md5 RESULTS.md cites:
+analysis/nlp_option1_supplement.py line 71 (cluster_boot, 12.16) and analysis/phase2_eval.py line
+170 (boot, 12.18, and 12.19 through phase3_eval) take sorted index min(n - 1, int(0.975 n)) of the n
+kept resamples, one above the equal-tail index (n minus 1 minus int(0.025 n)) when 0.025 n is a
+whole number; analysis/phase2_supplement.py line 64 (cluster_ci, the 12.18 supplement) and
+analysis/phase3_eval.py line 73 (diff_ci, 12.19) take index int(0.975 BOOTS), 19500 of 20000
+resamples (neither function drops one), one above the equal-tail index 19499;
+analysis/nlp_budget_extension.py line 141 (paired_boot, 12.29) takes index int(0.975 n) - 1, one
+below the equal-tail index when 0.025 n is not a whole number. Lower ends are unaffected. The other
+bootstrap intervals of 12.29 come from analysis/regret_compute.py boot_ci (line 319; its md5 is
+cited in 12.29), which takes index int(0.975 BOOT) - 1 = 9749 of 10000 resamples with none dropped,
+the equal-tail index; this check does not patch it. The Wilson intervals of 12.16, 12.18 and 12.19
+are not bootstrap intervals and are outside this check. analysis/ci_recompute_v2.py checks each
+script's cited md5, replaces only that one expression by a call that prints the kept count n, the
+equal-tail lower end, the old upper end and the equal-tail upper end (analysis/intervals.py,
+equal_tail) and returns the equal-tail value, and runs the script's own main on its recorded inputs;
+for 12.19 it loads the patched phase2_eval first, since phase3_eval imports it. The recomputes ran
+on the cluster at commit 1c3446e (the clone's HEAD after the pull; the logs print no commit, and the
+wrapper checks the five script md5s itself): job 12739937 (12.16), job 12739951 (12.18 with its
+supplement, and 12.19) and job 12739907 (12.29).
+
+Result: in all 106 printed interval computations (some repeat a recorded interval) the old and the
+equal-tail upper ends are the same value: 10 of 10 for 12.16 (kept counts 19766 to 20000), 92 of 92
+for 12.18 with its supplement and 12.19 (hook labels phase2_eval.boot 50, of which 26 in the 12.18
+run and 24 in the 12.19 run; phase2_supplement.cluster_ci 24; phase3_eval.diff_ci 18; 20000 kept
+each) and 4 of 4 for 12.29 (kept counts 9998 and 10000). The two indices differ in 95 of the 106 (1
+of 10 for 12.16, 92 of 92 for 12.18 and 12.19, 2 of 4 for 12.29), and there the sorted resamples
+hold the same value at both positions. Every table and report the recomputes wrote has the md5 that
+RESULTS.md cites for it, so equal-tail upper ends in the five expressions change no recorded number
+of 12.16, 12.18, 12.19 or 12.29.
+
+Files (md5): analysis/ci_recompute_v2.py b460b8464e64b9ae8d17d7c61a22074e,
+tests/test_ci_recompute_v2.py 2e0dc4bbdd27d9ecac15f99f55577437, analysis/intervals.py
+967f98569941d0c66223244dd6698543, src/models/akt.py 5752efca3657c8e8cc6be9b0b41e212c,
+slurm/w6_probe.sbatch 53828d83b8efda57ab8c86c555a68b9a, slurm/w6_probe2.sbatch
+79efa2b198a0285e05a15a0baa4e4d77, analysis/regret_compute.py fd4288700ffd9af74fe92911371935ae,
+analysis/nlp_option1_supplement.py b6de6a5e5859dfe02fb9b5df9cdc182c, analysis/phase2_eval.py
+d0ecd67479378b4d3dcbf3457253f5dc, analysis/phase2_supplement.py bf1756e7072fd077aad769a4f452b50c,
+analysis/phase3_eval.py a143007d38fe0a72bbd6c80e833bf37b, analysis/nlp_budget_extension.py
+39d08a0959e4f99f5c01510912b2b840, nlp_option1_supplement.tsv 58b7229abe69d88bb0dea920e77e7c93,
+nlp_option1_supplement_report.md d404e124397cd141a82c431874bb0df7, p2_eval_choices.tsv
+21df978b07059d31198046609f88e1d0, p2_eval_report.md 205f72d95e20cf2208a51428175a2e86,
+p2_supplement_report.md fb051bca22405d4d505d06b46f2b695d, p3_eval_choices.tsv
+e92570b7749f3fe4deab19f4250a7670, p3_eval_report.md 0532591f84e64d2b2634b07faa7b0aee,
+nlp_budget_extension.tsv adb591aa86fbaed5a606da575b2c288f, nlp_budget_extension_references.tsv
+2e655e0112e3d896d70a75f36579b0e0, nlp_budget_extension_report.md 6737d85651b7bedb453967c3674e1333,
+ci_v2_nlp_12739937.log b3bf86ee360986e0deba0d7181328eb2, ci_v2_p23_12739951.log
+1871773c2002f0940c5cfa609e593bf9, ci_v2_budget_12739907.log 9ba59ba3e337e0b14651b7d63d1eddf8; the
+recompute outputs and logs are kept on the cluster in /home/dai.hany/ci_r3_2026-12-19.zip.
+
+Check lines, verbatim from the recompute logs:
+
+- ci_v2_nlp_12739937.log: `wrote nlp_option1_supplement.tsv and nlp_option1_supplement_report.md md5 d404e124397cd141a82c431874bb0df7`
+- ci_v2_p23_12739951.log: `full framework, epoch 1: mean regret 1.95 against 2.37 for H-score; wrote p2_eval_choices.tsv and p2_eval_report.md md5 205f72d95e20cf2208a51428175a2e86`
+- ci_v2_p23_12739951.log: `wrote p2_supplement_report.md md5 fb051bca22405d4d505d06b46f2b695d`
+- ci_v2_p23_12739951.log: `primary: full framework at epoch 3 minus H-score -1.09 [-3.02, +0.00], does not hold; wrote p3_eval_choices.tsv and p3_eval_report.md md5 0532591f84e64d2b2634b07faa7b0aee`
+- ci_v2_budget_12739907.log: `wrote nlp_budget_extension.tsv, nlp_budget_extension_references.tsv and nlp_budget_extension_report.md md5 6737d85651b7bedb453967c3674e1333`
+- ci_v2_budget_12739907.log: `ci_v2 nlp_budget_extension.paired_boot n=9998 lo=-0.020482615733857817 hi_old=0.4103130442169644 hi_new=0.4103130442169644`
+- ci_v2_budget_12739907.log: `ci_v2 nlp_budget_extension.paired_boot n=9998 lo=-0.010241307866928923 hi_old=0.34947510120597747 hi_new=0.34947510120597747`
+
+Notes:
+
+- W6 probe script (section 6). slurm/w6_probe.sbatch calls scripts/probe_edubert.py, a path no
+  commit holds; the v1 probe was committed as scripts/probe_edubert_v1_DEPRECATED.py (added 6637dce,
+  removed bc69195), and its line 185 prints the header `=== probe (skill-identity)`. The sbatch
+  output name (w6_probe_%j.log) matches the w6_probe_*.log pattern that the section 6 parsing caveat
+  identifies by that header as the deprecated v1 probe and excludes; no log of this sbatch is
+  pinned, and whether the committed v1 file is the one that ran is not checked.
+  slurm/w6_probe2.sbatch with scripts/probe_edubert_v2.py replaced it. No reported result rests on
+  it; section 6 quotes its accuracies (0.96 to 0.9996) only in the parsing caveat that excludes
+  them.
+- AKT input (section 1). src/models/akt.py (_rasch_interaction, lines 134 to 143) builds the
+  response stream as a start token (id 2) at position 0 and correct[t-1] at position t and adds it
+  to the embedding of skill[t], so position t pairs skill[t] with correct[t-1], as the SAINT+
+  decoder stream checked in section 1; the input at step t never holds its own answer, and the
+  attention class that every block and the retriever use (MonotonicAttention, lines 46 to 47) masks
+  later positions. Section 1 did not state this input choice. How it compares with the original AKT
+  input is not checked here. The section 1 numbers are unchanged; this is a statement of method.
+
+_Read: the 106 bootstrap interval computations of the five expressions for 12.16, 12.18, 12.19 and
+12.29 keep their upper ends under the equal-tail index (106 of 106), and the other bootstrap
+intervals of 12.29 already take the equal-tail index, so the bootstrap intervals of these sections
+stand as recorded; the two notes change no number._
