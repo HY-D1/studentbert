@@ -183,9 +183,9 @@ def summarize(recs: list[dict], key: str) -> dict:
 
 
 def verdict(pair: list[dict], sign: int) -> str:
-    if not all(sign * d["value"] > 0 for d in pair):
+    if not all(sign * d["value"] > RHO_TOL for d in pair):
         return "Not supported"
-    if all((d["lo"] if sign > 0 else -d["hi"]) > 0 for d in pair):
+    if all((d["lo"] if sign > 0 else -d["hi"]) > RHO_TOL for d in pair):
         return "Supported"
     return "Partly supported"
 
@@ -268,7 +268,8 @@ def report(res: dict, head: list[str]) -> list[str]:
           "side of zero. Partly supported: both point estimates in the predicted direction, at "
           "least one interval includes zero (inconclusive). Not supported: either point estimate "
           "in the opposite direction; a point estimate of exactly zero counts as not in the "
-          "predicted direction.", ""]
+          f"predicted direction, and so does one within {RHO_TOL} of zero (floating-point "
+          "residue of an exact zero); interval ends are compared the same way.", ""]
     for q in QUANTS:
         parts = "; ".join(f"{lab} {pb.cell(res['diffs'][lab, q], RHO, True)}"
                           for lab, _, _ in RULE_PAIRS)

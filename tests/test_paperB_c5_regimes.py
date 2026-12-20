@@ -210,6 +210,8 @@ def test_reading_rule():
     assert c5.verdict([d(0.1, 0.0, 0.2), d(0.2, 0.01, 0.3)], 1) == "Partly supported"
     assert c5.verdict([d(0.1, 0.02, 0.2), d(-0.01, -0.1, 0.05)], 1) == "Not supported"
     assert c5.verdict([d(0.0, -0.1, 0.1), d(0.2, 0.01, 0.3)], 1) == "Not supported"
+    assert c5.verdict([d(0.1, 0.02, 0.2), d(7.93e-18, -0.1, 0.1)], 1) == "Not supported"
+    assert c5.verdict([d(0.1, 1e-17, 0.2), d(0.2, 0.01, 0.3)], 1) == "Partly supported"
     assert c5.verdict([d(-0.1, -0.2, -0.02), d(-0.2, -0.3, -0.01)], -1) == "Supported"
     assert c5.verdict([d(-0.1, -0.2, 0.01), d(-0.2, -0.3, -0.01)], -1) == "Partly supported"
     assert c5.verdict([d(-0.1, -0.2, -0.02), d(0.2, 0.01, 0.3)], -1) == "Not supported"
