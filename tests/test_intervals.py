@@ -118,10 +118,30 @@ def test_recompute_patches_and_refuses_existing_out() -> None:
             sys.path.remove(d)
 
 
+def test_c4_expects_the_equal_tail_142_gap() -> None:
+    from types import SimpleNamespace
+
+    from analysis import paperB_c4_lr_sweep as c4
+    fake = SimpleNamespace(__name__="c4", REPRO_142=dict(c4.REPRO_142))
+    with contextlib.redirect_stdout(io.StringIO()):
+        rec.use_equal_tail_142(fake)
+    changed = {k for k in c4.REPRO_142 if fake.REPRO_142[k] != c4.REPRO_142[k]}
+    assert changed == {("logme", "gap")}, changed
+    assert fake.REPRO_142[("logme", "gap")].startswith("+0.2806 [+0.1412, +0.4371]")
+    assert fake.REPRO_142[("hscore", "gap")] == c4.REPRO_142[("hscore", "gap")]
+    try:
+        rec.use_equal_tail_142(fake)
+    except SystemExit as e:
+        assert "expected" in str(e), e
+    else:
+        raise AssertionError("a second override was not refused")
+
+
 def main() -> None:
     tests = [test_equal_tail, test_cluster_ci_equal_tails_and_same_draws_as_warning_metrics,
              test_cluster_ci_counts_dropped_resamples, test_boot_ci_matches_lak_draws_with_equal_tails,
-             test_wilson_z, test_recompute_patches_and_refuses_existing_out]
+             test_wilson_z, test_recompute_patches_and_refuses_existing_out,
+             test_c4_expects_the_equal_tail_142_gap]
     failed = 0
     for t in tests:
         try:

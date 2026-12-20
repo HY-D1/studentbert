@@ -9,6 +9,8 @@ from analysis import intervals as iv
 from analysis import warning_metrics as wm
 
 USAGE = "usage: cluster_ci_recompute.py <module, e.g. analysis.paperB_stats> [its arguments]"
+C4_REPRO_142 = {("logme", "gap"): ("+0.2806 [+0.1412, +0.4388]; +0.2143 to +0.3313",
+                                   "+0.2806 [+0.1412, +0.4371]; +0.2143 to +0.3313")}
 
 
 def cluster_ci(recs: list[dict], key: str, metric) -> tuple[float, float]:
@@ -32,6 +34,14 @@ def refuse_existing(args: list[str]) -> None:
         sys.exit(f"ABORT: {out}* exists; give a new --out")
 
 
+def use_equal_tail_142(mod) -> None:
+    for k, (old, new) in C4_REPRO_142.items():
+        if mod.REPRO_142.get(k) != old:
+            sys.exit(f"ABORT: {mod.__name__} REPRO_142{k} is {mod.REPRO_142.get(k)!r}, expected {old!r}")
+        mod.REPRO_142[k] = new
+        print(f"repro_142_v2 {k[0]} {k[1]}: {old} -> {new}")
+
+
 def main(argv: list[str] | None = None) -> None:
     argv = sys.argv[1:] if argv is None else argv
     if not argv or argv[0].startswith("-"):
@@ -42,6 +52,8 @@ def main(argv: list[str] | None = None) -> None:
     mod = importlib.import_module(name)
     if name == "analysis.paired_bootstrap_lak":
         mod.boot_ci = boot_ci
+    if name == "analysis.paperB_c4_lr_sweep":
+        use_equal_tail_142(mod)
     sys.argv = [str(mod.__file__), *args]
     if inspect.signature(mod.main).parameters:
         mod.main(args)
