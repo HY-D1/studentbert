@@ -6178,6 +6178,187 @@ seconds. Limits: the design's limits apply (4 targets per zoo; our features diff
 published settings; defaults not tuned on our golds); Outcome 4 compares different zoos and golds
 and is not a gate._
 
+### 14.16 C5. Adaptation regimes on knowledge tracing: probe, last block, LP-FT, full
+
+Task: Prof. Hazra (task list of 2026-11-30, Paper B): C5, measure the frozen-to-fine-tuned gap as
+adaptation deepens (linear probe, LoRA or last-block tuning, full fine-tuning, LP-FT), on knowledge
+tracing and a small vision subset. This section is the knowledge-tracing part; the vision subset is
+a later section. Design: docs/paperB_c5_adaptation_regimes_design.md (commit 318cda0, 2026-12-14),
+committed before any C5 code or run, fixed the hypothesis (the shift grows with depth: probe < last
+block < full fine-tuning), the regimes (P: the tensors loaded from the source are frozen and the
+tensors the loader does not transfer train; B: P plus the last of the 6 encoder layers; F: the
+recorded Track B gold; LP-FT: P for 5 epochs, then the full recipe), the gold recipe, outcomes 1 to
+4 and the reading rule (B minus P and F minus B; LP-FT reported against P and F without a rule).
+Fixed in the analysis script before the analysis was first run (after the C5 training runs ended;
+only the pilot AUCs of assist2017 had been seen), as its reading of the design: the predicted
+direction is negative for the shift difference and positive for the gap differences; a point
+estimate of exactly zero counts as not in the predicted direction (the design has no branch for it);
+LP-FT against P is reported as LP-FT minus P, next to the design's F minus LP-FT. Evidence class:
+pre-specified. Runs: scripts/c5_adapt.py at commit c5d4a08 (md5 eb8961d14c2b84683261fce3f80e1622,
+checked here from git); the file pinned below is the later version of commit 76ae079, which only
+adds an abort when the encoder lacks a shared tensor; the cluster clone stayed at c5d4a08 until all
+441 runs ended. A pilot of 21 runs (assist2017, seed 42, the 7 sources x 3 regimes) passed the gate
+of tools/c5_pilot_gate.py (job 12716166); the pilot runs count as main runs, as the design fixes
+when nothing changes (the clone stayed at c5d4a08); the other 420 runs came from
+slurm/generators/gen_c5_kt_jobs_v2.sh; all 441 jobs COMPLETED. Analysis:
+analysis/paperB_c5_regimes.py, tested on synthetic fixtures, then run once on the cluster at commit
+2e7ef5c (md5 68e0098133071de35fc861bd2b547280, job 12748744). That run labelled gap_logme Partly
+supported: its F minus B point estimate was a floating-point residue just above zero of a difference
+that is exactly zero, while the script's rule text already counted an exact zero as not in the
+predicted direction. The comparison was then fixed to count a value within 1e-12 of zero as zero
+(commit 382fc96, post hoc: made after the first run's verdicts were seen) and the analysis rerun
+(job 12748851): every number and every other verdict is unchanged, the gap_logme verdict becomes Not
+supported. The report below is the rerun's. Definitions in analysis/paperB_c5_regimes.py: the gold
+of a regime is the mean test AUC over seeds 42, 1, 2 per target and source, and F is that mean over
+the recorded runs of executions.tsv (full_gold(), line 136); shift = Spearman correlation between
+the 12.10 R0 frozen reference and a regime's gold, per target (outcomes(), line 194); gap =
+rho_frozen as 14.2 minus the target's mean rho_tuned (line 202); paired differences, intervals and
+the leave-one-target-out range per summarize(), line 179; the reading rule per verdict(), line 185.
+
+Files (md5): docs/paperB_c5_adaptation_regimes_design.md eb8f232fc096b22c42421839869e5788,
+scripts/c5_adapt.py 16655a36f65be9a916330554ff8cb69a, tools/c5_pilot_gate.py
+00b737064aea2152c50c74121d40b2ff, slurm/generators/gen_c5_kt_jobs_v2.sh
+921b541233b49d4ebde94a9c3f26671d, analysis/paperB_c5_regimes.py 23a4463c07ad2978609a5e1a6d4cc49b,
+tests/test_paperB_c5_regimes.py 6e2fd99cae9f501d7c8a80e3a211dbc5,
+/projects/algl/dai.hany/c5kt_v2_20261220/paperB_c5_regimes_report.md
+9193ea6367ba5606abc954554ee3ed98,
+/projects/algl/dai.hany/c5kt_v2_20261220/paperB_c5_regimes_runs.tsv
+e55d2043b94e98bc3f867908a12ee7c9,
+/projects/algl/dai.hany/c5kt_v2_20261220/paperB_c5_regimes_targets.tsv
+52fb5e5c7cbc1143381e7d0b97a2ac63,
+/projects/algl/dai.hany/c5kt_v2_20261220/paperB_c5_regimes_summary.tsv
+d5f196f25d5dc17e7ef8e78bdd310545, /projects/algl/dai.hany/c5kt_v2_20261220/c5kt2_12748851.log
+97c25a549487dede39db5989e33aa871.
+
+Report as written by analysis/paperB_c5_regimes.py, its title replaced by this heading and its
+headings lowered two levels:
+
+Design docs/paperB_c5_adaptation_regimes_design.md (eb8f232fc096b22c42421839869e5788, committed before any C5 code or run). Evidence class: pre-specified. Code and inputs pinned; recorded numbers reproduced.
+Runs: 441 C5 logs (probe, block, lpft x 7 targets x 7 sources x seeds 42, 1, 2), one per run and none outside the grid; each has one c5 settings line with the recipe (epochs 20, lp_epochs 5, batch_size 64, lr 0.001, warmup_frac 0.1, dropout 0.1, max_seq_len 512, d_model 256, n_layers 6, n_students 3000), its regime, target and source encoder, one c5 result line naming the run, 20 epoch lines (5 lp_epoch lines first for LP-FT) with finite values, frozen tensors checked unchanged, no traceback, and a full-precision test AUC within 5e-05 of its 4-decimal log line.
+Gold of a regime: per target and source, the mean test AUC over seeds 42, 1, 2. F: the recorded Track B N=3000 runs of executions.tsv at those seeds; the six-seed gold of 12.3 is shown next to it and does not enter the reading rule.
+Frozen reference: 12.10 R0 (frozen_linear, L2 1e-4), the mean frozen test AUC over seeds 42, 1, 2; against the six-seed gold it reproduces the 12.10 oracle rho of frozen_gold_cells.tsv on every target within 1e-12.
+Intervals: cluster bootstrap over the 7 targets, 20,000 resamples, random.Random(0), equal-tail 95% (analysis/intervals.py; RESULTS.md 15.9), then the leave-one-target-out range (paperB_stats.summarize). Means and correlations at full float precision, rounded once for display (half up).
+Reproduced: 12.3 hscore +0.5221, 11/21, 0.0012; logme +0.4507, 10/21, 0.0017; each target's fine-tuned rank correlation equals frozen_gold_cells.tsv; 14.2 KT cells rho_tuned, top1, regret, rho_frozen and gap for both estimators, with the interval code that recorded them (hscore rho_frozen +0.8027 [+0.7415, +0.8656]; +0.7778 to +0.8274, gap +0.2806 [+0.1412, +0.4388]; +0.2143 to +0.3313; logme rho_frozen +0.7313 [+0.6139, +0.8401]; +0.6964 to +0.7718, gap +0.2806 [+0.1412, +0.4388]; +0.2143 to +0.3313); 12.10 and 14.9 seed-mean reference rho +0.5510.
+Inputs: executions.tsv 92a3e5250b50727f911fe6f09d4b225b, frozen_gold_cells.tsv 46008bbac2b0e3fba6b62b7f52359d73, frozen_gold_kt_algebra2005.jsonl d2b9dff9d51114b5232304cafddab7c6, frozen_gold_kt_algebra2006.jsonl c11120a2e80b69d6e030e4e5ceefd2e9, frozen_gold_kt_assist2009.jsonl 27fb1091d9a0994b938fbb1e148c9ae6, frozen_gold_kt_assist2017.jsonl 5c1d61f903a88adb7bd35aff2e997246, frozen_gold_kt_bridge2006.jsonl 01b7cd3d047132267f764a4a61a788da, frozen_gold_kt_ednet.jsonl 8e45b3dd341e4ea416532968d8fd01d5, frozen_gold_kt_junyi.jsonl 90b0fcd329daad8938041bc272c10fc3, tg1_layerdiag7_kt_algebra2005.jsonl ecbbf30f57b56f161db30f9c821d8a8f, tg1_layerdiag7_kt_algebra2006.jsonl d8cfac6ef74cdf7d0490dff70d263e94, tg1_layerdiag7_kt_assist2009.jsonl 0a61fd7bc75c508e7dceb64ba404457c, tg1_layerdiag7_kt_assist2017.jsonl 3c9c8916de6c7d903b4d4cec7cb5b668, tg1_layerdiag7_kt_bridge2006.jsonl 8cc27fea6b99bced665e313fc9515a16, tg1_layerdiag7_kt_ednet.jsonl 20320c12174d9dc7e90f707665518caf, tg1_layerdiag7_kt_junyi.jsonl 29bb71a86174307385c52fbf50bbcefd.
+Code: paperB_c5_adaptation_regimes_design.md eb8f232fc096b22c42421839869e5788, paperB_stats.py ac3eefdebfc1b37130fc8a3374f6fe49, paperB_c1_skill_table.py 8d97cfa3f70ff8be48a2cb68b0410224, paperB_c4_lr_sweep.py 9ad747fb86114845430d3eaa5eac25e7, paperB_d6_readout.py fc40995baa056d3a88c04c90acde3dcd, evaluate_estimators.py 932d47edb25ee618c9af0b241e77eb22, warning_metrics.py fb52474862374e4eadc13f2890ac21cb, intervals.py 967f98569941d0c66223244dd6698543, reversal_table.py 6f56ff64bd2bc6b86637c4a8eb464b51, finetune_trajectories.py 07ecf82208ecfe8296952b8fd186b8e2, build_transfer_benchmark.py ca042b4d9df9b9c5ea73bb787ec95314, c5_pilot_gate.py 00b737064aea2152c50c74121d40b2ff.
+
+#### Outcome 1: shift, estimator-free
+
+Spearman correlation between the 12.10 R0 reference and the gold of each regime, per target, then the mean over targets. Lower means a larger shift.
+
+| regime | mean over targets | assist2017 | ednet | junyi | algebra2005 | bridge2006 | assist2009 | algebra2006 |
+|---|---|---|---|---|---|---|---|---|
+| P (probe) | +0.3265 | +0.8214 | +0.3929 | +0.3214 | -0.4286 | +0.8214 | -0.0357 | +0.3929 |
+| B (last block) | +0.5561 | +0.5357 | +0.2143 | +0.8929 | +0.0714 | +0.8571 | +0.9286 | +0.3929 |
+| LP-FT | +0.6327 | +0.5357 | +0.2500 | +0.8214 | +0.3214 | +0.7857 | +0.7857 | +0.9286 |
+| F (seeds 42, 1, 2) | +0.5153 | +0.4286 | +0.3214 | +0.6786 | +0.0000 | +0.7500 | +0.7857 | +0.6429 |
+| F, six seeds (12.3) | +0.5510 | +0.4286 | +0.4286 | +0.9286 | +0.0714 | +0.7500 | +0.6071 | +0.6429 |
+
+#### Outcome 2: estimators against the gold of each regime
+
+rho_tuned: mean of the 21 rankings' Spearman correlations with the gold (estimator seeds 42, 1, 2); rho_frozen per target from frozen_gold_cells.tsv as 14.2; gap: rho_frozen minus the target's mean rho_tuned, mean over targets; top-1 and regret over the 21 rankings.
+
+| regime | estimator | rho_tuned | rho_frozen | gap | top-1 | regret |
+|---|---|---|---|---|---|---|
+| P (probe) | hscore | +0.4014 | +0.8027 | +0.4014 | 9/21 | 0.0026 |
+| P (probe) | logme | +0.4575 | +0.7313 | +0.2738 | 9/21 | 0.0023 |
+| B (last block) | hscore | +0.4881 | +0.8027 | +0.3146 | 8/21 | 0.0013 |
+| B (last block) | logme | +0.4388 | +0.7313 | +0.2925 | 7/21 | 0.0018 |
+| LP-FT | hscore | +0.5782 | +0.8027 | +0.2245 | 11/21 | 0.0014 |
+| LP-FT | logme | +0.4864 | +0.7313 | +0.2449 | 10/21 | 0.0018 |
+| F (seeds 42, 1, 2) | hscore | +0.4966 | +0.8027 | +0.3061 | 8/21 | 0.0013 |
+| F (seeds 42, 1, 2) | logme | +0.4388 | +0.7313 | +0.2925 | 7/21 | 0.0017 |
+| F, six seeds (12.3) | hscore | +0.5221 | +0.8027 | +0.2806 | 11/21 | 0.0012 |
+| F, six seeds (12.3) | logme | +0.4507 | +0.7313 | +0.2806 | 10/21 | 0.0017 |
+
+#### Outcome 3: paired differences over targets
+
+Per target, the regime difference of the shift correlation and of each estimator's gap; value [equal-tail 95% cluster-bootstrap interval over the 7 targets]; leave-one-target-out range. Predicted direction: shift correlation lower (negative), gap larger (positive).
+
+| comparison | quantity | predicted | value [95% CI]; range | resamples dropped |
+|---|---|---|---|---|
+| B minus P | shift | negative | +0.2296 [-0.0714, +0.5561]; +0.1071 to +0.3155 | 0 |
+| B minus P | gap_hscore | positive | -0.0867 [-0.3639, +0.1888]; -0.1964 to +0.0159 | 0 |
+| B minus P | gap_logme | positive | +0.0187 [-0.3095, +0.3367]; -0.0734 to +0.1488 | 0 |
+| F minus B | shift | negative | -0.0408 [-0.1429, +0.0765]; -0.0893 to -0.0119 | 0 |
+| F minus B | gap_hscore | positive | -0.0085 [-0.1190, +0.0799]; -0.0298 to +0.0397 | 0 |
+| F minus B | gap_logme | positive | +0.0000 [-0.0969, +0.0782]; -0.0198 to +0.0417 | 0 |
+| F minus LP-FT | shift | negative | -0.1173 [-0.2194, -0.0204]; -0.1488 to -0.0833 | 0 |
+| F minus LP-FT | gap_hscore | positive | +0.0816 [-0.0102, +0.1718]; +0.0496 to +0.1190 | 0 |
+| F minus LP-FT | gap_logme | positive | +0.0476 [-0.0527, +0.1429]; +0.0218 to +0.0873 | 0 |
+| LP-FT minus P | shift | negative | +0.3061 [-0.0051, +0.6071]; +0.2202 to +0.4048 | 0 |
+| LP-FT minus P | gap_hscore | positive | -0.1769 [-0.5017, +0.1582]; -0.3016 to -0.0853 | 0 |
+| LP-FT minus P | gap_logme | positive | -0.0289 [-0.3997, +0.3282]; -0.1389 to +0.0873 | 0 |
+
+#### Reading rule (design; B minus P and F minus B, F at seeds 42, 1, 2)
+
+Supported: both differences in the predicted direction with intervals wholly on that side of zero. Partly supported: both point estimates in the predicted direction, at least one interval includes zero (inconclusive). Not supported: either point estimate in the opposite direction; a point estimate of exactly zero counts as not in the predicted direction, and so does one within 1e-12 of zero (floating-point residue of an exact zero); interval ends are compared the same way.
+
+- shift: Not supported (B minus P +0.2296 [-0.0714, +0.5561]; +0.1071 to +0.3155; F minus B -0.0408 [-0.1429, +0.0765]; -0.0893 to -0.0119).
+- gap_hscore: Not supported (B minus P -0.0867 [-0.3639, +0.1888]; -0.1964 to +0.0159; F minus B -0.0085 [-0.1190, +0.0799]; -0.0298 to +0.0397).
+- gap_logme: Not supported (B minus P +0.0187 [-0.3095, +0.3367]; -0.0734 to +0.1488; F minus B +0.0000 [-0.0969, +0.0782]; -0.0198 to +0.0417).
+- LP-FT: F minus LP-FT and LP-FT minus P are reported in Outcome 3 without a rule.
+
+#### Outcome 4: descriptive
+
+Mean test AUC over the 7 sources per target (the regime's gold), then over targets; targets whose best source differs from F's (seeds 42, 1, 2; tied tops compared as sets).
+
+| regime | mean test AUC | assist2017 | ednet | junyi | algebra2005 | bridge2006 | assist2009 | algebra2006 | best differs from F |
+|---|---|---|---|---|---|---|---|---|---|
+| P (probe) | 0.7378 | 0.6502 | 0.6535 | 0.7098 | 0.7652 | 0.7601 | 0.8531 | 0.7729 | 4/7 (assist2017, ednet, algebra2005, bridge2006) |
+| B (last block) | 0.7569 | 0.6767 | 0.6659 | 0.7312 | 0.7886 | 0.7755 | 0.8704 | 0.7902 | 0/7 |
+| LP-FT | 0.7567 | 0.6802 | 0.6638 | 0.7232 | 0.7930 | 0.7761 | 0.8703 | 0.7905 | 1/7 (assist2009) |
+| F (seeds 42, 1, 2) | 0.7591 | 0.6810 | 0.6665 | 0.7348 | 0.7923 | 0.7782 | 0.8696 | 0.7914 | 0/7 |
+| F, six seeds (12.3) | 0.7590 | 0.6806 | 0.6660 | 0.7348 | 0.7919 | 0.7783 | 0.8698 | 0.7916 | 1/7 (assist2009) |
+
+| target | P (probe) best | B (last block) best | LP-FT best | F (seeds 42, 1, 2) best | F, six seeds (12.3) best |
+|---|---|---|---|---|---|
+| assist2017 | assist2017 | ednet | ednet | ednet | ednet |
+| ednet | algebra2005 | ednet | ednet | ednet | ednet |
+| junyi | ednet | ednet | ednet | ednet | ednet |
+| algebra2005 | algebra2006 | junyi | junyi | junyi | junyi |
+| bridge2006 | bridge2006 | junyi | junyi | junyi | junyi |
+| assist2009 | junyi | junyi | assist2009 | junyi | assist2009 |
+| algebra2006 | junyi | junyi | junyi | junyi | junyi |
+
+Vision subset: not covered here (after C6, a later section per the design).
+
+Files: paperB_c5_regimes_runs.tsv e55d2043b94e98bc3f867908a12ee7c9, paperB_c5_regimes_targets.tsv 52fb5e5c7cbc1143381e7d0b97a2ac63, paperB_c5_regimes_summary.tsv d5f196f25d5dc17e7ef8e78bdd310545.
+
+_Read: by the design's reading rule (B minus P and F minus B, F at seeds 42, 1, 2), none of the
+three quantities is supported: shift, gap_hscore and gap_logme are each Not supported. The predicted
+order does not appear: the probe gold is the furthest from the frozen reference (mean shift
+correlation +0.3265, against +0.5561 for the last block, +0.5153 for F and +0.6327 for LP-FT), so B
+minus P is +0.2296 [-0.0714, +0.5561], opposite to the prediction (its interval includes zero), and
+F minus B is -0.0408 [-0.1429, +0.0765], in the predicted direction but inconclusive. For H-score
+both differences are opposite to the prediction and inconclusive (B minus P -0.0867 [-0.3639,
++0.1888], F minus B -0.0085 [-0.1190, +0.0799]). For LogME, B minus P is +0.0187 [-0.3095, +0.3367]
+(predicted direction, inconclusive) and F minus B is +0.0000: B and F have the same mean rho_tuned
+(+0.4388) and gap (+0.2925), although their per-target values differ (checked here: the per-target
+gaps of B and F differ on at least one target and sum to the same rational value over the 7
+targets). The design defines Partly supported by both point estimates in the predicted direction and
+Not supported by either in the opposite direction, and does not say how an exact zero counts; the
+script's rule counts a zero, or a value within 1e-12 of zero, as not in the predicted direction, so
+LogME is Not supported. Counting the zero the other way would make LogME Partly supported; in
+neither case is any quantity Supported. The mean gap over targets is positive in every regime for
+both estimators (point estimates, no interval; H-score +0.4014 probe, +0.3146 last block, +0.2245
+LP-FT, +0.3061 F; LogME +0.2738, +0.2925, +0.2449, +0.2925; checked here on the summary file); per
+target it is positive under the probe on 5 of 7 targets for H-score and 4 of 7 for LogME (checked
+here on the targets file, a value within 1e-12 of zero counted as not positive), so on average the
+gap is already present under the probe. LP-FT (reported without a rule, as the design fixes): F
+minus LP-FT shift is -0.1173 [-0.2194, -0.0204], the only interval in Outcome 3 that excludes zero
+(F's gold is further from the frozen reference than LP-FT's); LP-FT minus P shift is +0.3061
+[-0.0051, +0.6071]. Descriptive (Outcome 4): mean test AUC is lowest for the probe (0.7378), then
+LP-FT (0.7567), the last block (0.7569) and F (0.7591); the probe's best source differs from F's on
+4/7 targets, the last block's on 0/7 and LP-FT's on 1/7. Limits: each interval rests on 7 targets; F
+comes from the recorded 12.3 runs and the other regimes from the C5 runs, so differences involving F
+mix two campaigns (as the design fixes); F uses seeds 42, 1, 2 of the recorded six-seed gold (12.3,
+shown next to it, does not enter the rule); the probe trains the tensors the loader does not
+transfer (skill table and heads), so it is not the logistic readout of the frozen reference (12.10
+R0); the reproduction line prints the 14.2 intervals as 14.2 recorded them (upper end +0.4388),
+which 15.9 later corrected; the reading is a direction rule over 7 targets, not a significance
+claim._
+
 ## 15. Corrections from the results cross-check (2026-12-08)
 
 Task: a cross-check of every results file (RESULTS.md and the four split files) against the cluster
