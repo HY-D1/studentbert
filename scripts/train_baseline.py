@@ -1,4 +1,4 @@
-"""Train a KT baseline (DKT, AKT or SAINT+) on a processed dataset; report test AUC.
+"""Train a KT baseline (DKT, AKT, SAINT+ or saint_shifted) on a processed dataset; report test AUC.
 
 Usage:
     python scripts/train_baseline.py \
