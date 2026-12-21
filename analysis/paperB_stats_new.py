@@ -140,7 +140,9 @@ def kt_d1(result: str, unit: str, per_seed: dict, picks: dict) -> list[dict]:
 def c4_per_seed(values: list[dict]) -> dict:
     per_seed = {}
     for r in values:
-        if r["rate"] != r["tuned_rate"]:
+        if r["tuned_rate"] not in ("0", "1"):
+            sys.exit(f"ABORT: C4 tuned_rate flag {r['tuned_rate']!r} is not 0 or 1")
+        if r["tuned_rate"] == "0":
             continue
         cell = per_seed.setdefault(r["target"], {}).setdefault(r["source"], {})
         if r["seed"] in cell:

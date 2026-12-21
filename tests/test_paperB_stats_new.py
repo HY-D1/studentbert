@@ -65,7 +65,8 @@ def build(root: Path, bad: str = "") -> dict:
                            ("3e-4", tuned if rate == "3e-4" else recorded)):
                 for s in ps.SEEDS:
                     values.append({"target": t, "source": c, "rate": r, "seed": s,
-                                   "test_auc": repr(ps_[t][c][s]), "tuned_rate": rate})
+                                   "test_auc": repr(ps_[t][c][s]),
+                                   "tuned_rate": "1" if r == rate else "0"})
     rankings = []
     for g, per_seed in (("recorded", recorded), ("tuned", tuned)):
         for t in ps.KT_TARGETS:
