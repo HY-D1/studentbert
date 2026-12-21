@@ -7213,6 +7213,176 @@ A1 does not test the knowledge-tracing setting or the sign of the knowledge-trac
 (Part A2). Limits: the NLEEP reference is not the NLEEP authors' code (none was found); the P3 bar
 was set after Part B was known; 50 synthetic cases; P3 on NLP lies near the bar._
 
+### 14.23 E1. NLEEP and PARC sanity check, Part A2: knowledge tracing and the sign question
+
+Task: Prof. Hazra (task list of 2026-11-30, Paper B): E1, a check that our NLEEP and PARC
+implementations are correct, since their negative correlations may look like bugs. Design:
+docs/paperB_e1_nleep_parc_check_design.md (commit 318cda0, 2026-12-14) with
+docs/paperB_e1_partA_amendment3.md (commit 5b92745, 2026-12-20); the references, checks and reading
+rule are those of 14.22 (Part A1, synthetic and NLP): the PARC authors' code (github.com/dbolya/parc
+at commit ddfca43, methods.py and constants.py pinned by md5) and, since no NLEEP code by its
+authors was found, an NLEEP reference assembled from scikit-learn PCA (32 components) and
+GaussianMixture (diagonal, the case seed, other arguments at scikit-learn's defaults, so its
+initialization and stopping rule differ from our EM's) with the PARC authors' LEEP. Part A2 (this
+section) is knowledge tracing: the features of scratch and the 7 encoders on the 7 targets at seeds
+42, 1 and 2 (168 cases), recomputed with scripts/score_task2.py features_like_logme at the recorded
+arguments (n_students 3000, max_positions 50000) on the gpu partition. Before any comparison the
+recomputed parc and nleep (K = 4, 8 and 16) had to equal the recorded scores within 1e-6, or the
+script stops; the recorded scores are the tg1_parc_kt files of 12.21 and the tg1_task2_kt files that
+12.3 judges (md5s as pinned in 12.21 and 12.28 and in the script). Checks: P1, P2 with its
+standardization and PCA-solver parts, P3 at 0.95 (the bar set after 14.19 Outcome 3 was known), L1
+within 1e-9, L2 at 0.95 for each K, and the sign question: the reference's scores judged on the 21
+rankings of 12.3 exactly as 12.3 judges our NLEEP (analysis/evaluate_estimators.py, pretrained
+view), next to ours, which must reproduce 12.3 or the script stops. The design's rule for it: if the
+reference also ranks negatively, the negative correlation is a property of the estimator on these
+features. Code and tests: commit c2953fe (2026-12-20), before any Part A2 run; before that commit
+the script was run on the Mac only on synthetic features and a stubbed reference (no project data).
+Run: test job 12762561 (4 passed, 0 failed); 7 GPU extract jobs, 12762578 to 12762584 (50000 rows of
+256 dimensions per case); 7 CPU score jobs, 12762637 to 12762643; one CPU report job, 12768036; all
+COMPLETED 0:0 in the qt environment, which imports the reference directly. Evidence class:
+pre-specified. Definitions: analysis/paperB_e1_parta2.py score() (line 154; the recorded-score stop
+at line 207), sign_question() (line 253; the 12.3 stop at line 281), report() (line 291); the
+per-case checks are analysis/paperB_e1_parta.py parc_case() (line 110) and nleep_case() (line 122),
+counted by summarize() (line 199) and judged by verdicts() (line 228). Post-hoc diagnostics
+(evidence class: post hoc): analysis/paperB_e1_parta2_posthoc.py and its test were written after the
+Part A2 report and its independent review were read. They read only e1_parta_a2.tsv and
+e1_parta_a2_eval_cells.tsv (md5-pinned), change no check, bar or verdict, and report (a) the
+Spearman between our NLEEP and the reference within each of the 21 rankings, over the 7 encoders
+with scratch left out (within(), line 34), and (b) for each target the mean over its 3 seeds of the
+Spearman the 12.3 judging gives (per_target(), line 65; it stops unless our mean Spearman over the
+21 rankings equals 12.3's at four decimals). The post-hoc report was first written on the Mac from
+md5-verified copies of those two files, before the script's commit; this patcher pins the report's
+md5, which equals the Mac run's.
+
+Files (md5): docs/paperB_e1_nleep_parc_check_design.md ecfa8b8a21127b9c2bb1f6fcb828e081,
+docs/paperB_e1_partA_amendment3.md 0ad88e172043f03e94ed1f459ae908ff, analysis/paperB_e1_parta2.py
+5417d9ad609d2d079e7bb09506c0e0a1, tests/test_paperB_e1_parta2.py 5f145f969b88a6681fccb171e1a41789,
+analysis/paperB_e1_parta.py 5528b5cd4dcb5e18b152db15b61e9f8b, analysis/evaluate_estimators.py
+932d47edb25ee618c9af0b241e77eb22, scripts/score_task2.py 9fc21193f246aaff2c40178cef75251b,
+src/estimators/features.py a3f9c3d09388dee858712e5b93605484, src/estimators/parc.py
+7a0cc68bd4b9392c70070b31190badc5, src/estimators/parc_scaled.py bc44ab07fab6d4ea9589f5e8e31db218,
+src/estimators/nleep.py dd97910f0fc28f03ac70eacbfc339c99, analysis/paperB_e1_parta2_posthoc.py
+14682bbb4906c6a40745b318d25cc5cc, tests/test_paperB_e1_parta2_posthoc.py
+0a0d5fe57baf4ed3c419b9b50c7bddd4, benchmark_final/e1_parta/e1_parta_a2.md
+e5a1bd49bf1ae658f21e2e9050ce9588, benchmark_final/e1_parta/e1_parta_a2.tsv
+ae426bc12d84bdc144b4f908ffc1a808, benchmark_final/e1_parta/e1_parta_a2_eval_summary.tsv
+77f73c6a476ceba5e32d4dc60ab70ffe, benchmark_final/e1_parta/e1_parta_a2_eval_cells.tsv
+d6509aba1bf4683bea7ec029d579756f, benchmark_final/e1_parta/e1_parta_a2_posthoc.md
+4625186ba1c07d26c9e3c2b18a7249bc, e1pa2r_12768036.log 3e01d7c4fa62a26d52d4dbc6260f3ba2, reference
+methods.py fe287d95103c7b47476b2b3816724dad, reference constants.py
+1c37820cf9cc0433ce93d0052f2f4163. The score parts and the evaluator outputs are listed with their
+md5s in the report's first paragraph.
+
+Report as written by analysis/paperB_e1_parta2.py, its title replaced by this heading and its
+headings lowered two levels:
+
+Design docs/paperB_e1_nleep_parc_check_design.md with docs/paperB_e1_partA_amendment3.md. Settings: targets 7, seeds [42, 1, 2], n_students 3000, max_positions 50000, probe 500, PCA 32, K [4, 8, 16], tolerances P 1e-06 L 1e-09 recorded 1e-06, Spearman bar 0.95; reference imported directly in every score job; numpy 2.4.6, scipy 1.17.1, scikit-learn 1.9.0; executions 92a3e5250b50727f911fe6f09d4b225b; parts a2_assist2017.tsv 796c4822353e7310ad1b464cf13ab17f, a2_assist2017_ref.jsonl e24bf30a2acb77adb2bb1581cad0eed4, a2_ednet.tsv 4c2563631dea71fcdc760bbcd336637d, a2_ednet_ref.jsonl 51de32c440a4fb94b4cd79f01704756d, a2_junyi.tsv 34f3ba633cbbbd9742b36472570b2576, a2_junyi_ref.jsonl fce9db66c6e92b7ec729554da384a542, a2_algebra2005.tsv df0e2abab8a50769f4d7d2bdf25d2c29, a2_algebra2005_ref.jsonl 4746d1f4d40f7838bd262e0bb34dd4b5, a2_bridge2006.tsv dd0dc30cb456b0b243df1aed54db2c7b, a2_bridge2006_ref.jsonl 79173770519ef6fd074eed89ad3b4132, a2_assist2009.tsv 80ac6f8d6b934d435d4ad82e5021936c, a2_assist2009_ref.jsonl 2f668c72ee0cf1379215b846df180757, a2_algebra2006.tsv bb38c719543b12d66da23424f67e4fce, a2_algebra2006_ref.jsonl 67294bbdf3b5a6ff82af20f289c11c75; evaluator outputs e1_parta_a2_eval_summary.tsv 77f73c6a476ceba5e32d4dc60ab70ffe, e1_parta_a2_eval_cells.tsv d6509aba1bf4683bea7ec029d579756f. Recomputed parc and nleep (K = 4, 8, 16) equal the recorded scores within 1e-6 on 672 records (largest difference 8.9e-09). P1 reduces the probe rows with our PCA at parc_scaled's dimension.
+
+#### PARC
+
+| group | cases | probe rows | P1 within 1e-6 | P1 largest | P2 within 1e-6 | P2 largest | standardization part largest | PCA part largest | P3 parc | P3 parc_scaled |
+|---|---|---|---|---|---|---|---|---|---|---|
+| kt | 168 | 500 | 168 of 168 | 1.4e-17 | 0 of 168 | 1.1e-01 | 1.1e-01 | 7.3e-03 | +0.8130 | +0.9164 |
+
+#### NLEEP
+
+| K | L1 within 1e-9 | L1 largest | L2 Spearman |
+|---|---|---|---|
+| 4 | 168 of 168 | 1.8e-14 | +0.9800 |
+| 8 | 168 of 168 | 1.5e-14 | +0.9780 |
+| 16 | 168 of 168 | 1.8e-14 | +0.9900 |
+
+#### Sign question (12.3 judging, pretrained view)
+
+| estimator | rankings | rho | rankings with rho below 0 | top-1 | tied with best | regret mean / max | negative picks |
+|---|---|---|---|---|---|---|---|
+| nleep_k4_kt_causal | 21 | -0.1837 | 14 of 21 | 1/21 | 2/21 | 0.0090 / 0.0278 | 6 |
+| nleep_ref_k4_kt_causal | 21 | -0.1224 | 15 of 21 | 1/21 | 1/21 | 0.0069 / 0.0278 | 2 |
+| nleep_k8_kt_causal | 21 | -0.1531 | 12 of 21 | 2/21 | 2/21 | 0.0078 / 0.0278 | 4 |
+| nleep_ref_k8_kt_causal | 21 | -0.2806 | 18 of 21 | 0/21 | 1/21 | 0.0086 / 0.0278 | 5 |
+| nleep_k16_kt_causal | 21 | -0.3197 | 18 of 21 | 2/21 | 2/21 | 0.0080 / 0.0278 | 2 |
+| nleep_ref_k16_kt_causal | 21 | -0.3367 | 18 of 21 | 0/21 | 0/21 | 0.0097 / 0.0278 | 4 |
+
+#### Verdicts
+
+- PARC P1 holds on every case of every group: our PARC code computes the official distances and rank correlation after the PCA.
+- PARC P2 fails; its two parts are the standardization our recorded PARC omits and the PCA solver (largest differences in the table).
+- PARC P3 (parc against the official) fails at the 0.95 bar.
+- PARC does not pass Part A2.
+- NLEEP L1 holds on every case for K = 4, 8 and 16: our LEEP step equals the PARC authors' LEEP.
+- NLEEP L2 holds at the 0.95 bar (a reference sharing our settings, not the NLEEP authors' code).
+- NLEEP passes Part A2.
+- Sign question, K = 4: mean Spearman over 21 rankings, ours -0.1837 (12.3 reproduced), reference -0.1224; the reference mean is below zero.
+- Sign question, K = 8: mean Spearman over 21 rankings, ours -0.1531 (12.3 reproduced), reference -0.2806; the reference mean is below zero.
+- Sign question, K = 16: mean Spearman over 21 rankings, ours -0.3197 (12.3 reproduced), reference -0.3367; the reference mean is below zero.
+
+#### E1 Part A2 post-hoc diagnostics (not pre-specified)
+
+Post-hoc report as written by analysis/paperB_e1_parta2_posthoc.py, its title replaced by this
+heading and its headings lowered three levels:
+
+Post hoc: written after the Part A2 report (analysis/paperB_e1_parta2.py) and its independent review were read; it changes no check, bar or verdict of Part A2. Inputs: e1_parta_a2.tsv ae426bc12d84bdc144b4f908ffc1a808 and e1_parta_a2_eval_cells.tsv d6509aba1bf4683bea7ec029d579756f. Spearman as analysis/paperB_e1_parta.py rho() computes it; means over full-precision values, rounded once.
+
+##### Within-ranking agreement of our NLEEP and the reference (L2 rows)
+
+A ranking is one target at one seed (7 targets at seeds 42, 1 and 2) over the 7 encoders, scratch left out, as in the 12.3 rankings.
+
+| K | rankings | mean Spearman | lowest | highest | below 0.95 |
+|---|---|---|---|---|---|
+| 4 | 21 | +0.4405 | -0.6786 | +0.7857 | 21 of 21 |
+| 8 | 21 | +0.5068 | -0.3929 | +0.8929 | 21 of 21 |
+| 16 | 21 | +0.7687 | -0.4286 | +0.9643 | 18 of 21 |
+
+##### Mean Spearman per target (12.3 judging, pretrained view, 3 seeds each)
+
+| target | nleep_k4_kt_causal | nleep_ref_k4_kt_causal | nleep_k8_kt_causal | nleep_ref_k8_kt_causal | nleep_k16_kt_causal | nleep_ref_k16_kt_causal |
+|---|---|---|---|---|---|---|
+| assist2017 | -0.3214 | +0.0595 | -0.2381 | -0.3095 | -0.3333 | -0.2500 |
+| ednet | -0.5238 | -0.3214 | -0.2381 | -0.3095 | -0.3929 | -0.2976 |
+| junyi | +0.0476 | +0.0119 | +0.5595 | -0.2619 | -0.1310 | -0.1667 |
+| algebra2005 | +0.4405 | +0.3690 | -0.1429 | -0.0357 | -0.0714 | -0.2619 |
+| bridge2006 | +0.2262 | -0.2262 | +0.2976 | -0.0714 | +0.0714 | -0.1190 |
+| assist2009 | -0.6190 | -0.5357 | -0.6190 | -0.4048 | -0.6786 | -0.7262 |
+| algebra2006 | -0.5357 | -0.2143 | -0.6905 | -0.5714 | -0.7024 | -0.5357 |
+| targets with a mean below 0 | 4 of 7 | 4 of 7 | 5 of 7 | 7 of 7 | 6 of 7 | 7 of 7 |
+
+_Read: pre-specified, Part A2 (knowledge tracing, 168 cases), except where marked post hoc. Every
+recomputed parc and nleep score equals the recorded one within 1e-6 (672 records, largest difference
+8.9e-09), so the checks run on scores equal to the recorded ones within 1e-6 (the recorded parc and
+the NLEEP that 12.3 judges). PARC: P1 holds on 168 of 168 cases (largest difference 1.4e-17), so the
+distance and rank-correlation code our recorded PARC shares computes the official values after the
+PCA. P2 holds on 0 of 168; its standardization part (the standardization our recorded PARC omits)
+reaches 1.1e-01, its PCA-solver part 7.3e-03. P3: our recorded PARC ranks the cases like the
+official at Spearman +0.8130, under the 0.95 bar; the standardized variant parc_scaled (in no
+recorded result and not part of the rule; its difference from the official is the PCA-solver part)
+reaches +0.9164. P2 and P3 fail, so PARC does not pass Part A2. By the reading rule the failed P2 is
+attributed to its two parts, the omitted standardization and the PCA solver, not to the distance or
+rank-correlation code. NLEEP: L1 holds on 168 of 168 cases for K = 4, 8 and 16 (largest difference
+1.8e-14), so our LEEP step equals the PARC authors' LEEP, and L2 reaches +0.9800, +0.9780 and
++0.9900, above the 0.95 bar, so NLEEP passes Part A2: at these settings (PCA 32, diagonal mixture, K
+= 4, 8 and 16) our NLEEP and a reference sharing those model choices but not our fitting procedure
+rank the 168 cases, pooled across the 7 targets, nearly alike. Post hoc, within each of the 21
+rankings (7 encoders, scratch left out) the two agree less: their Spearman averages +0.4405, +0.5068
+and +0.7687 for K = 4, 8 and 16 and is below 0.95 in 21, 21 and 18 of 21 rankings. Since L2 stayed
+under the bar on the synthetic group of Part A1, NLEEP does not pass Part A as a whole under the
+design's rule, and no part of this check shows that our NLEEP equals the NLEEP authors' code. Sign
+question: judged on the 21 rankings of 12.3 (ours reproduced at -0.1837, -0.1531 and -0.3197), the
+reference's mean Spearman is -0.1224, -0.2806 and -0.3367 for K = 4, 8 and 16, below zero on 15, 18
+and 18 of 21 rankings (ours 14, 12 and 18 of 21). The reference's mean over the 21 rankings (7
+targets at seeds 42, 1 and 2; no interval) is also below zero at every K, so by the design's rule
+the negative knowledge-tracing correlation of NLEEP is a property of the estimator at these settings
+(PCA 32, diagonal mixture, K = 4, 8 and 16) on these features. Post hoc, the reference's mean per
+target (3 seeds each) is below zero on 4, 7 and 7 of 7 targets for K = 4, 8 and 16 (ours 4, 5 and 6
+of 7). This check does not say why NLEEP ranks negatively here, and it does not test the features,
+the model choices or the 12.3 judging, which both sides share. Limits: the NLEEP reference is not
+the NLEEP authors' code (none was found), and the knowledge-tracing cases test our settings, which
+may differ from the papers' defaults; the P3 bar was set after Part B was known; P3 and L2 are
+Spearman correlations over all 168 cases, pooled across the 7 targets, so they include differences
+between targets as well as rankings within them, and for L2 the post-hoc agreement within a ranking
+is lower, so L2 mostly reflects differences between the 21 rankings (targets and seeds) and does not
+show agreement within a ranking; why L2 is high here and under the bar on the synthetic group is not
+tested._
+
 ## 15. Corrections from the results cross-check (2026-12-08)
 
 Task: a cross-check of every results file (RESULTS.md and the four split files) against the cluster
