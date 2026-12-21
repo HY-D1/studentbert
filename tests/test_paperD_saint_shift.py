@@ -34,7 +34,8 @@ def write_logs(root: Path) -> None:
 
 def run(root: Path, out: Path) -> str:
     with contextlib.redirect_stdout(io.StringIO()):
-        ps.main(["--logs", str(root), "--results", str(REPO / "RESULTS.md"), "--out", str(out)])
+        ps.main(["--logs", str(root), "--results", str(REPO / "RESULTS.md"), "--out", str(out),
+                 "--code_root", str(REPO)])
     return out.read_text()
 
 
@@ -64,6 +65,7 @@ def test_outcomes() -> None:
         assert ("- Outcome 1: mean B - A -0.0100, 95% bootstrap interval [-0.0100, -0.0100] "
                 "(20000 resamples over 6 seeds), wholly below zero; B below A in 6 of 6 seeds.") in text
         assert "the shifted mean ranks 4 of 4" in text
+        assert "analysis/intervals.py 967f98569941d0c66223244dd6698543." in text
         assert "mean difference +0.0000, largest absolute difference 0.0000; reproduces within 0.005." in text
         assert "| 42 | 0.6286 | 0.6186 | -0.0100 | 0.6286 | +0.0000 |" in text
         part06 = text.split("## Algebra2006")[1]
@@ -94,6 +96,16 @@ def test_aborts() -> None:
         write_logs(root)
         (root / "r4.md").write_text("x")
         assert "exists" in aborts(root, root / "r4.md")
+    saved = dict(ps.PINNED)
+    ps.PINNED["analysis/intervals.py"] = "0" * 32
+    try:
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            write_logs(root)
+            assert "pinned" in aborts(root, root / "r5.md")
+    finally:
+        ps.PINNED.clear()
+        ps.PINNED.update(saved)
 
 
 if __name__ == "__main__":

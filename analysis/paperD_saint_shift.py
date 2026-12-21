@@ -16,9 +16,21 @@ EPOCHS = 30
 BOOTS = 20000
 REPRO_TOL = Decimal("0.005")
 TITLE = "# Paper D: SAINT+ with the response-time stream shifted"
+PINNED = {"analysis/intervals.py": "967f98569941d0c66223244dd6698543"}
 NAME = re.compile(r"base3_(saint|saint_shifted)_([a-z0-9]+)_seed(\d+)_(\d+)\.log")
 EPOCH = re.compile(r"^epoch\s+\d+\s", re.M)
 TEST_AUC = re.compile(r"^test AUC\s*:\s*([0-9.]+)\s*$", re.M)
+
+
+def md5(path: Path) -> str:
+    return hashlib.md5(path.read_bytes()).hexdigest()
+
+
+def check_pins(root: Path) -> None:
+    for rel, want in PINNED.items():
+        got = md5(root / rel)
+        if got != want:
+            sys.exit(f"ABORT: {rel} md5 {got}, pinned {want}")
 
 
 def q4(x: Decimal) -> Decimal:
@@ -137,16 +149,21 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--logs", default="saintshift_logs")
     ap.add_argument("--results", default="RESULTS.md")
     ap.add_argument("--out", default="benchmark_final/paperD_saint_shift/paperD_saint_shift.md")
+    ap.add_argument("--code_root", default=".")
     a = ap.parse_args(argv)
     out = Path(a.out)
     if out.exists():
         sys.exit(f"ABORT: {out} exists; write to a new --out")
+    check_pins(Path(a.code_root))
     vals, incomplete = read_logs(Path(a.logs))
     rec = recorded(Path(a.results))
     lines = [TITLE, "",
              "Logs base3_{saint,saint_shifted}_{assist2017,algebra2006}_seed<S>_<job>.log, one completed "
              f"log each ({EPOCHS} epochs, seeds 42, 1, 2, 3, 4, 5). Per-seed values are the 4 dp log "
-             "banners. Incomplete logs ignored: " + (", ".join(incomplete) or "none") + ".", ""]
+             "banners. Incomplete logs ignored: " + (", ".join(incomplete) or "none") + ".", "",
+             f"Settings: metric test AUC; {BOOTS} bootstrap resamples, seed 0; reproduction tolerance "
+             f"{REPRO_TOL}. Inputs: RESULTS.md {md5(Path(a.results))}, "
+             + ", ".join(f"{k} {v}" for k, v in PINNED.items()) + ".", ""]
     for ds, label in DATASETS:
         lines += dataset_block(ds, label, vals, rec[ds])
     text = "\n".join(lines)
