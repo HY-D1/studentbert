@@ -8774,3 +8774,97 @@ regime flip between K = 10 and K = 512 and the quoted causal claim that rests on
 skill_only minus correct_only sign change bracketed between K = 320 and 512. These readings are
 confounded with the table and are not supported by these runs as stated; the AUC values stand as
 measured._
+
+### 15.12 Paper D: SAINT+ with the response-time stream shifted (ASSIST2017, Algebra2006)
+
+Task: Prof. Hazra's plan (2026-11-25) lists for Paper D (temporal leakage in knowledge tracing)
+"complete leakage-safe experiments"; Harry's 2026-12-21 instruction to keep going with the items
+that wait on no decision of Prof. Hazra was read as his yes to this item (decisions_log). Design:
+docs/paperD_saint_time_shift_design.md (commit 933a462, 2026-12-21), committed before any run of the
+shifted model; the analysis script, its tests and the generator (commit 3b4cf3f) were tested on
+synthetic logs only before the runs (the tests read the real RESULTS.md). Commit 8f41bb8, after the
+runs and before the report, added to the script a pin of analysis/intervals.py and a printed
+settings line; it changes no definition. Evidence class: pre-specified (outcomes 2 and 3
+descriptive). Runs: 24 jobs (base3_<model>_<dataset>_seed<S>, seeds 42, 1, 2, 3, 4, 5, 30 epochs,
+v100-sxm2, no W&B), all COMPLETED 0:0 in sacct, one completed log each. Models: A is the recorded
+SAINT+ (src/models/saint_plus.py), whose encoder input adds the response-time bin of step t
+unshifted while the causal mask admits the diagonal, so the prediction at step t sees the response
+time of step t (tests/test_kt_baseline_leakage.py); B (src/models/saint_plus_shifted.py) gives the
+encoder skill and position only and the decoder the previous step's correctness and time bin. B
+changes two things, the one-step shift and the move from encoder to decoder, and this experiment
+does not separate them. A, rerun under the current code, is the same-code control; the primary
+outcome uses the new runs only. Per-seed values are the 4 dp log banners, so a difference of two
+banners carries at most 0.0001 of rounding. Report: analysis/paperD_saint_shift.py (job 12770625,
+2026-12-21).
+
+Files (md5): docs/paperD_saint_time_shift_design.md 5d4ce512eae8afff03d564c3847383b7,
+analysis/paperD_saint_shift.py 6d0dc4790bb4caa1997ecd9b441da575, tests/test_paperD_saint_shift.py
+81175ecbf777db984bb0d2d3f10b7955, analysis/intervals.py 967f98569941d0c66223244dd6698543,
+slurm/generators/gen_paperd_saint_shift.sh a15b337b0de8fee4288870fb774128dd,
+scripts/train_baseline.py fe2d682310bb437f1c9d6a47246f12fa, src/models/saint_plus.py
+cd2a660d10cc03762a78930c1127ceb1, src/models/saint_plus_shifted.py 15055afec2f1aef4bd99df7161171bcf,
+tests/test_kt_baseline_leakage.py dc8905f487dba9d99e778176b5eabc2b, report paperD_saint_shift.md
+b8f798bdcc85fd7ef09da0985d2c28cd.
+
+Reading this concerns, quoted (section in brackets):
+
+- (1) "The size of the effect on the SAINT+ cells has not been measured."
+
+Report by analysis/paperD_saint_shift.py, title replaced by this heading, headings lowered:
+
+#### Paper D: SAINT+ with the response-time stream shifted
+
+Logs base3_{saint,saint_shifted}_{assist2017,algebra2006}_seed<S>_<job>.log, one completed log each (30 epochs, seeds 42, 1, 2, 3, 4, 5). Per-seed values are the 4 dp log banners. Incomplete logs ignored: none.
+
+Settings: metric test AUC; 20000 bootstrap resamples, seed 0; reproduction tolerance 0.005. Inputs: RESULTS.md fe4b5475437de7d11b1318b3bd6ebab1, analysis/intervals.py 967f98569941d0c66223244dd6698543.
+
+#### ASSIST2017 (assist2017)
+
+| seed | SAINT+ rerun (A) | SAINT+ shifted (B) | B - A | SAINT+ recorded (1.1) | A - recorded |
+|---|---|---|---|---|---|
+| 42 | 0.6286 | 0.6374 | +0.0088 | 0.6286 | +0.0000 |
+| 1 | 0.6282 | 0.6372 | +0.0090 | 0.6290 | -0.0008 |
+| 2 | 0.6284 | 0.6371 | +0.0087 | 0.6275 | +0.0009 |
+| 3 | 0.6340 | 0.6363 | +0.0023 | 0.6322 | +0.0018 |
+| 4 | 0.6274 | 0.6352 | +0.0078 | 0.6274 | +0.0000 |
+| 5 | 0.6295 | 0.6360 | +0.0065 | 0.6293 | +0.0002 |
+
+- Outcome 1: mean B - A +0.0072, 95% bootstrap interval [+0.0051, +0.0087] (20000 resamples over 6 seeds), wholly above zero; B below A in 0 of 6 seeds.
+- Outcome 2: SAINT+ shifted mean 0.6365; section 1 row: DKT 0.6974, AKT 0.6519, SAINT+ 0.6290; the shifted mean ranks 3 of 4.
+- Outcome 3: SAINT+ rerun mean 0.6294 against recorded 0.6290, mean difference +0.0004, largest absolute difference 0.0018; reproduces within 0.005.
+
+#### Algebra2006 (algebra2006)
+
+| seed | SAINT+ rerun (A) | SAINT+ shifted (B) | B - A | SAINT+ recorded (1.1) | A - recorded |
+|---|---|---|---|---|---|
+| 42 | 0.8762 | 0.6743 | -0.2019 | 0.8762 | +0.0000 |
+| 1 | 0.8747 | 0.6875 | -0.1872 | 0.8741 | +0.0006 |
+| 2 | 0.8745 | 0.6728 | -0.2017 | 0.8760 | -0.0015 |
+| 3 | 0.8754 | 0.6777 | -0.1977 | 0.8748 | +0.0006 |
+| 4 | 0.8742 | 0.6778 | -0.1964 | 0.8741 | +0.0001 |
+| 5 | 0.8742 | 0.6669 | -0.2073 | 0.8734 | +0.0008 |
+
+- Outcome 1: mean B - A -0.1987, 95% bootstrap interval [-0.2032, -0.1936] (20000 resamples over 6 seeds), wholly below zero; B below A in 6 of 6 seeds.
+- Outcome 2: SAINT+ shifted mean 0.6762; section 1 row: DKT 0.8028, AKT 0.7741, SAINT+ 0.8748; the shifted mean ranks 4 of 4.
+- Outcome 3: SAINT+ rerun mean 0.8749 against recorded 0.8748, mean difference +0.0001, largest absolute difference 0.0015; reproduces within 0.005.
+
+Reading rule (design, outcome 1): an interval wholly below zero reads that the recorded SAINT+
+result on that dataset depends on the time stream as recorded (shift and placement together); an
+interval spanning zero is inconclusive; an interval wholly above zero is reported as found. Outcome
+2 is descriptive: the section 1 means come from other runs. Algebra2006 was chosen as the row where
+the recorded SAINT+ leads DKT by the most and ASSIST2017 as the cheapest (design), so the two are
+not a random sample of the rows. Scope: two of the seven section 1 datasets; the other five need an
+amendment and Harry's yes. AUC only. Claims and framing for Paper D are Prof. Hazra's.
+
+_Read: on Algebra2006 the shifted model is below the rerun of the recorded model (A) on 6 of 6
+seeds, mean B - A -0.1987 [-0.2032, -0.1936], wholly below zero, so by the design's rule the
+recorded SAINT+ result there depends on the time stream as recorded (shift and placement together,
+not separated). Descriptively (other runs), the shifted mean 0.6762 would rank 4 of 4 with the three
+section 1 baselines (DKT 0.8028, AKT 0.7741, SAINT+ 0.8748). On ASSIST2017 the shifted model is
+above A (B below A in 0 of 6 seeds), mean +0.0072 [+0.0051, +0.0087], wholly above zero, reported as
+found. Descriptively (other runs), the shifted mean 0.6365 would rank 3 of 4 with the three section
+1 baselines, above SAINT+ 0.6290 and below DKT 0.6974 and AKT 0.6519. The rerun A reproduces the
+section 1.1 per-seed values of both datasets within 0.005 per seed (exactly on three seed values;
+largest absolute differences 0.0018 and 0.0015). This gives, on these two datasets, the combined
+effect of the shift and the move to the decoder; the part due to the step-t time alone, which the
+section 1 caveat names, is not separated, and the other five datasets are not measured._
