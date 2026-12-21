@@ -1,6 +1,6 @@
 # Shared by Papers B and C: methods, datasets and the transfer benchmark
 
-Generated from RESULTS.md (md5 422a37a4443fb030c2135b1bafb07838) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 fe4b5475437de7d11b1318b3bd6ebab1) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - head: 23174127c14fb3db99c019838a036369
 - 0: 010f46663f8c62aa75b4c3940d2e8f8a
@@ -11,7 +11,7 @@ Generated from RESULTS.md (md5 422a37a4443fb030c2135b1bafb07838) by tools/split_
 - 15: 8821e4d796affb99d04930f3b7cbe1b8
 - 15.3: 9c0724a70e69b705bb38a01a1bac4620
 - 15.5: 79864e7a5cfeaaf09226c008091b7e2e
-- 15.10: 239f698ed48ad3cfbe638d06f0bc384b
+- 15.10: 559b6b20b7613dba857f18ca99408386
 
 ---
 
@@ -466,3 +466,4 @@ _Read: the 106 bootstrap interval computations of the five expressions for 12.16
 12.29 keep their upper ends under the equal-tail index (106 of 106), and the other bootstrap
 intervals of 12.29 already take the equal-tail index, so the bootstrap intervals of these sections
 stand as recorded; the two notes change no number._
+

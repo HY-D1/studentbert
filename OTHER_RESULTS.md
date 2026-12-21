@@ -1,6 +1,6 @@
 # Other papers (Paper A, LAK, TLT): sections outside Papers B and C
 
-Generated from RESULTS.md (md5 422a37a4443fb030c2135b1bafb07838) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 fe4b5475437de7d11b1318b3bd6ebab1) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 1: 6cbefe62839a6584fd0fe22184804b29
 - 1.1: dd4d8bd7185a656b88f805284d1d9ddf
@@ -27,6 +27,7 @@ Generated from RESULTS.md (md5 422a37a4443fb030c2135b1bafb07838) by tools/split_
 - 12.2: cfb8a894a27caed48851d69e0ab2ffca
 - 15.4: 51f16669bcb828773e05ba3cc76811dc
 - 15.8: 124935e024c1058369acf88ad9108144
+- 15.11: a770e571d992b06e893539eebc32d163
 
 ---
 
@@ -910,3 +911,104 @@ Corrections:
 _Read: at full precision the 24 duplicated runs of the 1,366 row (48 executions) differ by up to
 0.0699 AUC, with medians 0.0199 to 0.0422 by cell._
 
+### 15.11 Correction: section 5 truncation below K = 512 lost the pretrained positional table
+
+Task: the code audit of 2026-12-01 (item 1) found that the section 5 truncation fine-tunes could not
+load the encoders' pretrained positional table below K = 512; a correction was recorded as due after
+the Paper B experiments (decisions_log, 2026-12-08). Section 5 is an Other-papers section (TLT
+range). Design: docs/section5_truncation_check_design.md (commit 4965e60, 2026-12-21), committed
+before the check ran on any log; the script and its tests (commit e74af2b) were tested on synthetic
+fixtures only before that run. Evidence class: descriptive (a code and log audit); no AUC in section
+5 is recomputed or changed. Method: the fine-tunes ran scripts/finetune_edubert.py as it was before
+commit bc69195 (md5 07ccdf17174827b58b2a28154d5f4335), which built the model's positional table with
+--max_seq_len rows and loaded only the encoder tensors whose shape matched;
+slurm/generators/gen_task1_truncation.sh passes --max_seq_len K for K = 10 to 320 and
+slurm/generators/gen_task1_anchor.sh passes --max_seq_len 512 for the pretrained K = 512 cells.
+scripts/pretrain_edubert.py builds the encoder's table with --max_seq_len rows (default 512); which
+command built these three checkpoints is not checked here, but their table fits the K = 512 models.
+Since bc69195 the fine-tune script stops when a shared tensor does not fit and takes --model_max_len
+for the table size. analysis/section5_truncation_check.py (job 12769340, 2026-12-21) read the 168
+logs of the 28 cells named in section 5's provenance line (6 seeds each) and counted, per cell, the
+logs whose skipped-tensor list holds pos_emb.weight; a log without a skipped-tensor line counts as
+not skipping it. The result equals the expectation the design stated before the run.
+
+Files (md5): docs/section5_truncation_check_design.md 578d61dbe745158eb6854b513350f2e9,
+analysis/section5_truncation_check.py 193d146d48dbd4b35598bf1c3d9fcdbe,
+tests/test_section5_truncation_check.py fcdb0558bb72f1f7eab83e3671a381fe,
+slurm/generators/gen_task1_truncation.sh 6df84d864f46e42cd30eea36a16211ad,
+slurm/generators/gen_task1_anchor.sh d6b3cb9ef35c50efbc426759f0fc5369, scripts/pretrain_edubert.py
+cb61e9ae6b9d8814311cac75d202dd7e, scripts/finetune_edubert.py 6e2f70315b430e873c2e94f032309aed,
+src/models/edubert.py 3c3f4ea6f150a642f3d4557499585b3b, report section5_trunc_check.md
+504d1e4a33524221b84569fcb3feeeff.
+
+Readings this concerns, quoted (section in brackets):
+
+- (5) "A generic data-quantity explanation is therefore ruled out"
+- (5) "regime FLIPPED holding skills+students fixed"
+- (5) "the sign change is bracketed between pps 3.14 and 4.32, NOT near 1.5"
+- (9) "the causal claim rests on the single ASSIST2017 truncation manipulation"
+
+Report as written by analysis/section5_truncation_check.py, its title replaced by this heading:
+
+#### Section 5 truncation check (positional table at load)
+
+Logs w8_trunc_{full,skill_only,correct_only,scratch}_k{10,20,40,80,160,320,512}_s<seed>_<job>.log, 6 seeds per cell (42, 1, 2, 3, 4, 5).
+
+| cell | logs | checkpoint | logs with pos_emb.weight skipped | other shared tensors skipped |
+|---|---|---|---|---|
+| full K=10 | 6 | edubert_ednet_pretrain_full_encoder.pt | 6 | none |
+| skill_only K=10 | 6 | edubert_ednet_pretrain_ednet_skill_only_encoder.pt | 6 | none |
+| correct_only K=10 | 6 | edubert_ednet_pretrain_ednet_correct_only_encoder.pt | 6 | none |
+| full K=20 | 6 | edubert_ednet_pretrain_full_encoder.pt | 6 | none |
+| skill_only K=20 | 6 | edubert_ednet_pretrain_ednet_skill_only_encoder.pt | 6 | none |
+| correct_only K=20 | 6 | edubert_ednet_pretrain_ednet_correct_only_encoder.pt | 6 | none |
+| full K=40 | 6 | edubert_ednet_pretrain_full_encoder.pt | 6 | none |
+| skill_only K=40 | 6 | edubert_ednet_pretrain_ednet_skill_only_encoder.pt | 6 | none |
+| correct_only K=40 | 6 | edubert_ednet_pretrain_ednet_correct_only_encoder.pt | 6 | none |
+| full K=80 | 6 | edubert_ednet_pretrain_full_encoder.pt | 6 | none |
+| skill_only K=80 | 6 | edubert_ednet_pretrain_ednet_skill_only_encoder.pt | 6 | none |
+| correct_only K=80 | 6 | edubert_ednet_pretrain_ednet_correct_only_encoder.pt | 6 | none |
+| full K=160 | 6 | edubert_ednet_pretrain_full_encoder.pt | 6 | none |
+| skill_only K=160 | 6 | edubert_ednet_pretrain_ednet_skill_only_encoder.pt | 6 | none |
+| correct_only K=160 | 6 | edubert_ednet_pretrain_ednet_correct_only_encoder.pt | 6 | none |
+| full K=320 | 6 | edubert_ednet_pretrain_full_encoder.pt | 6 | none |
+| skill_only K=320 | 6 | edubert_ednet_pretrain_ednet_skill_only_encoder.pt | 6 | none |
+| correct_only K=320 | 6 | edubert_ednet_pretrain_ednet_correct_only_encoder.pt | 6 | none |
+| full K=512 | 6 | edubert_ednet_pretrain_full_encoder.pt | 0 | none |
+| skill_only K=512 | 6 | edubert_ednet_pretrain_ednet_skill_only_encoder.pt | 0 | none |
+| correct_only K=512 | 6 | edubert_ednet_pretrain_ednet_correct_only_encoder.pt | 0 | none |
+| scratch K=10 | 6 | none (scratch) | n/a | n/a |
+| scratch K=20 | 6 | none (scratch) | n/a | n/a |
+| scratch K=40 | 6 | none (scratch) | n/a | n/a |
+| scratch K=80 | 6 | none (scratch) | n/a | n/a |
+| scratch K=160 | 6 | none (scratch) | n/a | n/a |
+| scratch K=320 | 6 | none (scratch) | n/a | n/a |
+| scratch K=512 | 6 | none (scratch) | n/a | n/a |
+
+- pretrained K < 512 cells with pos_emb.weight skipped in 6 of 6 logs: 18 of 18
+- pretrained K = 512 cells with pos_emb.weight skipped in 0 of 6 logs: 3 of 3
+- pretrained cells with another shared tensor skipped: 0 of 21
+- scratch cells with no tensor loaded: 7 of 7
+
+Scope: the provenance line's statement that the pretrained cells load the three encoders holds below
+K = 512 for every shared tensor except pos_emb.weight. The scratch curve is not affected (scratch
+never loads a table). Comparisons among the pretrained cells of one K below 512 compare encoders
+that all lack the pretrained table: no table difference separates them, but they measure the
+encoders without it. Pretrained against scratch at one K below 512 compares an encoder without its
+own positional table with a scratch model and is not tested here. The practice-per-skill table and
+the LODO rows use no truncation cell, and the K = 512 comparisons set cells against each other in
+which no pretrained log lists the table as skipped. Not tested here: whether the readings hold with
+the table kept, which needs the pretrained cells below 512 rerun with --model_max_len 512; reruns
+are Prof. Hazra's call.
+
+_Read: in all 18 pretrained truncation cells below K = 512 the pretrained positional table was
+skipped at load in 6 of 6 logs (so, from the code, it started from random and was trained), while no
+log of the 3 pretrained K = 512 cells lists it as skipped (0 of 6 each); no other shared tensor was
+skipped (0 of 21 cells), and the 7 scratch cells loaded nothing. So each reading that sets a
+pretrained cell below K = 512 against one at K = 512 compares encoders with and without their
+pretrained positional table as well as different K: the K = 320 to 512 gains of the three pretrained
+cells against scratch and the conclusion that a generic data-quantity explanation is ruled out, the
+regime flip between K = 10 and K = 512 and the quoted causal claim that rests on it, and the
+skill_only minus correct_only sign change bracketed between K = 320 and 512. These readings are
+confounded with the table and are not supported by these runs as stated; the AUC values stand as
+measured._
