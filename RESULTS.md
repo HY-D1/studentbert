@@ -6614,6 +6614,456 @@ fixes); one rate per model, F's, so the B and LP-FT comparisons hold for that ra
 convnextv2_base.fcmae stays in although unstable under F on cifar100 (14.14); the readout refit
 reproduces C6 only on some nodes and thread settings._
 
+### 14.19 E1. NLEEP and PARC sanity check, Part B: published values on the C6 standard zoo
+
+Task: Prof. Hazra (task list of 2026-11-30, Paper B): E1, a sanity check that our NLEEP and PARC
+rank models as the published ones do. Design: docs/paperB_e1_nleep_parc_check_design.md (commit
+318cda0, 2026-12-14, before any E1 code or run) has Part A (the reference code, which needs a
+download) and Part B (published values on our features). docs/paperB_e1_amendment1_partB.md (commit
+ef9a2c8, 2026-12-20) fixed Part B before any NLEEP or PARC score on vision features existed: seven
+variants per (target, model) on the C6 standard-zoo training features of cifar100 and pets (the two
+C6 targets with published values), three outcomes and a reading rule.
+docs/paperB_e1_amendment2_parc_source.md (commit ab9c8fd) took the repository PARC from the PED
+clone after a smoke test on random data (no project data) found that SFDA/metrics.py PARC_Score
+raises NameError. Code and tests: commit 2287c0e, before the run. Evidence class: pre-specified;
+with 2 targets, one mixture seed (42) and no interval, the result is descriptive. Part A is not run,
+so, as the design fixes, this section does not establish that our code computes the published
+estimators. Published values: configs/e1/e1_published_tauw.tsv (Shao et al. 2022, SFDA, arXiv
+2207.03036 v2, Table 1; Hu et al. 2024, LEAD, arXiv 2507.14559 v1, Table 1; checked against the PDF
+pages); their golds are their own fine-tuning results. Runs: 26 CPU jobs (12755990 to 12756015, all
+COMPLETED 0:0), then the analysis job 12758929. Scores: 140 of 154 finished. All 14 others are
+nleep_repo (SFDA/metrics.py NLEEP unchanged: sklearn GaussianMixture with full covariance and the
+default reg_covar, on the PCA components that keep 80% of the variance), which raised sklearn's
+ValueError that some components have ill-defined empirical covariance, on 10 of 11 cifar100 models
+(all but googlenet) and 4 of 11 pets models (resnet101, densenet121, densenet169, densenet201). As
+amendment 1 fixes, nleep_repo is then not scorable and left out of both targets, so Outcome 3 has no
+NLEEP row and the NLEEP part of the reading rule cannot be applied. Context from the score files
+(columns n_train and info, descriptive): the training sets hold 10,000 (cifar100) and 2,944 (pets)
+images and K is 500 and 37 components, on average 20 and about 80 images per component; the 80% PCA
+keeps 97 to 230 dimensions on cifar100 and 58 to 170 on pets (dimensions from the nleep_ours_pub
+rows, which use the same sklearn PCA count as nleep_repo). Failure does not follow the dimension
+alone (on pets resnet101 failed at 61 dimensions and mnasnet1_0 finished at 149); these sizes are
+context, not tested as a cause. Our mixture is diagonal (amendment 1), and nleep_ours_pub finished
+on all 22 (target, model) pairs. Definitions: weighted tau is paperB_c7_estimators.tau_w
+(scipy.stats.weightedtau, defaults); a variant is within 0.1 of a paper if both target differences
+are at most 0.1 in absolute value (analysis/paperB_e1_partb.py verdicts(), line 91); the PARC pair
+reading per pair_reading(), line 111; a variant with an unscorable model is dropped per
+load_scores(), line 40. Outcome 2 uses all 11 models, Outcome 1 the 9 in the LogME Table 5 golds.
+
+Files (md5): docs/paperB_e1_nleep_parc_check_design.md ecfa8b8a21127b9c2bb1f6fcb828e081,
+docs/paperB_e1_amendment1_partB.md 45f7a3bcffd33efc822863d0d3a2d82c,
+docs/paperB_e1_amendment2_parc_source.md 8839179576cf3b1cc552d1ad614ed102, scripts/e1_score.py
+1db52561687780762dbf133c0fd6a3ec, analysis/paperB_e1_partb.py 788c03100557dc9ec884af8eda51eccf,
+configs/e1/e1_published_tauw.tsv fd92e491e0f143fdfa7877dd000ae83f, configs/c6/logme2021_table5.tsv
+9ed0efc5cc9c381bb906638eb4d26618, tests/test_e1_score.py a8370ea9073af59b409f0cc9912d82e0,
+tests/test_paperB_e1_partb.py 16ff14d9d8ff5669d58f5b6029cd385d,
+benchmark_final/paperB_e1_partb_report.md 708a9e644c47d7c57c6d5c7d430abcf2,
+benchmark_final/paperB_e1_partb_report.tsv 853d78a0dc72772e29caabca00316e58, e1pban_12758929.log
+94e6263ce2db4129c597373cdd2de667; the 26 score files in benchmark_final/e1_partb, with their md5s in
+the report's Inputs.
+
+Report as written by analysis/paperB_e1_partb.py, its title replaced by this heading and its
+headings lowered two levels:
+
+Pre-specified: docs/paperB_e1_nleep_parc_check_design.md, amendments 1 (Part B) and 2 (repo PARC from the PED clone), committed before any vision NLEEP or PARC score. Weighted tau is scipy.stats.weightedtau with defaults (paperB_c7_estimators.tau_w). Part B alone does not establish that our code computes the published estimator; that needs Part A, which is not run.
+
+#### Inputs
+
+- e1_cifar100_fast.tsv md5 fe9a61c9c235a09c5f451534bf6eb831
+- e1_cifar100_nleep_ours_pub_densenet121.tsv md5 b9609db50e50903c3c477950e60eb61a
+- e1_cifar100_nleep_ours_pub_densenet169.tsv md5 e440699e4bd5084f007d7c3a6c984a51
+- e1_cifar100_nleep_ours_pub_densenet201.tsv md5 ffcb8a54f3d909ffd48bfbcb1f3d8b8c
+- e1_cifar100_nleep_ours_pub_googlenet.tsv md5 c1b8b1f9db68ee84f6d69253722f7ca9
+- e1_cifar100_nleep_ours_pub_inception_v3.tsv md5 02a9ac73b9f421464e546d6247d5da2c
+- e1_cifar100_nleep_ours_pub_mnasnet1_0.tsv md5 24a49a6579a6b830451e6a6ac835eb76
+- e1_cifar100_nleep_ours_pub_mobilenet_v2.tsv md5 c9279fb0c1676b238a20445c8f62d456
+- e1_cifar100_nleep_ours_pub_resnet101.tsv md5 db53d54d78314cdc7b08743cf170f031
+- e1_cifar100_nleep_ours_pub_resnet152.tsv md5 e0981647be1ebe355b7c04dbb587ce10
+- e1_cifar100_nleep_ours_pub_resnet34.tsv md5 61911397d68231d8a8b198623da4314e
+- e1_cifar100_nleep_ours_pub_resnet50.tsv md5 07a694bde353444470b309181347c893
+- e1_cifar100_nleep_repo_densenet121.tsv md5 32bbb2539ecd59c383e44c0dfa406b2d
+- e1_cifar100_nleep_repo_densenet169.tsv md5 c3a2650fb7487125dd6c7376a9c0188d
+- e1_cifar100_nleep_repo_densenet201.tsv md5 0fd73ee918e3c0c6d1edc6de8cca0031
+- e1_cifar100_nleep_repo_googlenet.tsv md5 7504d763aabc5f10e74e2e8233233352
+- e1_cifar100_nleep_repo_inception_v3.tsv md5 e2d0c0e253d3361cc0665512baa748a7
+- e1_cifar100_nleep_repo_mnasnet1_0.tsv md5 46ed76479876d67b21e2def9ce6f06eb
+- e1_cifar100_nleep_repo_mobilenet_v2.tsv md5 6550689c48dfd057d7fe6070d625da1c
+- e1_cifar100_nleep_repo_resnet101.tsv md5 1fa8b4c9ca04b3bfb86c0a91bd704527
+- e1_cifar100_nleep_repo_resnet152.tsv md5 39c203a509808331641eb9ac4db035ef
+- e1_cifar100_nleep_repo_resnet34.tsv md5 44b24b0fbcde9b8d04463d86781fc253
+- e1_cifar100_nleep_repo_resnet50.tsv md5 756e328ef4e848af62f5268e23c14f34
+- e1_pets_fast.tsv md5 b7d7bbf013963ef1006583d2895cd3ff
+- e1_pets_nleep_ours_pub.tsv md5 b2fd60346fd0ddebac05c6323a22b1a3
+- e1_pets_nleep_repo.tsv md5 e0c2947756d2f04d5c42a6afd7ea0b29
+- C6 gold md5 b5bdd82cc27c71dd81628bf9d213e63d
+
+#### Not scorable
+
+- cifar100 nleep_repo: resnet34 (error: ValueError: Fitting the mixture model failed because some components have ill-defined empirical covariance (for instance caused by singleton or collapsed samples). Try to decrease the number of), resnet50 (error: ValueError: Fitting the mixture model failed because some components have ill-defined empirical covariance (for instance caused by singleton or collapsed samples). Try to decrease the number of), resnet101 (error: ValueError: Fitting the mixture model failed because some components have ill-defined empirical covariance (for instance caused by singleton or collapsed samples). Try to decrease the number of), resnet152 (error: ValueError: Fitting the mixture model failed because some components have ill-defined empirical covariance (for instance caused by singleton or collapsed samples). Try to decrease the number of), densenet121 (error: ValueError: Fitting the mixture model failed because some components have ill-defined empirical covariance (for instance caused by singleton or collapsed samples). Try to decrease the number of), densenet169 (error: ValueError: Fitting the mixture model failed because some components have ill-defined empirical covariance (for instance caused by singleton or collapsed samples). Try to decrease the number of), densenet201 (error: ValueError: Fitting the mixture model failed because some components have ill-defined empirical covariance (for instance caused by singleton or collapsed samples). Try to decrease the number of), mnasnet1_0 (error: ValueError: Fitting the mixture model failed because some components have ill-defined empirical covariance (for instance caused by singleton or collapsed samples). Try to decrease the number of), mobilenet_v2 (error: ValueError: Fitting the mixture model failed because some components have ill-defined empirical covariance (for instance caused by singleton or collapsed samples). Try to decrease the number of), inception_v3 (error: ValueError: Fitting the mixture model failed because some components have ill-defined empirical covariance (for instance caused by singleton or collapsed samples). Try to decrease the number of) (left out of cifar100)
+- pets nleep_repo: resnet101 (error: ValueError: Fitting the mixture model failed because some components have ill-defined empirical covariance (for instance caused by singleton or collapsed samples). Try to decrease the number of), densenet121 (error: ValueError: Fitting the mixture model failed because some components have ill-defined empirical covariance (for instance caused by singleton or collapsed samples). Try to decrease the number of), densenet169 (error: ValueError: Fitting the mixture model failed because some components have ill-defined empirical covariance (for instance caused by singleton or collapsed samples). Try to decrease the number of), densenet201 (error: ValueError: Fitting the mixture model failed because some components have ill-defined empirical covariance (for instance caused by singleton or collapsed samples). Try to decrease the number of) (left out of pets)
+
+#### Outcome 1: weighted tau vs the LogME Table 5 golds
+
+| target | variant | n | tau_w | Hu et al. 2024 (LEAD, arXiv 2507.14559 v1) | Shao et al. 2022 (SFDA, arXiv 2207.03036 v2) |
+|---|---|---|---|---|---|
+| cifar100 | nleep_ours_k16 | 9 | +0.6019 | 0.686 (diff -0.0841) | 0.823 (diff -0.2211) |
+| cifar100 | nleep_ours_k4 | 9 | +0.6691 | 0.686 (diff -0.0169) | 0.823 (diff -0.1539) |
+| cifar100 | nleep_ours_k8 | 9 | +0.5848 | 0.686 (diff -0.1012) | 0.823 (diff -0.2382) |
+| cifar100 | nleep_ours_pub | 9 | +0.5891 | 0.686 (diff -0.0969) | 0.823 (diff -0.2339) |
+| cifar100 | parc_ours | 9 | +0.6043 | -0.092 (diff +0.6963) |  |
+| cifar100 | parc_repo | 9 | +0.5582 | -0.092 (diff +0.6502) |  |
+| pets | nleep_ours_k16 | 9 | +0.3058 | 0.686 (diff -0.3802) | 0.599 (diff -0.2932) |
+| pets | nleep_ours_k4 | 9 | -0.1762 | 0.686 (diff -0.8622) | 0.599 (diff -0.7752) |
+| pets | nleep_ours_k8 | 9 | -0.2845 | 0.686 (diff -0.9705) | 0.599 (diff -0.8835) |
+| pets | nleep_ours_pub | 9 | +0.4960 | 0.686 (diff -0.1900) | 0.599 (diff -0.1030) |
+| pets | parc_ours | 9 | +0.1086 | 0.114 (diff -0.0054) |  |
+| pets | parc_repo | 9 | +0.0084 | 0.114 (diff -0.1056) |  |
+
+#### Outcome 2: weighted tau vs the C6 gold (mean of seeds 42, 1, 2), descriptive
+
+| target | variant | n | tau_w |
+|---|---|---|---|
+| cifar100 | nleep_ours_k16 | 11 | +0.7086 |
+| cifar100 | nleep_ours_k4 | 11 | +0.6531 |
+| cifar100 | nleep_ours_k8 | 11 | +0.7288 |
+| cifar100 | nleep_ours_pub | 11 | +0.5739 |
+| cifar100 | parc_ours | 11 | +0.6216 |
+| cifar100 | parc_repo | 11 | +0.6797 |
+| pets | nleep_ours_k16 | 11 | -0.1501 |
+| pets | nleep_ours_k4 | 11 | +0.4348 |
+| pets | nleep_ours_k8 | 11 | -0.0362 |
+| pets | nleep_ours_pub | 11 | -0.0424 |
+| pets | parc_ours | 11 | +0.2608 |
+| pets | parc_repo | 11 | +0.1210 |
+
+#### Outcome 3: ours vs the repository code on identical inputs, descriptive
+
+- cifar100 largest abs(parc_ours - parc_repo / 100): 0.0116
+- cifar100 Spearman parc_ours vs parc_repo: +0.8273
+- pets largest abs(parc_ours - parc_repo / 100): 0.0163
+- pets Spearman parc_ours vs parc_repo: +0.3455
+
+#### Reading (within 0.1 on both targets)
+
+- nleep_ours_k16 vs Hu et al. 2024 (LEAD, arXiv 2507.14559 v1): not within 0.1 (diff cifar100 -0.0841, pets -0.3802)
+- nleep_ours_k16 vs Shao et al. 2022 (SFDA, arXiv 2207.03036 v2): not within 0.1 (diff cifar100 -0.2211, pets -0.2932)
+- nleep_ours_k4 vs Hu et al. 2024 (LEAD, arXiv 2507.14559 v1): not within 0.1 (diff cifar100 -0.0169, pets -0.8622)
+- nleep_ours_k4 vs Shao et al. 2022 (SFDA, arXiv 2207.03036 v2): not within 0.1 (diff cifar100 -0.1539, pets -0.7752)
+- nleep_ours_k8 vs Hu et al. 2024 (LEAD, arXiv 2507.14559 v1): not within 0.1 (diff cifar100 -0.1012, pets -0.9705)
+- nleep_ours_k8 vs Shao et al. 2022 (SFDA, arXiv 2207.03036 v2): not within 0.1 (diff cifar100 -0.2382, pets -0.8835)
+- nleep_ours_pub vs Hu et al. 2024 (LEAD, arXiv 2507.14559 v1): not within 0.1 (diff cifar100 -0.0969, pets -0.1900)
+- nleep_ours_pub vs Shao et al. 2022 (SFDA, arXiv 2207.03036 v2): not within 0.1 (diff cifar100 -0.2339, pets -0.1030)
+- nleep_repo vs Hu et al. 2024 (LEAD, arXiv 2507.14559 v1): not scorable on a target
+- nleep_repo vs Shao et al. 2022 (SFDA, arXiv 2207.03036 v2): not scorable on a target
+- parc_ours vs Hu et al. 2024 (LEAD, arXiv 2507.14559 v1): not within 0.1 (diff cifar100 +0.6963, pets -0.0054)
+- parc_repo vs Hu et al. 2024 (LEAD, arXiv 2507.14559 v1): not within 0.1 (diff cifar100 +0.6502, pets -0.1056)
+
+- nleep_ours_pub or nleep_repo not scorable on a target; no reading against Hu et al. 2024 (LEAD, arXiv 2507.14559 v1)
+- nleep_ours_pub or nleep_repo not scorable on a target; no reading against Shao et al. 2022 (SFDA, arXiv 2207.03036 v2)
+- neither parc_ours nor parc_repo within 0.1 of Hu et al. 2024 (LEAD, arXiv 2507.14559 v1): the difference lies in inputs or golds; Part B cannot judge our implementation
+
+_Read: pre-specified, descriptive (2 targets, mixture seed 42, no interval), Part B only. No variant
+is within 0.1 of either paper on both targets. Against Hu et al. 2024 (LEAD), the smallest
+differences are nleep_ours_k4 on cifar100 (-0.0169) and parc_ours on pets (-0.0054), each with a
+large difference on the other target (-0.8622 and +0.6963); nleep_ours_pub (the published K and PCA)
+is within 0.1 on cifar100 only (-0.0969; pets -0.1900). Against Shao et al. 2022 (SFDA), no variant
+is within 0.1 on either target (smallest differences -0.1539 on cifar100, nleep_ours_k4, and -0.1030
+on pets, nleep_ours_pub). PARC: neither parc_ours nor parc_repo is within 0.1 of LEAD, so by the
+reading rule the difference lies in inputs or golds and Part B cannot judge our PARC; on cifar100
+both rank far above LEAD's -0.092 (+0.6043 and +0.5582). NLEEP: nleep_repo is not scorable on either
+target, so Part B gives no verdict on our NLEEP implementation. On pets our NLEEP ranking moves with
+the settings: against the LogME Table 5 golds, at 32 PCA dimensions its weighted tau is -0.2845 (K =
+8 components), -0.1762 (K = 4) and +0.3058 (K = 16), and at the published K and PCA (see above) it
+is +0.4960; on cifar100 the four lie between +0.5848 and +0.6691. Outcome 2 (the C6 gold, 11
+models): the six scorable variants lie between +0.5739 and +0.7288 on cifar100 and between -0.1501
+and +0.4348 on pets. Outcome 3: on identical inputs, parc_ours and parc_repo (which differ by design
+in probe size and standardization) have Spearman +0.8273 on cifar100 and +0.3455 on pets, with
+largest absolute differences (repo divided by 100) of 0.0116 and 0.0163. Limits: different golds and
+fine-tuning from both papers, and one more model in LEAD's zoo; one mixture seed; our NLEEP is the
+mean log probability of the true label and the repository's the mean probability (amendment 2), and
+our mixture is diagonal, so nleep_ours_pub is not the repository's computation at our settings; the
+two papers' NLEEP values on cifar100 differ by more than the 0.1 bar; Part A not run._
+
+### 14.20 D1 and D2. Practical significance and intervals on the C4 tuned gold, C5 (KT) and C6
+
+Task: Prof. Hazra (task list of 2026-11-30, Paper B): D1 (practical significance of each failure)
+and D2 (intervals for the headline numbers), applied here to the results recorded after 14.1 and
+14.2: the C4 tuned gold (14.11), the C6 vision benchmark (14.14) and C5 on knowledge tracing
+(14.16). Design: docs/paperB_stats_design.md (the D1 to D5 design of 14.1 to 14.5) and
+docs/paperB_stats_amendment_b5.md (commit a2bd430, 2026-12-20), written after those three sections
+were recorded and committed before analysis/paperB_stats_new.py (commit a4527d3). D3 to D5 are not
+rerun (the amendment gives the reasons); C5 vision (14.18) and C7 are outside its scope. The first
+run (job 12758940) stopped at an input check before any number was computed: the C4 column
+tuned_rate is a 0/1 flag, not a rate as the amendment describes it.
+docs/paperB_stats_amendment_b5_note1.md and the corrected script (commit 4f6ab8b) select the rows
+flagged 1 and change no definition; the corrected script was run on the Mac on md5-verified copies
+of the inputs before that commit, and the cluster job 12759397 wrote byte-identical outputs.
+Evidence class: a pre-specified procedure on results already recorded, so descriptive. Every
+recorded regret is reproduced from the inputs before any summary (C6 within 1e-9 accuracy points, C4
+and C5 within 1e-12 AUC; the script stops otherwise). Definitions (analysis/paperB_stats_new.py):
+regret is against the mean gold over seeds 42, 1, 2 (kt_d1(), line 130; c6_d1(), line 88), so it is
+never negative; a failure is a ranking whose pick has regret above 0 (d1_summary(), line 216); its
+ratio is the regret over the pooled seed SD of the pick and the best, with the paired SD and the
+seeds on which the best beats the pick, and it is tied when the regret is at most the margin, 0.001
+AUC on knowledge tracing and 0.1 accuracy points on vision (d1_row(), line 72). Per result, zoo or
+regime, and estimator: the failures, how many have a ratio below 1 and below 2, the mean regret over
+all rankings with a cluster bootstrap over targets (analysis/intervals.py cluster_ci) and the
+leave-one-target-out range, and the same with tied failures counted as 0 (d1_summary(), line 210).
+Knowledge-tracing rankings are one per target and estimator seed (7 targets, seeds 42, 1, 2, 21 per
+estimator), so the bootstrap resamples 7 targets; C6 has one ranking per target on the mean gold (4
+per zoo). D2 on C6 per c6_d2(), line 228: rho_tuned, top-1, regret, rho_frozen and gap (rho_frozen
+minus rho_tuned) per zoo, the reference being the frozen logistic selector of 14.14. Counts over the
+114 knowledge-tracing failure rows of the D1 table (C4 and C5; checked by this patcher): 87 have a
+ratio of at least 1 and 33 of at least 2, 65 a paired ratio of at least 1, and 19 are tied; a row
+repeats at each estimator seed with the same pick, so the rows are not independent.
+
+Files (md5): docs/paperB_stats_design.md 276931c150d5bd18d560a5a5dbaa6cc9,
+docs/paperB_stats_amendment_b5.md 2922c7778dbafd46abbd4652ceafbd1b,
+docs/paperB_stats_amendment_b5_note1.md f2196a5ffe8567f0e35cc47b2ca8e961,
+analysis/paperB_stats_new.py 996127d97961d2065f16060c79bf3772, analysis/intervals.py
+967f98569941d0c66223244dd6698543, tests/test_paperB_stats_new.py 52dc5f2c72f1723345ccdcd5717fa14e,
+benchmark_final/paperB_stats_new_report.md 2cf6a2582c28a5d96961d2a1c9fa22c2,
+benchmark_final/paperB_stats_new.tsv 2ebb7bacdd07229c636c7a7109f07b9c, b5stats_12759397.log
+7659816b8cfb1cf61241b2a4d7c5a868; inputs with their md5s in the report's header.
+
+Report as written by analysis/paperB_stats_new.py, its title replaced by this heading and its
+headings lowered two levels:
+
+Design: docs/paperB_stats_design.md and docs/paperB_stats_amendment_b5.md (committed before this script). Descriptive: every number derives from recorded results (RESULTS.md 14.11, 14.14, 14.16). Inputs and code pinned; recorded regrets reproduced (C6 within 1e-9 points, C4 and C5 within 1e-12 AUC).
+Inputs: paperB_c6_vision_gold.tsv b5bdd82cc27c71dd81628bf9d213e63d, paperB_c6_vision.tsv 3428cf54656de1aa72feeb2f663dfbcf, c4_lr_sweep_values.tsv 65b306fe583090d1ee44b51dddacf2db, c4_lr_sweep_rankings.tsv d6063f00aa8b2e056a9a70e396158a79, paperB_c5_regimes_runs.tsv e55d2043b94e98bc3f867908a12ee7c9, paperB_c5_regimes_targets.tsv 52fb5e5c7cbc1143381e7d0b97a2ac63.
+Code: paperB_stats_design.md 276931c150d5bd18d560a5a5dbaa6cc9, paperB_stats_amendment_b5.md 2922c7778dbafd46abbd4652ceafbd1b, intervals.py 967f98569941d0c66223244dd6698543, paperB_stats_new.py 996127d97961d2065f16060c79bf3772.
+
+#### D1. Practical significance of each failure (new results)
+
+Ratio: regret over the pooled seed SD of the pick and the best (3 seeds); also the SD of the per-seed paired differences and the seeds on which the best beats the pick. Tied: regret at most the margin (0.001 AUC on KT, 0.1 points on vision). With 3 seeds the best can beat the pick on at most 3.
+
+| result | zoo or regime | estimator | target | seed | pick | best | regret | seed SD | ratio | paired SD | ratio | best ahead | note |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| C6 | standard | logme | cifar100 |  | resnet101 | resnet152 | 0.72 | 0.33 | 2.20 | 0.33 | 2.20 | 3/3 |  |
+| C6 | standard | reference | cifar100 |  | densenet201 | resnet152 | 1.58 | 0.26 | 6.15 | 0.37 | 4.23 | 3/3 |  |
+| C6 | standard | hscore | eurosat |  | resnet101 | resnet50 | 0.02 | 0.09 | 0.21 | 0.18 | 0.10 | 1/3 | tied |
+| C6 | standard | logme | eurosat |  | resnet101 | resnet50 | 0.02 | 0.09 | 0.21 | 0.18 | 0.10 | 1/3 | tied |
+| C6 | standard | reference | eurosat |  | densenet201 | resnet50 | 0.18 | 0.08 | 2.24 | 0.11 | 1.67 | 3/3 |  |
+| C6 | standard | hscore | bloodmnist |  | resnet101 | googlenet | 0.03 | 0.03 | 1.00 | 0.05 | 0.58 | 2/3 | tied |
+| C6 | standard | logme | bloodmnist |  | resnet101 | googlenet | 0.03 | 0.03 | 1.00 | 0.05 | 0.58 | 2/3 | tied |
+| C6 | standard | reference | bloodmnist |  | densenet201 | googlenet | 0.06 | 0.03 | 2.00 | 0.03 | 2.00 | 3/3 | tied |
+| C6 | hetero | hscore | cifar100 |  | convnext_base.fb_in22k_ft_in1k | vit_base_patch16_224.augreg_in21k_ft_in1k | 0.04 | 0.22 | 0.20 | 0.33 | 0.13 | 2/3 | tied |
+| C6 | hetero | logme | cifar100 |  | convnext_base.fb_in22k_ft_in1k | vit_base_patch16_224.augreg_in21k_ft_in1k | 0.04 | 0.22 | 0.20 | 0.33 | 0.13 | 2/3 | tied |
+| C6 | hetero | reference | cifar100 |  | vit_base_patch14_dinov2.lvd142m | vit_base_patch16_224.augreg_in21k_ft_in1k | 0.16 | 0.19 | 0.85 | 0.33 | 0.50 | 2/3 |  |
+| C6 | hetero | reference | pets |  | vit_base_patch14_dinov2.lvd142m | convnext_base.fb_in1k | 0.10 | 0.20 | 0.50 | 0.38 | 0.27 | 2/3 | tied |
+| C6 | hetero | hscore | eurosat |  | convnext_base.clip_laion2b | vit_base_patch16_224.augreg_in21k_ft_in1k | 0.10 | 0.13 | 0.78 | 0.17 | 0.60 | 2/3 | tied |
+| C6 | hetero | logme | eurosat |  | convnext_base.clip_laion2b | vit_base_patch16_224.augreg_in21k_ft_in1k | 0.10 | 0.13 | 0.78 | 0.17 | 0.60 | 2/3 | tied |
+| C6 | hetero | reference | eurosat |  | vit_base_patch16_224.dino | vit_base_patch16_224.augreg_in21k_ft_in1k | 0.12 | 0.11 | 1.12 | 0.08 | 1.48 | 3/3 |  |
+| C6 | hetero | hscore | bloodmnist |  | vit_base_patch16_224.dino | convnext_base.fb_in22k_ft_in1k | 0.19 | 0.12 | 1.63 | 0.04 | 4.36 | 3/3 |  |
+| C6 | hetero | logme | bloodmnist |  | vit_base_patch16_224.dino | convnext_base.fb_in22k_ft_in1k | 0.19 | 0.12 | 1.63 | 0.04 | 4.36 | 3/3 |  |
+| C6 | hetero | reference | bloodmnist |  | vit_base_patch16_224.dino | convnext_base.fb_in22k_ft_in1k | 0.19 | 0.12 | 1.63 | 0.04 | 4.36 | 3/3 |  |
+| C4 | tuned gold | logme | ednet | 42 | bridge2006 | ednet | 0.0075 | 0.0007 | 10.84 | 0.0005 | 16.37 | 3/3 |  |
+| C4 | tuned gold | hscore | algebra2005 | 42 | ednet | junyi | 0.0088 | 0.0033 | 2.70 | 0.0056 | 1.55 | 3/3 |  |
+| C4 | tuned gold | logme | algebra2005 | 42 | ednet | junyi | 0.0088 | 0.0033 | 2.70 | 0.0056 | 1.55 | 3/3 |  |
+| C4 | tuned gold | hscore | bridge2006 | 42 | bridge2006 | junyi | 0.0013 | 0.0008 | 1.61 | 0.0016 | 0.81 | 2/3 |  |
+| C4 | tuned gold | hscore | bridge2006 | 1 | bridge2006 | junyi | 0.0013 | 0.0008 | 1.61 | 0.0016 | 0.81 | 2/3 |  |
+| C4 | tuned gold | hscore | bridge2006 | 2 | bridge2006 | junyi | 0.0013 | 0.0008 | 1.61 | 0.0016 | 0.81 | 2/3 |  |
+| C4 | tuned gold | logme | bridge2006 | 42 | bridge2006 | junyi | 0.0013 | 0.0008 | 1.61 | 0.0016 | 0.81 | 2/3 |  |
+| C4 | tuned gold | logme | bridge2006 | 1 | bridge2006 | junyi | 0.0013 | 0.0008 | 1.61 | 0.0016 | 0.81 | 2/3 |  |
+| C4 | tuned gold | logme | bridge2006 | 2 | bridge2006 | junyi | 0.0013 | 0.0008 | 1.61 | 0.0016 | 0.81 | 2/3 |  |
+| C4 | tuned gold | hscore | algebra2006 | 42 | algebra2006 | junyi | 0.0019 | 0.0015 | 1.27 | 0.0017 | 1.12 | 3/3 |  |
+| C4 | tuned gold | hscore | algebra2006 | 1 | algebra2006 | junyi | 0.0019 | 0.0015 | 1.27 | 0.0017 | 1.12 | 3/3 |  |
+| C4 | tuned gold | hscore | algebra2006 | 2 | algebra2006 | junyi | 0.0019 | 0.0015 | 1.27 | 0.0017 | 1.12 | 3/3 |  |
+| C4 | tuned gold | logme | algebra2006 | 42 | algebra2006 | junyi | 0.0019 | 0.0015 | 1.27 | 0.0017 | 1.12 | 3/3 |  |
+| C4 | tuned gold | logme | algebra2006 | 1 | algebra2006 | junyi | 0.0019 | 0.0015 | 1.27 | 0.0017 | 1.12 | 3/3 |  |
+| C4 | tuned gold | logme | algebra2006 | 2 | algebra2006 | junyi | 0.0019 | 0.0015 | 1.27 | 0.0017 | 1.12 | 3/3 |  |
+| C5 | probe | hscore | ednet | 42 | ednet | algebra2005 | 0.0056 | 0.0011 | 4.99 | 0.0022 | 2.59 | 3/3 |  |
+| C5 | probe | hscore | ednet | 1 | ednet | algebra2005 | 0.0056 | 0.0011 | 4.99 | 0.0022 | 2.59 | 3/3 |  |
+| C5 | probe | hscore | ednet | 2 | ednet | algebra2005 | 0.0056 | 0.0011 | 4.99 | 0.0022 | 2.59 | 3/3 |  |
+| C5 | probe | logme | ednet | 42 | bridge2006 | algebra2005 | 0.0003 | 0.0011 | 0.24 | 0.0021 | 0.13 | 2/3 | tied |
+| C5 | probe | logme | ednet | 1 | ednet | algebra2005 | 0.0056 | 0.0011 | 4.99 | 0.0022 | 2.59 | 3/3 |  |
+| C5 | probe | logme | ednet | 2 | ednet | algebra2005 | 0.0056 | 0.0011 | 4.99 | 0.0022 | 2.59 | 3/3 |  |
+| C5 | probe | hscore | algebra2005 | 42 | ednet | algebra2006 | 0.0099 | 0.0041 | 2.42 | 0.0053 | 1.88 | 3/3 |  |
+| C5 | probe | hscore | algebra2005 | 1 | junyi | algebra2006 | 0.0036 | 0.0026 | 1.34 | 0.0040 | 0.89 | 2/3 |  |
+| C5 | probe | hscore | algebra2005 | 2 | junyi | algebra2006 | 0.0036 | 0.0026 | 1.34 | 0.0040 | 0.89 | 2/3 |  |
+| C5 | probe | logme | algebra2005 | 42 | ednet | algebra2006 | 0.0099 | 0.0041 | 2.42 | 0.0053 | 1.88 | 3/3 |  |
+| C5 | probe | logme | algebra2005 | 1 | junyi | algebra2006 | 0.0036 | 0.0026 | 1.34 | 0.0040 | 0.89 | 2/3 |  |
+| C5 | probe | logme | algebra2005 | 2 | junyi | algebra2006 | 0.0036 | 0.0026 | 1.34 | 0.0040 | 0.89 | 2/3 |  |
+| C5 | probe | hscore | assist2009 | 42 | assist2009 | junyi | 0.0067 | 0.0010 | 6.62 | 0.0017 | 4.01 | 3/3 |  |
+| C5 | probe | hscore | assist2009 | 1 | assist2009 | junyi | 0.0067 | 0.0010 | 6.62 | 0.0017 | 4.01 | 3/3 |  |
+| C5 | probe | hscore | assist2009 | 2 | assist2009 | junyi | 0.0067 | 0.0010 | 6.62 | 0.0017 | 4.01 | 3/3 |  |
+| C5 | probe | logme | assist2009 | 42 | assist2009 | junyi | 0.0067 | 0.0010 | 6.62 | 0.0017 | 4.01 | 3/3 |  |
+| C5 | probe | logme | assist2009 | 1 | assist2009 | junyi | 0.0067 | 0.0010 | 6.62 | 0.0017 | 4.01 | 3/3 |  |
+| C5 | probe | logme | assist2009 | 2 | assist2009 | junyi | 0.0067 | 0.0010 | 6.62 | 0.0017 | 4.01 | 3/3 |  |
+| C5 | probe | hscore | algebra2006 | 42 | algebra2006 | junyi | 0.0000 | 0.0007 | 0.03 | 0.0012 | 0.02 | 1/3 | tied |
+| C5 | probe | hscore | algebra2006 | 1 | algebra2006 | junyi | 0.0000 | 0.0007 | 0.03 | 0.0012 | 0.02 | 1/3 | tied |
+| C5 | probe | hscore | algebra2006 | 2 | algebra2006 | junyi | 0.0000 | 0.0007 | 0.03 | 0.0012 | 0.02 | 1/3 | tied |
+| C5 | probe | logme | algebra2006 | 42 | algebra2006 | junyi | 0.0000 | 0.0007 | 0.03 | 0.0012 | 0.02 | 1/3 | tied |
+| C5 | probe | logme | algebra2006 | 1 | algebra2006 | junyi | 0.0000 | 0.0007 | 0.03 | 0.0012 | 0.02 | 1/3 | tied |
+| C5 | probe | logme | algebra2006 | 2 | algebra2006 | junyi | 0.0000 | 0.0007 | 0.03 | 0.0012 | 0.02 | 1/3 | tied |
+| C5 | block | hscore | assist2017 | 42 | assist2017 | ednet | 0.0014 | 0.0039 | 0.36 | 0.0051 | 0.28 | 2/3 |  |
+| C5 | block | hscore | assist2017 | 1 | assist2017 | ednet | 0.0014 | 0.0039 | 0.36 | 0.0051 | 0.28 | 2/3 |  |
+| C5 | block | hscore | assist2017 | 2 | assist2017 | ednet | 0.0014 | 0.0039 | 0.36 | 0.0051 | 0.28 | 2/3 |  |
+| C5 | block | logme | assist2017 | 42 | assist2017 | ednet | 0.0014 | 0.0039 | 0.36 | 0.0051 | 0.28 | 2/3 |  |
+| C5 | block | logme | assist2017 | 1 | assist2017 | ednet | 0.0014 | 0.0039 | 0.36 | 0.0051 | 0.28 | 2/3 |  |
+| C5 | block | logme | assist2017 | 2 | assist2017 | ednet | 0.0014 | 0.0039 | 0.36 | 0.0051 | 0.28 | 2/3 |  |
+| C5 | block | logme | ednet | 42 | bridge2006 | ednet | 0.0103 | 0.0006 | 15.93 | 0.0013 | 8.21 | 3/3 |  |
+| C5 | block | hscore | algebra2005 | 42 | ednet | junyi | 0.0090 | 0.0066 | 1.35 | 0.0083 | 1.08 | 2/3 |  |
+| C5 | block | logme | algebra2005 | 42 | ednet | junyi | 0.0090 | 0.0066 | 1.35 | 0.0083 | 1.08 | 2/3 |  |
+| C5 | block | hscore | bridge2006 | 42 | bridge2006 | junyi | 0.0017 | 0.0016 | 1.12 | 0.0020 | 0.87 | 3/3 |  |
+| C5 | block | hscore | bridge2006 | 1 | bridge2006 | junyi | 0.0017 | 0.0016 | 1.12 | 0.0020 | 0.87 | 3/3 |  |
+| C5 | block | hscore | bridge2006 | 2 | bridge2006 | junyi | 0.0017 | 0.0016 | 1.12 | 0.0020 | 0.87 | 3/3 |  |
+| C5 | block | logme | bridge2006 | 42 | bridge2006 | junyi | 0.0017 | 0.0016 | 1.12 | 0.0020 | 0.87 | 3/3 |  |
+| C5 | block | logme | bridge2006 | 1 | bridge2006 | junyi | 0.0017 | 0.0016 | 1.12 | 0.0020 | 0.87 | 3/3 |  |
+| C5 | block | logme | bridge2006 | 2 | bridge2006 | junyi | 0.0017 | 0.0016 | 1.12 | 0.0020 | 0.87 | 3/3 |  |
+| C5 | block | hscore | assist2009 | 42 | assist2009 | junyi | 0.0010 | 0.0004 | 2.42 | 0.0004 | 2.59 | 3/3 | tied |
+| C5 | block | hscore | assist2009 | 1 | assist2009 | junyi | 0.0010 | 0.0004 | 2.42 | 0.0004 | 2.59 | 3/3 | tied |
+| C5 | block | hscore | assist2009 | 2 | assist2009 | junyi | 0.0010 | 0.0004 | 2.42 | 0.0004 | 2.59 | 3/3 | tied |
+| C5 | block | logme | assist2009 | 42 | assist2009 | junyi | 0.0010 | 0.0004 | 2.42 | 0.0004 | 2.59 | 3/3 | tied |
+| C5 | block | logme | assist2009 | 1 | assist2009 | junyi | 0.0010 | 0.0004 | 2.42 | 0.0004 | 2.59 | 3/3 | tied |
+| C5 | block | logme | assist2009 | 2 | assist2009 | junyi | 0.0010 | 0.0004 | 2.42 | 0.0004 | 2.59 | 3/3 | tied |
+| C5 | block | hscore | algebra2006 | 42 | algebra2006 | junyi | 0.0022 | 0.0012 | 1.89 | 0.0010 | 2.16 | 3/3 |  |
+| C5 | block | hscore | algebra2006 | 1 | algebra2006 | junyi | 0.0022 | 0.0012 | 1.89 | 0.0010 | 2.16 | 3/3 |  |
+| C5 | block | hscore | algebra2006 | 2 | algebra2006 | junyi | 0.0022 | 0.0012 | 1.89 | 0.0010 | 2.16 | 3/3 |  |
+| C5 | block | logme | algebra2006 | 42 | algebra2006 | junyi | 0.0022 | 0.0012 | 1.89 | 0.0010 | 2.16 | 3/3 |  |
+| C5 | block | logme | algebra2006 | 1 | algebra2006 | junyi | 0.0022 | 0.0012 | 1.89 | 0.0010 | 2.16 | 3/3 |  |
+| C5 | block | logme | algebra2006 | 2 | algebra2006 | junyi | 0.0022 | 0.0012 | 1.89 | 0.0010 | 2.16 | 3/3 |  |
+| C5 | lpft | hscore | assist2017 | 42 | assist2017 | ednet | 0.0028 | 0.0028 | 1.01 | 0.0022 | 1.27 | 3/3 |  |
+| C5 | lpft | hscore | assist2017 | 1 | assist2017 | ednet | 0.0028 | 0.0028 | 1.01 | 0.0022 | 1.27 | 3/3 |  |
+| C5 | lpft | hscore | assist2017 | 2 | assist2017 | ednet | 0.0028 | 0.0028 | 1.01 | 0.0022 | 1.27 | 3/3 |  |
+| C5 | lpft | logme | assist2017 | 42 | assist2017 | ednet | 0.0028 | 0.0028 | 1.01 | 0.0022 | 1.27 | 3/3 |  |
+| C5 | lpft | logme | assist2017 | 1 | assist2017 | ednet | 0.0028 | 0.0028 | 1.01 | 0.0022 | 1.27 | 3/3 |  |
+| C5 | lpft | logme | assist2017 | 2 | assist2017 | ednet | 0.0028 | 0.0028 | 1.01 | 0.0022 | 1.27 | 3/3 |  |
+| C5 | lpft | logme | ednet | 42 | bridge2006 | ednet | 0.0088 | 0.0005 | 18.04 | 0.0006 | 13.55 | 3/3 |  |
+| C5 | lpft | hscore | algebra2005 | 42 | ednet | junyi | 0.0047 | 0.0052 | 0.91 | 0.0082 | 0.58 | 2/3 |  |
+| C5 | lpft | logme | algebra2005 | 42 | ednet | junyi | 0.0047 | 0.0052 | 0.91 | 0.0082 | 0.58 | 2/3 |  |
+| C5 | lpft | hscore | bridge2006 | 42 | bridge2006 | junyi | 0.0023 | 0.0023 | 0.99 | 0.0047 | 0.50 | 2/3 |  |
+| C5 | lpft | hscore | bridge2006 | 1 | bridge2006 | junyi | 0.0023 | 0.0023 | 0.99 | 0.0047 | 0.50 | 2/3 |  |
+| C5 | lpft | hscore | bridge2006 | 2 | bridge2006 | junyi | 0.0023 | 0.0023 | 0.99 | 0.0047 | 0.50 | 2/3 |  |
+| C5 | lpft | logme | bridge2006 | 42 | bridge2006 | junyi | 0.0023 | 0.0023 | 0.99 | 0.0047 | 0.50 | 2/3 |  |
+| C5 | lpft | logme | bridge2006 | 1 | bridge2006 | junyi | 0.0023 | 0.0023 | 0.99 | 0.0047 | 0.50 | 2/3 |  |
+| C5 | lpft | logme | bridge2006 | 2 | bridge2006 | junyi | 0.0023 | 0.0023 | 0.99 | 0.0047 | 0.50 | 2/3 |  |
+| C5 | lpft | hscore | algebra2006 | 42 | algebra2006 | junyi | 0.0028 | 0.0011 | 2.63 | 0.0019 | 1.50 | 3/3 |  |
+| C5 | lpft | hscore | algebra2006 | 1 | algebra2006 | junyi | 0.0028 | 0.0011 | 2.63 | 0.0019 | 1.50 | 3/3 |  |
+| C5 | lpft | hscore | algebra2006 | 2 | algebra2006 | junyi | 0.0028 | 0.0011 | 2.63 | 0.0019 | 1.50 | 3/3 |  |
+| C5 | lpft | logme | algebra2006 | 42 | algebra2006 | junyi | 0.0028 | 0.0011 | 2.63 | 0.0019 | 1.50 | 3/3 |  |
+| C5 | lpft | logme | algebra2006 | 1 | algebra2006 | junyi | 0.0028 | 0.0011 | 2.63 | 0.0019 | 1.50 | 3/3 |  |
+| C5 | lpft | logme | algebra2006 | 2 | algebra2006 | junyi | 0.0028 | 0.0011 | 2.63 | 0.0019 | 1.50 | 3/3 |  |
+| C5 | full3 | hscore | assist2017 | 42 | assist2017 | ednet | 0.0030 | 0.0020 | 1.48 | 0.0018 | 1.68 | 3/3 |  |
+| C5 | full3 | hscore | assist2017 | 1 | assist2017 | ednet | 0.0030 | 0.0020 | 1.48 | 0.0018 | 1.68 | 3/3 |  |
+| C5 | full3 | hscore | assist2017 | 2 | assist2017 | ednet | 0.0030 | 0.0020 | 1.48 | 0.0018 | 1.68 | 3/3 |  |
+| C5 | full3 | logme | assist2017 | 42 | assist2017 | ednet | 0.0030 | 0.0020 | 1.48 | 0.0018 | 1.68 | 3/3 |  |
+| C5 | full3 | logme | assist2017 | 1 | assist2017 | ednet | 0.0030 | 0.0020 | 1.48 | 0.0018 | 1.68 | 3/3 |  |
+| C5 | full3 | logme | assist2017 | 2 | assist2017 | ednet | 0.0030 | 0.0020 | 1.48 | 0.0018 | 1.68 | 3/3 |  |
+| C5 | full3 | logme | ednet | 42 | bridge2006 | ednet | 0.0081 | 0.0010 | 7.99 | 0.0004 | 21.43 | 3/3 |  |
+| C5 | full3 | hscore | algebra2005 | 42 | ednet | junyi | 0.0088 | 0.0033 | 2.70 | 0.0056 | 1.55 | 3/3 |  |
+| C5 | full3 | logme | algebra2005 | 42 | ednet | junyi | 0.0088 | 0.0033 | 2.70 | 0.0056 | 1.55 | 3/3 |  |
+| C5 | full3 | hscore | bridge2006 | 42 | bridge2006 | junyi | 0.0013 | 0.0008 | 1.61 | 0.0016 | 0.81 | 2/3 |  |
+| C5 | full3 | hscore | bridge2006 | 1 | bridge2006 | junyi | 0.0013 | 0.0008 | 1.61 | 0.0016 | 0.81 | 2/3 |  |
+| C5 | full3 | hscore | bridge2006 | 2 | bridge2006 | junyi | 0.0013 | 0.0008 | 1.61 | 0.0016 | 0.81 | 2/3 |  |
+| C5 | full3 | logme | bridge2006 | 42 | bridge2006 | junyi | 0.0013 | 0.0008 | 1.61 | 0.0016 | 0.81 | 2/3 |  |
+| C5 | full3 | logme | bridge2006 | 1 | bridge2006 | junyi | 0.0013 | 0.0008 | 1.61 | 0.0016 | 0.81 | 2/3 |  |
+| C5 | full3 | logme | bridge2006 | 2 | bridge2006 | junyi | 0.0013 | 0.0008 | 1.61 | 0.0016 | 0.81 | 2/3 |  |
+| C5 | full3 | hscore | assist2009 | 42 | assist2009 | junyi | 0.0004 | 0.0008 | 0.43 | 0.0012 | 0.29 | 1/3 | tied |
+| C5 | full3 | hscore | assist2009 | 1 | assist2009 | junyi | 0.0004 | 0.0008 | 0.43 | 0.0012 | 0.29 | 1/3 | tied |
+| C5 | full3 | hscore | assist2009 | 2 | assist2009 | junyi | 0.0004 | 0.0008 | 0.43 | 0.0012 | 0.29 | 1/3 | tied |
+| C5 | full3 | logme | assist2009 | 42 | assist2009 | junyi | 0.0004 | 0.0008 | 0.43 | 0.0012 | 0.29 | 1/3 | tied |
+| C5 | full3 | logme | assist2009 | 1 | assist2009 | junyi | 0.0004 | 0.0008 | 0.43 | 0.0012 | 0.29 | 1/3 | tied |
+| C5 | full3 | logme | assist2009 | 2 | assist2009 | junyi | 0.0004 | 0.0008 | 0.43 | 0.0012 | 0.29 | 1/3 | tied |
+| C5 | full3 | hscore | algebra2006 | 42 | algebra2006 | junyi | 0.0014 | 0.0013 | 1.07 | 0.0013 | 1.04 | 3/3 |  |
+| C5 | full3 | hscore | algebra2006 | 1 | algebra2006 | junyi | 0.0014 | 0.0013 | 1.07 | 0.0013 | 1.04 | 3/3 |  |
+| C5 | full3 | hscore | algebra2006 | 2 | algebra2006 | junyi | 0.0014 | 0.0013 | 1.07 | 0.0013 | 1.04 | 3/3 |  |
+| C5 | full3 | logme | algebra2006 | 42 | algebra2006 | junyi | 0.0014 | 0.0013 | 1.07 | 0.0013 | 1.04 | 3/3 |  |
+| C5 | full3 | logme | algebra2006 | 1 | algebra2006 | junyi | 0.0014 | 0.0013 | 1.07 | 0.0013 | 1.04 | 3/3 |  |
+| C5 | full3 | logme | algebra2006 | 2 | algebra2006 | junyi | 0.0014 | 0.0013 | 1.07 | 0.0013 | 1.04 | 3/3 |  |
+
+| result | zoo or regime | estimator | rankings | failures | below 1 SD | below 2 SD | mean regret [interval]; leave-one-target-out range | the same, ties as zero | median seed SD (cells) |
+|---|---|---|---|---|---|---|---|---|---|
+| C4 | tuned gold | hscore | 21 | 7 | 0 | 6 | 0.0009 [0.0002, 0.0018]; 0.0005 to 0.0010 | 0.0009 [0.0002, 0.0018]; 0.0005 to 0.0010 | 0.0009 (49) |
+| C4 | tuned gold | logme | 21 | 8 | 0 | 6 | 0.0012 [0.0004, 0.0021]; 0.0010 to 0.0014 | 0.0012 [0.0004, 0.0021]; 0.0010 to 0.0014 | 0.0009 (49) |
+| C5 | block | hscore | 21 | 13 | 3 | 10 | 0.0013 [0.0006, 0.0021]; 0.0011 to 0.0016 | 0.0012 [0.0004, 0.0021]; 0.0009 to 0.0014 | 0.0011 (49) |
+| C5 | block | logme | 21 | 14 | 3 | 10 | 0.0018 [0.0010, 0.0026]; 0.0016 to 0.0021 | 0.0017 [0.0007, 0.0026]; 0.0014 to 0.0020 | 0.0011 (49) |
+| C5 | full3 | hscore | 21 | 13 | 3 | 12 | 0.0013 [0.0004, 0.0021]; 0.0010 to 0.0015 | 0.0012 [0.0004, 0.0021]; 0.0009 to 0.0014 | 0.0010 (49) |
+| C5 | full3 | logme | 21 | 14 | 3 | 12 | 0.0017 [0.0008, 0.0025]; 0.0014 to 0.0019 | 0.0016 [0.0008, 0.0025]; 0.0014 to 0.0019 | 0.0010 (49) |
+| C5 | lpft | hscore | 21 | 10 | 4 | 7 | 0.0014 [0.0004, 0.0023]; 0.0011 to 0.0016 | 0.0014 [0.0004, 0.0023]; 0.0011 to 0.0016 | 0.0014 (49) |
+| C5 | lpft | logme | 21 | 11 | 4 | 7 | 0.0018 [0.0008, 0.0026]; 0.0016 to 0.0021 | 0.0018 [0.0008, 0.0026]; 0.0016 to 0.0021 | 0.0014 (49) |
+| C5 | probe | hscore | 21 | 12 | 3 | 5 | 0.0026 [0.0008, 0.0050]; 0.0019 to 0.0030 | 0.0026 [0.0008, 0.0050]; 0.0019 to 0.0030 | 0.0011 (49) |
+| C5 | probe | logme | 21 | 12 | 4 | 6 | 0.0023 [0.0005, 0.0045]; 0.0016 to 0.0027 | 0.0023 [0.0005, 0.0045]; 0.0016 to 0.0027 | 0.0011 (49) |
+| C6 | hetero | hscore | 4 | 3 | 2 | 3 | 0.08 [0.02, 0.16]; 0.05 to 0.11 | 0.05 [0.00, 0.15]; 0.00 to 0.06 | 0.15 (48) |
+| C6 | hetero | logme | 4 | 3 | 2 | 3 | 0.08 [0.02, 0.16]; 0.05 to 0.11 | 0.05 [0.00, 0.15]; 0.00 to 0.06 | 0.15 (48) |
+| C6 | hetero | reference | 4 | 4 | 2 | 4 | 0.15 [0.11, 0.18]; 0.13 to 0.16 | 0.12 [0.04, 0.18]; 0.10 to 0.16 | 0.15 (48) |
+| C6 | standard | hscore | 4 | 2 | 1 | 2 | 0.01 [0.00, 0.02]; 0.01 to 0.02 | 0.00 [0.00, 0.00]; 0.00 to 0.00 | 0.15 (44) |
+| C6 | standard | logme | 4 | 3 | 1 | 2 | 0.19 [0.01, 0.55]; 0.02 to 0.26 | 0.18 [0.00, 0.54]; 0.00 to 0.24 | 0.15 (44) |
+| C6 | standard | reference | 4 | 3 | 0 | 0 | 0.46 [0.03, 1.20]; 0.08 to 0.61 | 0.44 [0.00, 1.19]; 0.06 to 0.59 | 0.15 (44) |
+
+##### D3 context: the two KT failure targets under the C4 tuned gold
+
+D1 rows of the C4 tuned gold (the D3 labels are in RESULTS.md 14.11 Outcome 4):
+
+- assist2017 hscore: no failure on 3 rankings (regret 0)
+- assist2017 logme: no failure on 3 rankings (regret 0)
+- algebra2006 hscore: seed 42 pick algebra2006, regret 0.0019, ratio 1.27, best ahead 3/3; seed 1 pick algebra2006, regret 0.0019, ratio 1.27, best ahead 3/3; seed 2 pick algebra2006, regret 0.0019, ratio 1.27, best ahead 3/3
+- algebra2006 logme: seed 42 pick algebra2006, regret 0.0019, ratio 1.27, best ahead 3/3; seed 1 pick algebra2006, regret 0.0019, ratio 1.27, best ahead 3/3; seed 2 pick algebra2006, regret 0.0019, ratio 1.27, best ahead 3/3
+
+#### D2 on C6: target-level intervals for the headline numbers (mean gold)
+
+Cluster bootstrap over the 4 targets of a zoo (analysis/intervals.py cluster_ci, 20,000 resamples, random.Random(0), equal-tail 95%), then the leave-one-target-out range. With 4 targets there are 35 distinct resamples, so the intervals are coarse; an interval that spans zero is inconclusive. Regret in accuracy points.
+
+| zoo | estimator | quantity | value [interval]; leave-one-target-out range | targets | dropped resamples |
+|---|---|---|---|---|---|
+| standard | hscore | rho_tuned | +0.5607 [+0.2016, +0.7622]; +0.4900 to +0.7415 | 4 | 0 |
+| standard | hscore | top1 | 0.5000 [0.0000, 1.0000]; 0.3333 to 0.6667 | 4 | 0 |
+| standard | hscore | regret | 0.01 [0.00, 0.02]; 0.01 to 0.02 | 4 | 0 |
+| standard | hscore | rho_frozen | +0.5696 [+0.4605, +0.7091]; +0.5019 to +0.6171 | 4 | 0 |
+| standard | hscore | gap | +0.0090 [-0.2684, +0.3272]; -0.1547 to +0.1271 | 4 | 0 |
+| standard | logme | rho_tuned | +0.4525 [+0.1114, +0.7500]; +0.3518 to +0.6367 | 4 | 0 |
+| standard | logme | top1 | 0.2500 [0.0000, 0.7500]; 0.0000 to 0.3333 | 4 | 0 |
+| standard | logme | regret | 0.19 [0.01, 0.55]; 0.02 to 0.26 | 4 | 0 |
+| standard | logme | rho_frozen | +0.3831 [+0.1753, +0.5909]; +0.2866 to +0.4835 | 4 | 0 |
+| standard | logme | gap | -0.0694 [-0.2023, +0.1011]; -0.1531 to -0.0107 | 4 | 0 |
+| standard | reference | rho_tuned | +0.5710 [+0.3511, +0.7909]; +0.4825 to +0.6856 | 4 | 0 |
+| standard | reference | top1 | 0.2500 [0.0000, 0.7500]; 0.0000 to 0.3333 | 4 | 0 |
+| standard | reference | regret | 0.46 [0.03, 1.20]; 0.08 to 0.61 | 4 | 0 |
+| hetero | hscore | rho_tuned | +0.4924 [+0.0931, +0.8392]; +0.3721 to +0.7068 | 4 | 0 |
+| hetero | hscore | top1 | 0.2500 [0.0000, 0.7500]; 0.0000 to 0.3333 | 4 | 0 |
+| hetero | hscore | regret | 0.08 [0.02, 0.16]; 0.05 to 0.11 | 4 | 0 |
+| hetero | hscore | rho_frozen | +0.8916 [+0.8566, +0.9266]; +0.8765 to +0.9044 | 4 | 0 |
+| hetero | hscore | gap | +0.3992 [+0.0490, +0.8317]; +0.1696 to +0.5206 | 4 | 0 |
+| hetero | logme | rho_tuned | +0.5134 [+0.0887, +0.8846]; +0.3815 to +0.7406 | 4 | 0 |
+| hetero | logme | top1 | 0.2500 [0.0000, 0.7500]; 0.0000 to 0.3333 | 4 | 0 |
+| hetero | logme | regret | 0.08 [0.02, 0.16]; 0.05 to 0.11 | 4 | 0 |
+| hetero | logme | rho_frozen | +0.8916 [+0.8357, +0.9336]; +0.8765 to +0.9207 | 4 | 0 |
+| hetero | logme | gap | +0.3782 [+0.0280, +0.8466]; +0.1358 to +0.5090 | 4 | 0 |
+| hetero | reference | rho_tuned | +0.5556 [+0.0923, +0.8337]; +0.4494 to +0.7852 | 4 | 0 |
+| hetero | reference | top1 | 0.0000 [0.0000, 0.0000]; 0.0000 to 0.0000 | 4 | 0 |
+| hetero | reference | regret | 0.15 [0.11, 0.18]; 0.13 to 0.16 | 4 | 0 |
+
+_Read: descriptive. Knowledge tracing: the failures are small in AUC, and their ratios to the pooled
+seed SD range from 0.03 to 18.04 (counts above). Under the C4 tuned gold, H-score fails on 7 of 21
+rankings and LogME on 8; 6 of each have a ratio below 2 and none below 1; mean regret 0.0009
+[0.0002, 0.0018] (H-score) and 0.0012 [0.0004, 0.0021] (LogME), against a median seed SD of 0.0009.
+In the four C5 regimes the estimators fail on 10 to 14 of 21 rankings, with mean regrets from 0.0013
+to 0.0026; all 10 knowledge-tracing intervals (C4 and C5) lie above 0 (checked here on the table),
+which, since regret cannot be negative, says only that almost every resample of targets contains a
+failure. The failure with the largest ratio is LogME's pick of bridge2006 for ednet at seed 42:
+ratio 10.84 under the C4 tuned gold, 15.93 (last block), 18.04 (LP-FT) and 7.99 (full fine-tuning),
+best ahead 3/3 each, while under the probe the same pick is tied (regret 0.0003). H-score on
+assist2009 under the probe has ratio 6.62 at each of the 3 seeds. D3 context: under the C4 tuned
+gold neither estimator fails on assist2017 (3 of 3 rankings at regret 0), and both fail on
+algebra2006 at every seed (regret 0.0019, ratio 1.27, best ahead 3/3). Vision (C6, 4 targets per
+zoo, median seed SD 0.15 points): on the standard zoo both H-score failures are within the 0.1-point
+margin (mean regret 0.01 [0.00, 0.02], 0.00 with ties as 0); LogME fails on 3, one beyond the margin
+(cifar100, resnet101 for resnet152, 0.72 points, ratio 2.20, best ahead 3/3), mean regret 0.19
+[0.01, 0.55]; the frozen reference selector fails on 3 with mean regret 0.46 [0.03, 1.20], its
+largest 1.58 points on cifar100 (ratio 6.15). On the heterogeneous zoo, H-score and LogME have
+identical D1 rows: 3 of 4 targets fail, mean regret 0.08 [0.02, 0.16] (0.05 [0.00, 0.15] with ties
+as 0), and the one failure beyond the margin is bloodmnist (0.19 points, ratio 1.63, paired ratio
+4.36, best ahead 3/3); the reference fails on 4 of 4, mean regret 0.15 [0.11, 0.18]. D2: on the
+standard zoo the gap is +0.0090 [-0.2684, +0.3272] for H-score and -0.0694 [-0.2023, +0.1011] for
+LogME, both inconclusive. On the heterogeneous zoo it is +0.3992 [+0.0490, +0.8317] and +0.3782
+[+0.0280, +0.8466], both above 0 with leave-one-target-out ranges that stay above 0 (+0.1696 to
++0.5206 and +0.1358 to +0.5090): rho_frozen +0.8916 for both against rho_tuned +0.4924 and +0.5134;
+the reference picks the best model on 0 of 4 targets there. With 4 targets there are 35 distinct
+resamples, so the vision intervals are coarse. Limits: 3 seeds, so the best can be ahead on at most
+3; knowledge-tracing rankings at different estimator seeds share their targets, and the bootstrap
+resamples targets for that reason; C4, C5 and C6 are separate campaigns and are not pooled; D3 to
+D5, C5 vision and C7 are not covered._
+
 ## 15. Corrections from the results cross-check (2026-12-08)
 
 Task: a cross-check of every results file (RESULTS.md and the four split files) against the cluster

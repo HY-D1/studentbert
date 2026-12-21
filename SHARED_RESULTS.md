@@ -1,6 +1,6 @@
 # Shared by Papers B and C: methods, datasets and the transfer benchmark
 
-Generated from RESULTS.md (md5 0f53ad0e6dc238d35cbd18c0aed3347f) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 d91c325142f746390f4aaa7672e4a3ce) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - head: 23174127c14fb3db99c019838a036369
 - 0: 010f46663f8c62aa75b4c3940d2e8f8a
