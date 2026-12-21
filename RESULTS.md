@@ -7064,6 +7064,62 @@ resamples, so the vision intervals are coarse. Limits: 3 seeds, so the best can 
 resamples targets for that reason; C4, C5 and C6 are separate campaigns and are not pooled; D3 to
 D5, C5 vision and C7 are not covered._
 
+### 14.21 E3. Pre-specified against exploratory analyses, addendum (sections 14.18 to 14.20)
+
+Task: Prof. Hazra and Dr. Dinesh (task list of 2026-11-30, Paper B): E3, the table separating
+pre-specified from exploratory analyses. RESULTS.md 14.6 and 14.17 hold it for the Paper B sections
+12.3 to 12.21, 12.32, 13, 13.1 and 14.8 to 14.16 (and 15.1, 15.6, 15.9); this addendum extends it to
+the three Paper B sections recorded since (14.18, 14.19, 14.20) and leaves 14.17 and its script
+unchanged. Design: the E3 part of docs/paperB_stats_design.md (commit 5c09bde) and
+docs/paperB_stats_amendment_e3_sections14.md (commit 508dd2a) fixed the classes, the row rule and
+the quote rule; docs/paperB_stats_amendment_e3_addendum.md (commit 0995f80, 2026-12-20) extends them
+to 14.18 onward and discloses that its candidate quotes were checked with grep on RESULTS.md while
+it was written. The script analysis/paperB_e3_labels_addendum.py and its tests (commit 5259fb5) were
+written before the amendment was committed and first run on RESULTS.md after it (disclosed here).
+Evidence class: descriptive (labels read from the text of each section; no number, rule or decision
+changes). Method: the script imports the class list of analysis/paperB_e3_labels.py and the quote
+check of analysis/paperB_stats.py; check() stops unless each quote occurs exactly once in RESULTS.md
+outside the E3 tables (14.6, 14.17, 14.21; blocks()) and lies inside its own section, and unless
+every Paper B section from 14.18 onward has a row. The 14.17 test (tests/test_paperB_e3_labels.py)
+reads the live RESULTS.md and stops on 14.18 onward by its coverage rule, so it is not run on the
+live file. This patcher runs the addendum script on RESULTS.md and checks the md5 of its report and
+table before inserting the report.
+
+Files (md5): docs/paperB_stats_design.md 276931c150d5bd18d560a5a5dbaa6cc9,
+docs/paperB_stats_amendment_e3_sections14.md d471fdb78b6856ef050003ba1c9b6d6f,
+docs/paperB_stats_amendment_e3_addendum.md cccbf8be1fa418ce800b56810d32fce7,
+analysis/paperB_e3_labels.py 67fc83e198cd619a4f280190c2dc7492, analysis/paperB_e3_labels_addendum.py
+a666aafbb911f7a3d61dd1001b4f44a4, tests/test_paperB_e3_labels_addendum.py
+ececaeca7b4701f79985ac6720fc5093, analysis/paperB_stats.py ac3eefdebfc1b37130fc8a3374f6fe49; report
+f1ece0044d7fc0e0e8781bdb3fc2e173, table paperB_e3_labels_addendum.tsv
+9e57ff438fa594ad5ea6595e12411121 (written to a temporary folder by this patcher).
+
+Report as written by analysis/paperB_e3_labels_addendum.py, its title replaced by this heading:
+
+Classes of the E3 part of docs/paperB_stats_design.md, as in RESULTS.md 14.6 and 14.17, extended to these sections by docs/paperB_stats_amendment_e3_addendum.md; each row's evidence occurs exactly once in RESULTS.md outside the E3 tables (14.6, 14.17 and this addendum) and lies inside its section. Input: RESULTS.md d91c325142f746390f4aaa7672e4a3ce.
+
+| section | part | class | pre-specified | evidence in RESULTS.md |
+|---|---|---|---|---|
+| 14.18 | vision regimes, outcomes and reading (amendment 1 before any B or LP-FT run) | pre-specified (amendment after 14.14 and 14.16 were recorded, before any B or LP-FT run) | yes | "tests followed in commit 2a16d29. Evidence class: the regimes and the reading are pre-specified;" |
+| 14.18 | LP-FT comparisons and mean accuracies (no reading rule) | descriptive | no | "reading rule; the design's hypothesis placed it between P and F, which holds for the shift on" |
+| 14.19 | Part B scores, outcomes 1 to 3 and reading (amendments 1 and 2) | pre-specified (amendments before any NLEEP or PARC score on vision features) | yes | "raises NameError. Code and tests: commit 2287c0e, before the run. Evidence class: pre-specified;" |
+| 14.19 | context of the repository NLEEP failures (training size, PCA dimension) | descriptive | no | "(columns n_train and info, descriptive): the training sets hold 10,000 (cifar100) and 2,944 (pets)" |
+| 14.20 | D1 and D2 on the C4 tuned gold, C5 on knowledge tracing and C6 | descriptive (procedure fixed in docs/ before the script, on recorded results) | no | "Evidence class: a pre-specified procedure on results already recorded, so descriptive. Every" |
+
+_Read: 5 rows over 3 sections: pre-specified 2 (amendments 2, each with its timing in the class), designed before the run 0, descriptive 3, retrospective 0, post hoc 0._
+
+Files: paperB_e3_labels_addendum.tsv 9e57ff438fa594ad5ea6595e12411121.
+
+_Read: of the 5 rows, 2 are pre-specified, both with an amendment timing in the class, and 3 are
+descriptive. Judgments: 14.18 amendment 1 came after 14.14 and 14.16 were recorded and before any B
+or LP-FT run, and the LP-FT comparisons and mean accuracies get a descriptive row because the design
+gave LP-FT no reading rule; 14.19 amendment 2 replaced the repository PARC source after a smoke test
+on random data and before any NLEEP or PARC score on vision features, and the context of the
+repository NLEEP failures is descriptive; 14.20 is descriptive as a whole, since its procedure was
+fixed in docs/ before the script but its inputs were recorded results, and its note 1 (an input fix
+after the first run stopped, before any number) does not change that class. The table checks quotes,
+not commit order: each class rests on the commit order its section states._
+
 ## 15. Corrections from the results cross-check (2026-12-08)
 
 Task: a cross-check of every results file (RESULTS.md and the four split files) against the cluster
