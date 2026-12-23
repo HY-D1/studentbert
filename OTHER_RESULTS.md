@@ -1,6 +1,6 @@
 # Other papers (Paper A, LAK, TLT): sections outside Papers B and C
 
-Generated from RESULTS.md (md5 a29df431fed5bc80cda9cea0c10e9df3) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 527e8d889d216a2f8c19fe5f6c9c0572) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 1: 6cbefe62839a6584fd0fe22184804b29
 - 1.1: dd4d8bd7185a656b88f805284d1d9ddf
@@ -29,7 +29,9 @@ Generated from RESULTS.md (md5 a29df431fed5bc80cda9cea0c10e9df3) by tools/split_
 - 15.8: 124935e024c1058369acf88ad9108144
 - 15.11: 59a811f0224ec89b544c756624c2a75e
 - 15.12: 8a63bb51e03dd1c64a8bbd303227efa9
-- 15.13: 2f39959a6ae89bb5e33c88c0dc367f90
+- 15.13: 991cda6411c66c16d72ab23c04a67e07
+- 15.14: 9446308250bf60ed8732741fc1f5e5eb
+- 15.15: d9d074f626b09f2fa7bc0f816ab7a188
 
 ---
 
@@ -1341,3 +1343,352 @@ Descriptively, 20 of 20 cell means are within 0.0435 of the recorded means, and 
 answers whether the six recorded section 8 dropout intervals re-derived here hold under
 deterministic GPU kernels (they do, by the design's rule); the other section 8 dropout readings were
 not rerun, and it does not explain why earlier copies of the same runs disagreed._
+
+### 15.14 Paper D: SAINT+ time shift, stage 2 (EdNet, Junyi, Algebra2005, Bridge2006, ASSIST2009)
+
+Task: Prof. Hazra's plan (2026-11-25) lists for Paper D (temporal leakage in knowledge tracing)
+"complete leakage-safe experiments"; 15.12 ran two of the seven section 1 datasets and named the
+other five as needing an amendment and Harry's yes, which he gave on 2026-12-21 (decisions_log).
+Design: docs/paperD_saint_time_shift_design.md (commit 933a462) and
+docs/paperD_saint_time_shift_amendment1_stage2.md (commit 1cdb1a5, 2026-12-21), drafted before any
+stage 1 result was seen and committed after 15.12 was recorded and before any stage 2 run; its
+outcomes are the design's, unchanged, and the edits made after the stage 1 result was known are the
+logs folder and queue, the node exclusion, the stage 1 check in the report script and the closing
+table (amendment, lines 6 to 8). The report script, its tests and the generator (commit d41d2d3, a
+child of 1cdb1a5) were written with the amendment and tested on synthetic logs only before the runs
+(the tests read the real RESULTS.md). Evidence class: pre-specified for stage 2 (outcomes 2 and 3
+descriptive), with the stage 1 result known when the amendment was committed. Runs: 60 jobs
+(base3_<model>_<dataset>_seed<S>, seeds 42, 1, 2, 3, 4, 5, 30 epochs, v100-sxm2, base2 budgets:
+EdNet 20000 and Junyi 40000 students, the other three 100000; no W&B; nodes c0615 and d1020
+excluded), all 60 COMPLETED in sacct, a test AUC in every log, and one completed log per model,
+dataset and seed (the report script's completeness check). The script computes the outcomes with the
+stage 1 function dataset_block and, before writing, checks the two stage 1 blocks recomputed from
+the stage 1 logs against the stage 1 report (md5 pinned in the script and printed in the report's
+settings). Report: benchmark_final/paperD_saint_shift/paperD_saint_shift_stage2.md, written by
+analysis/paperD_saint_shift_stage2.py (job 12841880, 2026-12-22) and rebuilt byte for byte on the
+Mac from the job's printed output (md5 equal to the md5 the job printed).
+
+Files (md5): docs/paperD_saint_time_shift_design.md 5d4ce512eae8afff03d564c3847383b7,
+docs/paperD_saint_time_shift_amendment1_stage2.md 78cf37b3933dba7409bcc8c20cbed46d,
+analysis/paperD_saint_shift_stage2.py eaa8dc14e02641b6bec7121a1fc10802,
+tests/test_paperD_saint_shift_stage2.py 7e5c42846a9b43b822b5f66af5148b6d,
+analysis/paperD_saint_shift.py 6d0dc4790bb4caa1997ecd9b441da575, analysis/intervals.py
+967f98569941d0c66223244dd6698543, slurm/generators/gen_paperd_saint_shift_stage2.sh
+080e0feae8ea059b6f01d39ea876a56c, scripts/train_baseline.py fe2d682310bb437f1c9d6a47246f12fa,
+src/models/saint_plus.py cd2a660d10cc03762a78930c1127ceb1, src/models/saint_plus_shifted.py
+15055afec2f1aef4bd99df7161171bcf, report paperD_saint_shift_stage2.md
+f246ee1245dbd8c601bac422a494eead.
+
+Reading this concerns, quoted (section in brackets):
+
+- (1) "SAINT+ is highest on 5 of 7, DKT on 2, EduBERT-pretrained on 0."
+- (1) "The response-time bin is added to the encoder input unshifted (line 74) and the causal mask admits the diagonal, so the timing of the response being predicted is in scope for its own prediction."
+
+Report by analysis/paperD_saint_shift_stage2.py, headings lowered, the title to ####:
+
+#### Paper D: SAINT+ with the response-time stream shifted, stage 2 (five datasets)
+
+Logs base3_{saint,saint_shifted}_<dataset>_seed<S>_<job>.log for ednet, junyi, algebra2005, bridge2006 and assist2009, one completed log each (30 epochs, seeds 42, 1, 2, 3, 4, 5). Per-seed values are the 4 dp log banners. Incomplete logs ignored: none.
+
+Settings: metric test AUC; 20000 bootstrap resamples, seed 0; reproduction tolerance 0.005. Inputs: RESULTS.md a29df431fed5bc80cda9cea0c10e9df3, analysis/intervals.py 967f98569941d0c66223244dd6698543, analysis/paperD_saint_shift.py 6d0dc4790bb4caa1997ecd9b441da575, stage 1 report paperD_saint_shift.md b8f798bdcc85fd7ef09da0985d2c28cd.
+
+Stage 1 check: the ASSIST2017 and Algebra2006 blocks recomputed from saintshift_logs equal the stage 1 report.
+
+#### EdNet (ednet)
+
+| seed | SAINT+ rerun (A) | SAINT+ shifted (B) | B - A | SAINT+ recorded (1.1) | A - recorded |
+|---|---|---|---|---|---|
+| 42 | 0.6857 | 0.6715 | -0.0142 | 0.6863 | -0.0006 |
+| 1 | 0.6861 | 0.6708 | -0.0153 | 0.6867 | -0.0006 |
+| 2 | 0.6848 | 0.6709 | -0.0139 | 0.6850 | -0.0002 |
+| 3 | 0.6855 | 0.6710 | -0.0145 | 0.6857 | -0.0002 |
+| 4 | 0.6862 | 0.6717 | -0.0145 | 0.6863 | -0.0001 |
+| 5 | 0.6856 | 0.6721 | -0.0135 | 0.6859 | -0.0003 |
+
+- Outcome 1: mean B - A -0.0143, 95% bootstrap interval [-0.0148, -0.0139] (20000 resamples over 6 seeds), wholly below zero; B below A in 6 of 6 seeds.
+- Outcome 2: SAINT+ shifted mean 0.6713; section 1 row: DKT 0.6799, AKT 0.6721, SAINT+ 0.6860; the shifted mean ranks 4 of 4.
+- Outcome 3: SAINT+ rerun mean 0.6857 against recorded 0.6860, mean difference -0.0003, largest absolute difference 0.0006; reproduces within 0.005.
+
+#### Junyi (junyi)
+
+| seed | SAINT+ rerun (A) | SAINT+ shifted (B) | B - A | SAINT+ recorded (1.1) | A - recorded |
+|---|---|---|---|---|---|
+| 42 | 0.7985 | 0.7540 | -0.0445 | 0.7985 | +0.0000 |
+| 1 | 0.7985 | 0.7537 | -0.0448 | 0.7983 | +0.0002 |
+| 2 | 0.7991 | 0.7538 | -0.0453 | 0.7994 | -0.0003 |
+| 3 | 0.7982 | 0.7538 | -0.0444 | 0.7983 | -0.0001 |
+| 4 | 0.7985 | 0.7537 | -0.0448 | 0.7983 | +0.0002 |
+| 5 | 0.7982 | 0.7537 | -0.0445 | 0.7979 | +0.0003 |
+
+- Outcome 1: mean B - A -0.0447, 95% bootstrap interval [-0.0450, -0.0445] (20000 resamples over 6 seeds), wholly below zero; B below A in 6 of 6 seeds.
+- Outcome 2: SAINT+ shifted mean 0.7538; section 1 row: DKT 0.7586, AKT 0.7534, SAINT+ 0.7985; the shifted mean ranks 3 of 4.
+- Outcome 3: SAINT+ rerun mean 0.7985 against recorded 0.7985, mean difference +0.0001, largest absolute difference 0.0003; reproduces within 0.005.
+
+#### Algebra2005 (algebra2005)
+
+| seed | SAINT+ rerun (A) | SAINT+ shifted (B) | B - A | SAINT+ recorded (1.1) | A - recorded |
+|---|---|---|---|---|---|
+| 42 | 0.8413 | 0.6434 | -0.1979 | 0.8420 | -0.0007 |
+| 1 | 0.8382 | 0.6394 | -0.1988 | 0.8369 | +0.0013 |
+| 2 | 0.8433 | 0.6357 | -0.2076 | 0.8391 | +0.0042 |
+| 3 | 0.8270 | 0.6451 | -0.1819 | 0.8270 | +0.0000 |
+| 4 | 0.7782 | 0.6366 | -0.1416 | 0.7800 | -0.0018 |
+| 5 | 0.8398 | 0.6412 | -0.1986 | 0.8340 | +0.0058 |
+
+- Outcome 1: mean B - A -0.1877, 95% bootstrap interval [-0.2016, -0.1674] (20000 resamples over 6 seeds), wholly below zero; B below A in 6 of 6 seeds.
+- Outcome 2: SAINT+ shifted mean 0.6402; section 1 row: DKT 0.7985, AKT 0.7756, SAINT+ 0.8265; the shifted mean ranks 4 of 4.
+- Outcome 3: SAINT+ rerun mean 0.8280 against recorded 0.8265, mean difference +0.0015, largest absolute difference 0.0058; does NOT reproduce within 0.005 (current code or hardware).
+
+#### Bridge2006 (bridge2006)
+
+| seed | SAINT+ rerun (A) | SAINT+ shifted (B) | B - A | SAINT+ recorded (1.1) | A - recorded |
+|---|---|---|---|---|---|
+| 42 | 0.8529 | 0.6847 | -0.1682 | 0.8521 | +0.0008 |
+| 1 | 0.8546 | 0.6865 | -0.1681 | 0.8552 | -0.0006 |
+| 2 | 0.8525 | 0.6826 | -0.1699 | 0.8531 | -0.0006 |
+| 3 | 0.8552 | 0.6812 | -0.1740 | 0.8544 | +0.0008 |
+| 4 | 0.8548 | 0.6855 | -0.1693 | 0.8547 | +0.0001 |
+| 5 | 0.8524 | 0.6848 | -0.1676 | 0.8510 | +0.0014 |
+
+- Outcome 1: mean B - A -0.1695, 95% bootstrap interval [-0.1715, -0.1682] (20000 resamples over 6 seeds), wholly below zero; B below A in 6 of 6 seeds.
+- Outcome 2: SAINT+ shifted mean 0.6842; section 1 row: DKT 0.7946, AKT 0.7731, SAINT+ 0.8534; the shifted mean ranks 4 of 4.
+- Outcome 3: SAINT+ rerun mean 0.8537 against recorded 0.8534, mean difference +0.0003, largest absolute difference 0.0014; reproduces within 0.005.
+
+#### ASSIST2009 (assist2009)
+
+| seed | SAINT+ rerun (A) | SAINT+ shifted (B) | B - A | SAINT+ recorded (1.1) | A - recorded |
+|---|---|---|---|---|---|
+| 42 | 0.8358 | 0.8331 | -0.0027 | 0.8363 | -0.0005 |
+| 1 | 0.8404 | 0.8336 | -0.0068 | 0.8423 | -0.0019 |
+| 2 | 0.8391 | 0.8346 | -0.0045 | 0.8413 | -0.0022 |
+| 3 | 0.8376 | 0.8348 | -0.0028 | 0.8416 | -0.0040 |
+| 4 | 0.8422 | 0.8337 | -0.0085 | 0.8409 | +0.0013 |
+| 5 | 0.8388 | 0.8323 | -0.0065 | 0.8411 | -0.0023 |
+
+- Outcome 1: mean B - A -0.0053, 95% bootstrap interval [-0.0070, -0.0037] (20000 resamples over 6 seeds), wholly below zero; B below A in 6 of 6 seeds.
+- Outcome 2: SAINT+ shifted mean 0.8337; section 1 row: DKT 0.8762, AKT 0.8625, SAINT+ 0.8406; the shifted mean ranks 4 of 4.
+- Outcome 3: SAINT+ rerun mean 0.8390 against recorded 0.8406, mean difference -0.0016, largest absolute difference 0.0040; reproduces within 0.005.
+
+#### Outcome 1 reading, all seven datasets
+
+| dataset | stage | mean B - A | 95% bootstrap interval | reading |
+|---|---|---|---|---|
+| ASSIST2017 | 1 | +0.0072 | [+0.0051, +0.0087] | wholly above zero |
+| EdNet | 2 | -0.0143 | [-0.0148, -0.0139] | wholly below zero |
+| Junyi | 2 | -0.0447 | [-0.0450, -0.0445] | wholly below zero |
+| Algebra2005 | 2 | -0.1877 | [-0.2016, -0.1674] | wholly below zero |
+| Bridge2006 | 2 | -0.1695 | [-0.1715, -0.1682] | wholly below zero |
+| ASSIST2009 | 2 | -0.0053 | [-0.0070, -0.0037] | wholly below zero |
+| Algebra2006 | 1 | -0.1987 | [-0.2032, -0.1936] | wholly below zero |
+
+Datasets by reading (of 7): wholly below zero 6, spans zero 0, wholly above zero 1. No pooled mean over datasets.
+
+Reading rule (design, outcome 1): an interval wholly below zero reads that the recorded SAINT+
+result on that dataset depends on the time stream as recorded (shift and placement together); an
+interval spanning zero is inconclusive; an interval wholly above zero is reported as found. Outcome
+2 is descriptive: the section 1 means come from other runs. The report's closing table repeats the
+two stage 1 rows of 15.12, so all seven section 1 datasets are now measured. The amendment named
+Algebra2005 seed 4 (section 1.1: 0.7800) as a possible cause of a non-reproduction and a wide
+interval there. Limits (design): the one-step shift and the move from encoder to decoder are not
+separated, so the part due to the step-t time alone, which the section 1 caveat names, is not
+measured; per-seed values are 4 dp banners; AUC only. Claims and framing for Paper D are Prof.
+Hazra's.
+
+_Read: on each of the five stage 2 datasets the shifted model is below the rerun of the recorded
+model (A) on 6 of 6 seeds and the interval is wholly below zero: EdNet -0.0143 [-0.0148, -0.0139],
+Junyi -0.0447 [-0.0450, -0.0445], Algebra2005 -0.1877 [-0.2016, -0.1674], Bridge2006 -0.1695
+[-0.1715, -0.1682] and ASSIST2009 -0.0053 [-0.0070, -0.0037]. By the design's rule, the recorded
+SAINT+ result on each of these five datasets depends on the time stream as recorded (shift and
+placement together, not separated). With the two stage 1 datasets, 6 of 7 read wholly below zero, 0
+span zero and 1 (ASSIST2017, +0.0072 [+0.0051, +0.0087]) reads wholly above zero, reported as found;
+among the six below zero the mean ranges from -0.0053 (ASSIST2009) to -0.1987 (Algebra2006), and no
+mean over datasets is formed. Descriptively (other runs), the shifted mean would rank 4 of 4 with
+the three section 1 baselines on EdNet (0.6713, below AKT 0.6721 and DKT 0.6799), Algebra2005
+(0.6402), Bridge2006 (0.6842) and ASSIST2009 (0.8337), and 3 of 4 on Junyi (0.7538, below DKT 0.7586
+and above AKT 0.7534). Algebra2005 has the widest interval: its seed 4 gives -0.1416, the other five
+seeds -0.1819 to -0.2076. The rerun A reproduces the section 1.1 per-seed values within 0.005 per
+seed on EdNet, Junyi, Bridge2006 and ASSIST2009 (largest absolute differences 0.0006, 0.0003, 0.0014
+and 0.0040); on Algebra2005 it does not: seed 5 differs by +0.0058, while seed 4, the low recorded
+seed, differs by -0.0018 (A mean 0.8280 against 0.8265 recorded). The primary outcome uses the new
+runs only, so this does not change its numbers._
+
+### 15.15 Paper E: leakage-safe evaluation check (dropout input length, labels, splits, causality)
+
+Task: Prof. Hazra's plan (2026-11-25) lists for Paper E (pretraining transfer across educational
+prediction tasks) "verify dropout reproducibility and leakage-safe evaluation"; 15.13 covers the
+first half, and Harry asked for this check of the second half on 2026-12-22 (decisions_log). Design:
+docs/paperE_leakage_check_design.md (commit c142a05, 2026-12-22), committed before the check script
+existed in the repository; the script and both tests (commit a4dcd8b, a child of c142a05) were
+tested before the run on synthetic data only (tests/test_paperE_leakage_check.py) and on random
+model inputs (tests/test_edubert_causality.py, no data). Evidence class: pre-specified (L2, L4 and
+L5 descriptive). Run: one CPU job (job 12841937, 2026-12-22, COMPLETED 0:0 in sacct) ran
+tests/test_paperE_leakage_check.py (9 passed, 0 failed), tests/test_edubert_causality.py (2 passed,
+0 failed, in the cluster's sb environment) and analysis/paperE_leakage_check.py on
+../processed/{assist2017, ednet, junyi} and the encoder checkpoints pretrained on those datasets
+(input md5s in the report's settings). Before its checks the script reproduces the 8.1 leak shares
+at K = 100 and 200 by the rule of scripts/check_dropout_leak.py and stops otherwise. Report:
+benchmark_final/paperE_leakage_check/paperE_leakage_check.md, written by
+analysis/paperE_leakage_check.py in that job and rebuilt byte for byte on the Mac from the job's
+printed output (md5 equal to the md5 the job printed).
+
+Files (md5): docs/paperE_leakage_check_design.md 6888c9ccdb948f4f9a7344c9ac2a7f37,
+analysis/paperE_leakage_check.py be4b8a3c569d2670399bb4aa6043cc08,
+tests/test_paperE_leakage_check.py 6c3b2de66756b719634f143979d278d8, tests/test_edubert_causality.py
+69ca14dbfce7bd3c6646798f878e3085, scripts/build_dropout_labels_npz.py
+b7a2ad0df4fab8692d2ae439ed66e51d, scripts/check_dropout_leak.py 57ad26ffa1518725976e6f041a091bca,
+scripts/downstream_edubert.py c0c5e229037a045ae1e056510f204923, scripts/finetune_edubert.py
+6e2f70315b430e873c2e94f032309aed, src/models/edubert.py 3c3f4ea6f150a642f3d4557499585b3b,
+slurm/w6_dropoutK_s42.sbatch 93407ccc033fd6ce169a1632909f9a28, slurm/w6_dropoutK_s1.sbatch
+d981330a7db0490af6d3cb4f8a7ada17, slurm/w6_dropoutK_s2.sbatch ea9ce22739c793cdbe422dc0d8ca0166,
+slurm/w7_dropoutK_censored.sbatch ad8af939099101314a328a031f9dff81, report paperE_leakage_check.md
+caa82084dacefcc17ce6a16603da067b.
+
+Readings this concerns, quoted (section in brackets):
+
+- (8) "Clean K is dataset-dependent (ASSIST K<=50, EdNet/Junyi K<=10); use --window_censor for high K."
+- (8) "ASSIST2017 in-domain pretraining is WORSE than scratch at every clean K, not merely unhelpful."
+- (8.1) "K<=50 = clean eval points."
+- (8.1) "in-domain pretraining is WORSE than scratch on ASSIST dropout at every clean K."
+- (9) "ASSIST dropout pretraining doesn't help."
+
+Report by analysis/paperE_leakage_check.py, headings lowered, the title to ####:
+
+#### Paper E: leakage-safe evaluation check (docs/paperE_leakage_check_design.md)
+
+#### Settings
+
+- assist2017/sequences.npz md5 0006239d1f187ebaccfee00f6329ae2e
+- assist2017/splits.json md5 9868cd385233334a521209428434c105
+- assist2017/dropout_labels.json md5 818fb85ca429e396c065d30bace9f7b7
+- ednet/sequences.npz md5 8940a5e000c447179f4c73d4e9069dd6
+- ednet/splits.json md5 f6f76ac0cc6e05b57318d6947707b8bb
+- ednet/dropout_labels.json md5 0edf72be3f86bcb8f87bdbf0c27429d6
+- junyi/sequences.npz md5 e9024e20c1885f5fed75aaabb0d311ab
+- junyi/splits.json md5 53f5374a399eb9369af2350acff7779a
+- junyi/dropout_labels.json md5 62e6bc5b93a033fd5f551570accb5240
+- edubert_assist2017_pretrain_full_encoder.pt md5 e44d549fe95b71a49607f77808796286
+- edubert_ednet_pretrain_full_encoder.pt md5 aa1f3f581b7a37c689f742fc9cc99e44
+- edubert_junyi_pretrain_full_encoder.pt md5 df122098183e4ab48963872d9b2a1a54
+- K grid: assist2017 [5, 10, 20, 50], ednet [5, 10], junyi [5, 10]; length rule: total below K; clean iff 0 in train, val and test
+- Reproduction: assist2017 label-1 learners with total below K=100, all splits pooled: 14% (RESULTS.md 8.1 records 14%)
+- Reproduction: assist2017 label-1 learners with total below K=200, all splits pooled: 74% (RESULTS.md 8.1 records 74%)
+
+#### L1: length channel
+
+| dataset | K | split | learners | below K | below K, label 1 |
+|---|---|---|---|---|---|
+| assist2017 | 5 | train | 1366 | 0 | 0 |
+| assist2017 | 5 | val | 170 | 0 | 0 |
+| assist2017 | 5 | test | 172 | 0 | 0 |
+| assist2017 | 10 | train | 1366 | 0 | 0 |
+| assist2017 | 10 | val | 170 | 0 | 0 |
+| assist2017 | 10 | test | 172 | 0 | 0 |
+| assist2017 | 20 | train | 1366 | 3 | 3 |
+| assist2017 | 20 | val | 170 | 0 | 0 |
+| assist2017 | 20 | test | 172 | 0 | 0 |
+| assist2017 | 50 | train | 1366 | 10 | 10 |
+| assist2017 | 50 | val | 170 | 0 | 0 |
+| assist2017 | 50 | test | 172 | 1 | 1 |
+| ednet | 5 | train | 353597 | 0 | 0 |
+| ednet | 5 | val | 44199 | 0 | 0 |
+| ednet | 5 | test | 44201 | 0 | 0 |
+| ednet | 10 | train | 353597 | 0 | 0 |
+| ednet | 10 | val | 44199 | 0 | 0 |
+| ednet | 10 | test | 44201 | 0 | 0 |
+| junyi | 5 | train | 49153 | 0 | 0 |
+| junyi | 5 | val | 6144 | 0 | 0 |
+| junyi | 5 | test | 6145 | 0 | 0 |
+| junyi | 10 | train | 49153 | 0 | 0 |
+| junyi | 10 | val | 6144 | 0 | 0 |
+| junyi | 10 | test | 6145 | 0 | 0 |
+
+- L1 assist2017 K=5: length-clean
+- L1 assist2017 K=10: length-clean
+- L1 assist2017 K=20: NOT length-clean
+- L1 assist2017 K=50: NOT length-clean
+- L1 ednet K=5: length-clean
+- L1 ednet K=10: length-clean
+- L1 junyi K=5: length-clean
+- L1 junyi K=10: length-clean
+- L1 summary: 6 of 8 cells length-clean
+
+#### L2: label definition
+
+- L2 assist2017: _meta {"definition": "bottom-25% total interactions among >= 5-interaction cohort", "min_interactions": 5, "n_eligible_labeled": 1708, "n_students_in_npz": 1708, "positive_count": 427, "positive_rate": 0.25, "threshold_interactions": 238.75}
+- L2 assist2017: has _meta True; learners without a label 0; labels not in sequences.npz 0; no finding
+- L2 ednet: _meta {"definition": "bottom-25% total interactions among >= 5-interaction cohort (from npz)", "min_interactions": 5, "n_eligible_labeled": 441997, "n_students_in_npz": 441997, "positive_count": 114653, "positive_rate": 0.2593976882196033, "threshold_interactions": 18.0}
+- L2 ednet: has _meta True; learners without a label 0; labels not in sequences.npz 0; no finding
+- L2 junyi: _meta {"definition": "bottom-25% total interactions among >= 5-interaction cohort (from npz)", "min_interactions": 5, "n_eligible_labeled": 61442, "n_students_in_npz": 61442, "positive_count": 15480, "positive_rate": 0.2519449236678494, "threshold_interactions": 31.0}
+- L2 junyi: has _meta True; learners without a label 0; labels not in sequences.npz 0; no finding
+
+#### L3: split integrity
+
+- L3 assist2017: sizes {'train': 1366, 'val': 170, 'test': 172}; ids unique True; overlaps {'train&val': 0, 'train&test': 0, 'val&test': 0}; disjoint True; union equals sequences.npz True; pass
+- L3 ednet: sizes {'train': 353597, 'val': 44199, 'test': 44201}; ids unique True; overlaps {'train&val': 0, 'train&test': 0, 'val&test': 0}; disjoint True; union equals sequences.npz True; pass
+- L3 junyi: sizes {'train': 49153, 'val': 6144, 'test': 6145}; ids unique True; overlaps {'train&val': 0, 'train&test': 0, 'val&test': 0}; disjoint True; union equals sequences.npz True; pass
+- L3 summary: pass (3 of 3 datasets)
+
+#### L4: split provenance (descriptive)
+
+- L4 assist2017: splits.json mtime 1780738059, edubert_assist2017_pretrain_full_encoder.pt mtime 1781244681; stored processed_dir ../processed/assist2017 (ok); consistent
+- L4 ednet: splits.json mtime 1780805284, edubert_ednet_pretrain_full_encoder.pt mtime 1781929327; stored processed_dir ../processed/ednet (ok); consistent
+- L4 junyi: splits.json mtime 1780739065, edubert_junyi_pretrain_full_encoder.pt mtime 1781938735; stored processed_dir ../processed/junyi (ok); consistent
+
+#### L5: train-only threshold (descriptive)
+
+- L5 assist2017: not computed: label file not built from sequences.npz totals
+- L5 ednet: quantile 0.25, minimum 5, threshold all splits 18.0, train only 18.0; val 0 of 44199 labels change; test 0 of 44201 labels change
+- L5 junyi: quantile 0.25, minimum 5, threshold all splits 31.0, train only 31.0; val 0 of 6144 labels change; test 0 of 6145 labels change
+
+L6 (EduBERT causality) is tests/test_edubert_causality.py; its result is in the job log.
+
+Definitions. Label, EdNet and Junyi (their _meta definition ends "(from npz)", which
+scripts/build_dropout_labels_npz.py line 45 appends; lines 29 to 41): 1 if and only if a learner's
+total interaction count in sequences.npz is at or below the 25th percentile of totals among learners
+with at least the minimum (5), the threshold taken over all splits. Label, ASSIST2017: its _meta
+definition lacks "(from npz)" and matches scripts/build_dropout_labels.py lines 47 to 48, which
+takes the totals and the threshold from the raw CSV over all its eligible learners (lines 35 to 37);
+which builder made the file is not recorded (design, known 3), so its totals may differ from the
+sequences.npz totals that L1 counts. L1 counts the sequences.npz totals because they set the input
+length. Input (scripts/downstream_edubert.py lines 108 to 110 and 120 to 121): the first K
+interactions, so a learner whose total is below K gives a shorter input, and a short total is what
+label 1 means. Each preprocessor keeps learners with at least 10 interactions by default
+(MIN_INTERACTIONS = 10, the default of --min_interactions); the L1 zeros at K = 10 agree. Reading
+rule (design, L1): a (dataset, K) cell is length-clean if and only if the count of learners with
+total below K is 0 in train, val and test; otherwise the recorded cells at that K are not
+leakage-safe by this design, and whether to rerun them with --window_censor is Prof. Hazra's call.
+The three 8.1 grid files (slurm/w6_dropoutK_s{42,1,2}.sbatch, pinned) contain no --window_censor;
+only the K = 100 and 200 runs of slurm/w7_dropoutK_censored.sbatch use it. The same K = 20 and 50
+rows also feed the section 8 dropout bullet, the section 9 line quoted above, 15.4 PO-7(b) (which
+notes that the section 8 "every clean K" claim fails at K = 50 because the interval spans zero) and
+the 8.1 grid of 15.13 (which measures reproducibility, not leakage). L3 passes if and only if, on
+all three datasets, ids are unique, the splits are pairwise disjoint and their union equals the ids
+in sequences.npz. L6 passes if and only if tests/test_edubert_causality.py passes: for
+EduBERTForNextSkill and the KT model of scripts/finetune_edubert.py, with padded batches in train
+and eval mode, changing the skill, the answer or the time bin at position p changes no output before
+p; in a positive control some output from p on does change, and the plain bidirectional EduBERT
+encoder fails one instance of the check (the answer changed at p = 6, eval mode). L5 for ASSIST2017:
+the script rebuilds the threshold only for a label file whose _meta definition says it was built
+from sequences.npz totals and whose stored threshold and labels it first reproduces
+(tests/test_paperE_leakage_check.py); the ASSIST2017 definition does not say so, so L5 is not
+computed there. That condition is the script's, not the design's, so L5 departs from the design for
+ASSIST2017. Limits (design): timestamp ties, skills seen only in val or test (the skill vocabulary
+is built over all learners) and learners shared across datasets are not checked; L1 covers the
+input-length route only; the threshold stays set over all splits. The size of any effect of the
+short inputs on the recorded AUCs is not measured. Claims and framing for Paper E are Prof. Hazra's.
+
+_Read: L1, the primary check, finds 6 of 8 cells length-clean. ASSIST2017 at K=20 and K=50 are not:
+at K=20, 3 of 1366 train learners have inputs shorter than K (3 with label 1), 0 of 170 val and 0 of
+172 test; at K=50, 10 of 1366 train (10 with label 1), 0 of 170 val and 1 of 172 test (1 with label
+1). By the design's rule the recorded 8.1 cells at K=20 and K=50 are therefore not leakage-safe, so
+the clean ASSIST2017 points by this check are K=5 and K=10, not K<=50 as quoted from section 8 and
+8.1; the readings quoted above that rest on "every clean K" and the section 9 line include the K=20
+and K=50 rows. EdNet and Junyi are length-clean at K=5 and K=10, the K values of their recorded
+grids. Whether to rerun K=20 and K=50 with --window_censor is Prof. Hazra's call, and the size of
+any effect of the short inputs on the recorded AUCs is not measured. L3 passes on 3 of 3 datasets.
+L2: each label file has _meta and every learner in each sequences.npz has a label (minimum 5;
+thresholds 238.75, 18.0 and 31.0). L4 (descriptive): consistent on 3 of 3 datasets. L5
+(descriptive): on EdNet and Junyi a training-only threshold equals the all-split one (18.0 and 31.0)
+and 0 val and 0 test labels change; not computed for ASSIST2017, a departure from the design (the
+condition is the script's). L6: the causality test passed (job log). The check reproduces the 8.1
+leak shares, 14% at K=100 and 74% at K=200._
