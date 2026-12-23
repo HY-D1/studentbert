@@ -9450,3 +9450,1142 @@ thresholds 238.75, 18.0 and 31.0). L4 (descriptive): consistent on 3 of 3 datase
 and 0 val and 0 test labels change; not computed for ASSIST2017, a departure from the design (the
 condition is the script's). L6: the causality test passed (job log). The check reproduces the 8.1
 leak shares, 14% at K=100 and 74% at K=200._
+
+### 15.16 Paper E: ASSIST2017 dropout at K = 20 and 50 with window censoring
+
+Task: RESULTS.md 15.15 (L1) found the ASSIST2017 dropout cells at K = 20 and 50 not length-clean
+(some learners have fewer than K interactions, all with label 1). Harry decided on 2026-12-22 to
+rerun both cells with --window_censor, which drops learners with no more than K interactions, as the
+censored K = 100 and 200 runs of 8.1 do. Design: docs/paperE_dropout_censored_design.md (commit
+ea9614e, 2026-12-22), committed before the analysis script and the generator existed in the
+repository (commit ff509de, a child of ea9614e); the script was revised after an independent code
+audit (commit f78d68d, 2026-12-23), when the runs had finished and before the report was written;
+the design was not changed. Its tests use synthetic run logs and the recorded RESULTS.md. Evidence
+class: pre-specified (outcome 3 and the collapse count descriptive). Runs: 24 GPU runs written by
+slurm/generators/gen_paperE_dropout_censored.sh, 2026-12-23, 24 of 24 COMPLETED 0:0 in sacct. The
+report was written in job 12854051, which first reproduces the 15.13 uncensored means at K = 20 and
+50 and the 15.15 L1 counts and stops otherwise.
+
+Files (md5): docs/paperE_dropout_censored_design.md ace9f9eff0480bec62d1597234373d30,
+analysis/paperE_dropout_censored.py 6d4ab2997ad7849600dbf3dcc21f2602,
+tests/test_paperE_dropout_censored.py 99acb8c17201311ab79bd63d1fa702b0,
+slurm/generators/gen_paperE_dropout_censored.sh fc9a1bf95d6fdcdc5f0bafc2c04e435d,
+analysis/intervals.py 967f98569941d0c66223244dd6698543, analysis/paperE_dropout_det.py
+ab37637a65812a0a25e8ac907dfa756c, analysis/paperE_leakage_check.py be4b8a3c569d2670399bb4aa6043cc08,
+scripts/downstream_edubert.py c0c5e229037a045ae1e056510f204923, scripts/downstream_edubert_det.py
+a3590ea0f75a23b797d81b51b6ba4f37, report paperE_dropout_censored.md
+3dca501147c2a370c23dd494f1b946e2.
+
+Recorded lines this concerns, quoted (section in brackets):
+
+- (8) "ASSIST2017 in-domain pretraining is WORSE than scratch at every clean K, not merely unhelpful."
+- (9) "ASSIST dropout pretraining doesn't help."
+- (8.1) "in-domain pretraining is WORSE than scratch on ASSIST dropout at every clean K. In-domain intervals exclude zero at K=5/10/20 with 0/3 seeds positive"
+- (8.1) "From-junyi is +0.0045 at K=50 on 3/3 seeds, which is inside the reproduction spread recorded above, so no direction is read from it."
+- (15.13) "| 8.1 | indomain - scratch | 20 | -0.0390 | [-0.0748, -0.0190] | wholly below zero | 0 of 3 | -0.0390 [-0.0748, -0.0190] | holds |"
+
+Report by analysis/paperE_dropout_censored.py, headings lowered, the title to ####:
+
+#### Paper E: ASSIST2017 dropout at K = 20 and 50 with window censoring
+
+Logs detc_*_<job>.log in dropcens_logs: 24 runs, one completed log each, every log with the line `deterministic=True cublas=:4096:8` and three window_censor lines equal to the counts below. Per-seed values are the 4 dp log banners; uncensored values are the 15.13 per-seed rows.
+
+Settings: K [20, 50]; conditions ['scratch', 'indomain', 'ednet', 'junyi']; seeds ['42', '1', '2']; 30 epochs; metric test AUC; 20000 bootstrap resamples, seed 0; collapse at or below 0.5200. Inputs: RESULTS.md 527e8d889d216a2f8c19fe5f6c9c0572, sequences.npz 0006239d1f187ebaccfee00f6329ae2e, splits.json 9868cd385233334a521209428434c105, dropout_labels.json 818fb85ca429e396c065d30bace9f7b7, edubert_assist2017_pretrain_full_encoder.pt e44d549fe95b71a49607f77808796286, edubert_ednet_pretrain_full_encoder.pt aa1f3f581b7a37c689f742fc9cc99e44, edubert_junyi_pretrain_full_encoder.pt df122098183e4ab48963872d9b2a1a54, analysis/intervals.py 967f98569941d0c66223244dd6698543, analysis/paperE_dropout_det.py ab37637a65812a0a25e8ac907dfa756c, analysis/paperE_leakage_check.py be4b8a3c569d2670399bb4aa6043cc08, scripts/downstream_edubert.py c0c5e229037a045ae1e056510f204923, scripts/downstream_edubert_det.py a3590ea0f75a23b797d81b51b6ba4f37. Eligible split sizes and the below-K counts (all and label 1) equal 15.15 L1 at both K.
+
+#### Outcome 1: censoring counts (learners with total <= K removed, every split)
+
+| K | split | eligible | kept | removed, below K | of them label 1 | removed, equal to K | of them label 1 |
+|---|---|---|---|---|---|---|---|
+| 20 | train | 1366 | 1362 | 3 | 3 | 1 | 1 |
+| 20 | val | 170 | 170 | 0 | 0 | 0 | 0 |
+| 20 | test | 172 | 172 | 0 | 0 | 0 | 0 |
+| 50 | train | 1366 | 1356 | 10 | 10 | 0 | 0 |
+| 50 | val | 170 | 170 | 0 | 0 | 0 | 0 |
+| 50 | test | 172 | 171 | 1 | 1 | 0 | 0 |
+
+#### Per-seed test AUC, censored (ASSIST2017, 30 epochs)
+
+| K | condition | s42 | s1 | s2 | mean |
+|---|---|---|---|---|---|
+| 20 | scratch | 0.7039 | 0.6777 | 0.7087 | 0.6968 |
+| 20 | indomain | 0.6292 | 0.6875 | 0.6638 | 0.6602 |
+| 20 | ednet | 0.6948 | 0.6574 | 0.6551 | 0.6691 |
+| 20 | junyi | 0.6841 | 0.6720 | 0.6844 | 0.6802 |
+| 50 | scratch | 0.7615 | 0.7705 | 0.7655 | 0.7658 |
+| 50 | indomain | 0.7628 | 0.7119 | 0.6924 | 0.7224 |
+| 50 | ednet | 0.7297 | 0.7700 | 0.7539 | 0.7512 |
+| 50 | junyi | 0.7335 | 0.7790 | 0.7255 | 0.7460 |
+
+#### Outcome 2: condition minus scratch under censoring, by seed (primary)
+
+| contrast | K | mean | 95% interval | interval | k of n positive | uncensored (15.13) | recorded 8.1 | reading |
+|---|---|---|---|---|---|---|---|---|
+| indomain - scratch | 20 | -0.0366 | [-0.0747, +0.0098] | spans zero (inconclusive) | 1 of 3 | -0.0390 [-0.0748, -0.0190] | -0.0390 [-0.0748, -0.0190] | not reproduced |
+| indomain - scratch | 50 | -0.0435 | [-0.0731, +0.0013] | spans zero (inconclusive) | 1 of 3 | -0.0372 [-0.0651, +0.0007] | -0.0373 [-0.0651, +0.0007] | holds |
+| ednet - scratch | 20 | -0.0277 | [-0.0536, -0.0091] | wholly below zero | 0 of 3 | -0.0209 [-0.0767, +0.0126] | none | new side |
+| ednet - scratch | 50 | -0.0146 | [-0.0318, -0.0005] | wholly below zero | 0 of 3 | -0.0146 [-0.0588, +0.0177] | none | new side |
+| junyi - scratch | 20 | -0.0166 | [-0.0243, -0.0057] | wholly below zero | 0 of 3 | -0.0276 [-0.0452, -0.0044] | none | holds |
+| junyi - scratch | 50 | -0.0198 | [-0.0400, +0.0085] | spans zero (inconclusive) | 1 of 3 | +0.0045 [+0.0005, +0.0072] | none | not reproduced |
+
+Intervals: 20000 resamples over seeds, seed 0, equal-tail 95%. Reading against the 15.13 uncensored interval: holds (same side, or both span zero), not reproduced (it excludes zero, censored spans), reversed (opposite sides), new side (it spans zero, censored excludes).
+
+#### Outcome 3: censored minus uncensored (15.13), per cell (descriptive)
+
+| K | condition | s42 | s1 | s2 | mean |
+|---|---|---|---|---|---|
+| 20 | scratch | +0.0067 | -0.0359 | +0.0125 | -0.0056 |
+| 20 | indomain | -0.0490 | +0.0487 | -0.0093 | -0.0032 |
+| 20 | ednet | -0.0039 | +0.0205 | -0.0537 | -0.0124 |
+| 20 | junyi | -0.0087 | -0.0083 | +0.0334 | +0.0055 |
+| 50 | scratch | -0.0016 | +0.0102 | -0.0073 | +0.0004 |
+| 50 | indomain | -0.0010 | -0.0011 | -0.0153 | -0.0058 |
+| 50 | ednet | +0.0254 | -0.0080 | -0.0161 | +0.0004 |
+| 50 | junyi | -0.0354 | +0.0115 | -0.0478 | -0.0239 |
+
+No interval and no reading: censoring also changes the evaluated learners (outcome 1).
+
+#### Outcome 4: collapse count (test AUC at or below 0.5200)
+
+| K | condition | collapsed |
+|---|---|---|
+| 20 | scratch | 0 of 3 |
+| 20 | indomain | 0 of 3 |
+| 20 | ednet | 0 of 3 |
+| 20 | junyi | 0 of 3 |
+| 50 | scratch | 0 of 3 |
+| 50 | indomain | 0 of 3 |
+| 50 | ednet | 0 of 3 |
+| 50 | junyi | 0 of 3 |
+
+- 0 of 24 runs collapsed.
+
+Definitions. --window_censor keeps a learner only if the total number of interactions is above K
+(scripts/downstream_edubert.py lines 94 to 101), in train, val and test alike, so both arms of a
+contrast train and test on the same learners. Interval: analysis/intervals.py boot_ci over the 3
+seeds. With 3 values the 2.5% and 97.5% points are the smallest and the largest seed gap in each of
+the 6 contrasts, so "wholly below zero" means that all 3 seeds are negative and no more; the EdNet K
+= 50 interval ends at -0.0005, the gap of one seed. Six contrasts are read without a multiplicity
+correction. The fixed sentence under outcome 3, that censoring also changes the evaluated learners,
+is true of the test set at K = 50 only (1 learner); at K = 20 no val or test learner is removed.
+There 4 of 1366 training learners are removed and single seeds move by -0.0537 to +0.0487, so the
+change per cell mixes the removed learners with a different training run and is not a measurement of
+the leak. Same-seed repeats of the K = 50 cells without deterministic settings differed by up to
+0.0435 (8.1); the runs here are deterministic, but the size of each of the 6 mean differences is no
+larger than that spread. Section 8 repeats the K = 20 interval and "every clean K", and the section
+9 line "ASSIST dropout pretraining doesn't help" rests on the same cells; for the length-clean grid
+the in-domain intervals wholly below zero are those at K = 5 and 10. Limits (design): 3 seeds per
+cell; uncensored models scored on the censored test set were not run; timestamp ties, skills seen
+only in val or test and the threshold set over all splits are not addressed. The length-clean cells
+K = 5 and 10 were not rerun and stand as in 15.13. Claims and framing for Paper E are Prof. Hazra's.
+
+_Read: with the learners of at most K interactions removed (4 of 1366 train at K = 20; 10 of 1366
+train and 1 of 172 test at K = 50), every pretrained source has a mean below scratch at both K (6 of
+6 contrasts), but the seeds agree in 3 of 6. In-domain minus scratch at K = 20 is -0.0366 [-0.0747,
++0.0098], 1 of 3 seeds positive: the recorded reading (wholly below zero) is not reproduced,
+although the mean is close to the uncensored -0.0390. At K = 50 it is -0.0435 [-0.0731, +0.0013],
+inconclusive as recorded. EdNet minus scratch is wholly below zero at K = 20 (-0.0277 [-0.0536,
+-0.0091]) and K = 50 (-0.0146 [-0.0318, -0.0005]), where the uncensored intervals spanned zero.
+Junyi minus scratch stays below zero at K = 20 (-0.0166 [-0.0243, -0.0057]); at K = 50 the
+uncensored difference (+0.0045 [+0.0005, +0.0072]) is not reproduced (-0.0198 [-0.0400, +0.0085],
+inconclusive). With 3 seeds an interval that excludes zero says only that all 3 seeds agree in sign.
+No run collapsed (0 of 24). How much of any change comes from the short inputs is not measured._
+
+### 15.17 NLP rerun gap, stage 2 (four configurations, recorded and deterministic GPU settings)
+
+Task: Prof. Hazra asked on 2026-11-25 why the earlier and the newer NLP fine-tuning runs differ so
+much (Papers B and C); stage 1, RESULTS.md 12.33, found that the gap fits GPU nondeterminism but did
+not test it. Harry decided on 2026-12-22 to run stage 2. Design: docs/nlp_rerun_gap_stage2_design.md
+(commit ea9614e, 2026-12-22), committed before the analysis script and the generator existed in the
+repository (commit ff509de, a child of ea9614e); the script was revised after an independent code
+audit (commit f78d68d, 2026-12-23), when the runs had finished and before the report was written;
+the design was not changed. Its tests use synthetic run records. Evidence class: pre-specified
+(read-outs 3 to 5 descriptive). Runs: 4 GPU jobs (12844787 to 12844790, 2026-12-23, COMPLETED 0:0 in
+sacct), one per configuration, on three nodes (K2 and K3 on the same one), 20 runs of 3 epochs: P is
+the recorded script, D the same script through the deterministic wrapper. The report was written in
+job 12854060.
+
+Files (md5): docs/nlp_rerun_gap_stage2_design.md a53c9aa2f745d9de9e8db3c229474608,
+tools/ft_rerun_gap_s2.py a4ab591f3c8549dfcf6e22d87967adaf, tests/test_ft_rerun_gap_s2.py
+efd85e1647bfcce2f233f34d5026dcba, slurm/generators/gen_nlp_rerun_gap_s2.sh
+c6e8903fcc2143c10ccd4e903dbf5ab7, scripts/task4_early_ft.py 9c87a401c955fc90aca772e5c17cbf08,
+scripts/task4_early_ft_det.py 9a6487a5ec294ea2b50b77b6d471fa73, tools/compare_ft_epochs.py
+16fbc8a6b27de3bec529729e1dec032e, tools/ft_rerun_gap.py efcf95e7f1350328ae1edbc62eeb0f94,
+src/rounding.py e1e87995288c37c6fe896e7fc2b28085, report ft_rerun_gap_s2_report.md
+bd4af595bde981b22eb932ef7f062461.
+
+Recorded lines this concerns, quoted (section in brackets):
+
+- (12.29) "by up to the largest difference in the table above (GPU nondeterminism), so every budget comes from the new runs;"
+- (12.31) "docs/nlp_budget_extension_design.md), not a tested one: the check confirms only that each new run"
+- (12.33) "This fits
+nondeterministic GPU arithmetic (the fine-tune sets no determinism flags) pushed apart by unstable
+fine-tuning, but this stage does not test it:"
+- (12.33) "content with the same label shares is not ruled out."
+
+Report by tools/ft_rerun_gap_s2.py, headings lowered, the title to ####:
+
+#### NLP rerun gap, stage 2 (docs/nlp_rerun_gap_stage2_design.md)
+
+Settings: configurations K1 roberta-base mnli mean seed 42, K2 roberta-base rte cls seed 7, K3 cardiffnlp/twitter-roberta-base qnli cls seed 6, K4 roberta-base rte mean seed 42; arms p1 d1 p2 d2 p3 (P plain, D deterministic, cublas_workspace :4096:8); epochs 1 to 3 compared; equal means train_loss, val_acc, val_loss equal as floats at every compared epoch; gap = largest val_acc difference in validation rows over n_val; large gap above 0.05, strictly; collapsed = val_acc within 1e-12 of val_majority at any of epochs 1 to 3. A configuration needs 3 P runs and 2 D runs, or a D run whose job log shows it stopped (rule A). Reading rule D applies whether or not the precondition passes, rules B and C only when it passes. Read-out 3 also lists which of torch, transformers, gpu differ from a recorded run.
+Inputs: /projects/algl/dai.hany/task4/rerun_gap_s2, recorded runs under /projects/algl/dai.hany/task4, benchmark_final/ft_rerun_gap.tsv cf318c68a1ae06a1f72739fda71cc5ee, scripts/task4_early_ft.py 9c87a401c955fc90aca772e5c17cbf08, scripts/task4_early_ft_det.py 9a6487a5ec294ea2b50b77b6d471fa73, tools/compare_ft_epochs.py 16fbc8a6b27de3bec529729e1dec032e, tools/ft_rerun_gap.py efcf95e7f1350328ae1edbc62eeb0f94, src/rounding.py e1e87995288c37c6fe896e7fc2b28085; data files with md5 in the last section.
+
+#### Read-out 1. Determinism check (precondition)
+
+| config | D1 and D2 equal | same train_fingerprint | D runs stopped |
+|---|---|---|---|
+| K1 | yes | yes | none |
+| K2 | yes | yes | none |
+| K3 | yes | yes | none |
+| K4 | yes | yes | none |
+
+Precondition: passes.
+
+#### Read-out 2. Run-to-run variation without flags
+
+| config | P1-P2 equal | P1-P2 gap | P1-P3 equal | P1-P3 gap | P2-P3 equal | P2-P3 gap | collapsed P | collapsed D |
+|---|---|---|---|---|---|---|---|---|
+| K1 | no | 0.0180 | no | 0.0545 | no | 0.0365 | 0 of 3 | 0 of 2 |
+| K2 | no | 0.1155 | no | 0.1011 | no | 0.1155 | 3 of 3 | 2 of 2 |
+| K3 | no | 0.2440 | no | 0.2535 | no | 0.0100 | 0 of 3 | 0 of 2 |
+| K4 | no | 0.0253 | no | 0.0975 | no | 0.0794 | 0 of 3 | 2 of 2 |
+
+Configurations with an unequal plain pair: 4 of 4 (K1, K2, K3, K4); with a plain gap above 0.05: 4 of 4 (K1, K2, K3, K4).
+
+#### Read-out 3. Against the recorded runs (descriptive; D runs listed, not read)
+
+| config | run | equal to recorded run | gap to recorded run | equal to recorded rerun | gap to recorded rerun | differs from a recorded run in |
+|---|---|---|---|---|---|---|
+| K1 | P1 | no | 0.4685 | no | 0.0305 | none |
+| K1 | D1 | no | 0.4480 | no | 0.2525 | none |
+| K1 | P2 | no | 0.4690 | no | 0.0125 | none |
+| K1 | D2 | no | 0.4480 | no | 0.2525 | none |
+| K1 | P3 | no | 0.4615 | no | 0.0335 | none |
+| K2 | P1 | no | 0.2094 | no | 0.0325 | none |
+| K2 | D1 | no | 0.2094 | no | 0.0325 | none |
+| K2 | P2 | no | 0.1805 | no | 0.1155 | none |
+| K2 | D2 | no | 0.2094 | no | 0.0325 | none |
+| K2 | P3 | no | 0.2094 | no | 0.0686 | none |
+| K3 | P1 | no | 0.2480 | no | 0.0415 | none |
+| K3 | D1 | no | 0.2565 | no | 0.0500 | none |
+| K3 | P2 | no | 0.0085 | no | 0.2025 | none |
+| K3 | D2 | no | 0.2565 | no | 0.0500 | none |
+| K3 | P3 | no | 0.0120 | no | 0.2120 | none |
+| K4 | P1 | no | 0.1083 | no | 0.0830 | none |
+| K4 | D1 | no | 0.1191 | no | 0.0217 | none |
+| K4 | P2 | no | 0.1119 | no | 0.0866 | none |
+| K4 | D2 | no | 0.1191 | no | 0.0217 | none |
+| K4 | P3 | no | 0.1841 | no | 0.0433 | none |
+
+Runs whose torch, transformers, gpu differs from a recorded run: 0 of 20.
+
+#### Read-out 4. Inputs between the campaigns (descriptive, from the stage 1 TSV)
+
+| config | seed group | (a) pairs with same task and seed, loss1_diff 0 | (b) pairs with same encoder, loss1_diff 0 |
+|---|---|---|---|
+| K1 | early_ft10 | 0 of 14 | 2 of 30 |
+| K2 | early_ft10_p3 | 0 of 14 | 1 of 30 |
+| K3 | early_ft10_p3 | 0 of 14 | 0 of 30 |
+| K4 | early_ft10 | 0 of 14 | 2 of 30 |
+
+One-sided: a pair with loss1_diff 0 shows unchanged inputs; a nonzero difference shows nothing.
+
+#### Read-out 5. Cost of the deterministic setting (descriptive)
+
+| config | mean epoch_s P | mean epoch_s D | D / P | mean peak_gpu_mb P | mean peak_gpu_mb D | host | driver |
+|---|---|---|---|---|---|---|---|
+| K1 | 52.2 | 53.4 | 1.02 | 6912 | 6966 | d1022 | 545.23.08 |
+| K2 | 24.0 | 24.4 | 1.02 | 6809 | 6856 | d1009 | 545.23.08 |
+| K3 | 58.8 | 60.1 | 1.02 | 6473 | 6527 | d1009 | 545.23.08 |
+| K4 | 23.9 | 24.4 | 1.02 | 6793 | 6839 | d1019 | 545.23.08 |
+
+No D run stopped.
+
+#### Reading (rules fixed in the design)
+
+Rule B: GPU nondeterminism explains the gap as far as this test shows: it produces gaps of the recorded size on fixed inputs, and the deterministic setting removes it.
+- K1: a change of data or encoder between the campaigns is not ruled out for this configuration.
+- K2: a change of data or encoder between the campaigns is not ruled out for this configuration.
+- K3: a change of data or encoder between the campaigns is not ruled out for this configuration.
+- K4: a change of data or encoder between the campaigns is not ruled out for this configuration.
+
+#### Input files (32)
+
+- /projects/algl/dai.hany/task4/rerun_gap_s2/logs/t4gap2_K1.sbatch_12844787.log bc1fde1e71520b6a4d1a553f32c79277
+- /projects/algl/dai.hany/task4/rerun_gap_s2/p1/mnli/roberta-base_mean_s42.json 555e4def2487361ac7a5a12960e109de
+- /projects/algl/dai.hany/task4/rerun_gap_s2/d1/mnli/roberta-base_mean_s42.json ed6350faeb52d4df86f519f191654557
+- /projects/algl/dai.hany/task4/rerun_gap_s2/p2/mnli/roberta-base_mean_s42.json f1e8c3013fefcf131448912f33d42ee7
+- /projects/algl/dai.hany/task4/rerun_gap_s2/d2/mnli/roberta-base_mean_s42.json a6ea8de14279cb58513d5b8f3a9d7bcf
+- /projects/algl/dai.hany/task4/rerun_gap_s2/p3/mnli/roberta-base_mean_s42.json eea1faec9426603f90f5c18d06d02e51
+- /projects/algl/dai.hany/task4/early_ft/mnli/roberta-base_mean_s42.json d0762c34b70c5e259a8f5fae7b7f58fb
+- /projects/algl/dai.hany/task4/early_ft10/mnli/roberta-base_mean_s42.json a0a1b9052d4b920c057dcbb9f92b8fff
+- /projects/algl/dai.hany/task4/rerun_gap_s2/logs/t4gap2_K2.sbatch_12844788.log 00abfb02cba8be4e69491f335c23e33a
+- /projects/algl/dai.hany/task4/rerun_gap_s2/p1/rte/roberta-base_cls_s7.json 832b9c2443779567aa216c0998291090
+- /projects/algl/dai.hany/task4/rerun_gap_s2/d1/rte/roberta-base_cls_s7.json 90feae9c81a8e9fee7b22044ccae31e3
+- /projects/algl/dai.hany/task4/rerun_gap_s2/p2/rte/roberta-base_cls_s7.json ee41d48db23969341eeba334f8b928b5
+- /projects/algl/dai.hany/task4/rerun_gap_s2/d2/rte/roberta-base_cls_s7.json 37c891515610c917444843bdd8274536
+- /projects/algl/dai.hany/task4/rerun_gap_s2/p3/rte/roberta-base_cls_s7.json 8244fa45a7c7ed740671934b3e791845
+- /projects/algl/dai.hany/task4/early_ft_p3/rte/roberta-base_cls_s7.json 6bfdc7d19cd41abcc4ea4cef20e7bf38
+- /projects/algl/dai.hany/task4/early_ft10_p3/rte/roberta-base_cls_s7.json d4943507eedda3d702d4521306d04993
+- /projects/algl/dai.hany/task4/rerun_gap_s2/logs/t4gap2_K3.sbatch_12844789.log d0fe0d1c9b509dffb16f24d449c5aa1c
+- /projects/algl/dai.hany/task4/rerun_gap_s2/p1/qnli/cardiffnlp__twitter-roberta-base_cls_s6.json 3d0fb77f78927d9b8d587d049a501ebd
+- /projects/algl/dai.hany/task4/rerun_gap_s2/d1/qnli/cardiffnlp__twitter-roberta-base_cls_s6.json 099bff4ce5c2bc8cb8dfe3f85823c00b
+- /projects/algl/dai.hany/task4/rerun_gap_s2/p2/qnli/cardiffnlp__twitter-roberta-base_cls_s6.json a912586f54534964cb23500c303fbef2
+- /projects/algl/dai.hany/task4/rerun_gap_s2/d2/qnli/cardiffnlp__twitter-roberta-base_cls_s6.json f6bf9c8173c8e271e765700e8be9881b
+- /projects/algl/dai.hany/task4/rerun_gap_s2/p3/qnli/cardiffnlp__twitter-roberta-base_cls_s6.json 303b7b66ce1cc199cf923cef12498361
+- /projects/algl/dai.hany/task4/early_ft_p3/qnli/cardiffnlp__twitter-roberta-base_cls_s6.json 6123dd4a9f3f0523bca9d2c2250e21d5
+- /projects/algl/dai.hany/task4/early_ft10_p3/qnli/cardiffnlp__twitter-roberta-base_cls_s6.json 2dfbae1ec9317b7293662b5f497aeb8c
+- /projects/algl/dai.hany/task4/rerun_gap_s2/logs/t4gap2_K4.sbatch_12844790.log a3c0585a26d5bfb55a6a12b71c4cb765
+- /projects/algl/dai.hany/task4/rerun_gap_s2/p1/rte/roberta-base_mean_s42.json b849e639a4cfe307cd9f67adbbe091e1
+- /projects/algl/dai.hany/task4/rerun_gap_s2/d1/rte/roberta-base_mean_s42.json 46bce1fe6cea25c5e80da358c9de8037
+- /projects/algl/dai.hany/task4/rerun_gap_s2/p2/rte/roberta-base_mean_s42.json a2318e8165e0429029ffe082982f9ff8
+- /projects/algl/dai.hany/task4/rerun_gap_s2/d2/rte/roberta-base_mean_s42.json 689c41bc86c09614d59d93f3a904113b
+- /projects/algl/dai.hany/task4/rerun_gap_s2/p3/rte/roberta-base_mean_s42.json e203dea178af653f45ed464a7594a83b
+- /projects/algl/dai.hany/task4/early_ft/rte/roberta-base_mean_s42.json a5101361d570487e6d7413e365eada27
+- /projects/algl/dai.hany/task4/early_ft10/rte/roberta-base_mean_s42.json f4c84ed5933ce475ea1f85ff7cab2ed5
+
+Definitions. Equal: train_loss, val_acc and val_loss equal as floats at each of epochs 1 to 3. Gap:
+the largest val_acc difference at epochs 1 to 3. Collapsed: val_acc within 1e-12 of val_majority at
+any of epochs 1 to 3 (tools/ft_rerun_gap.py lines 18 to 19). Rule B (design) fires when the D pairs
+are equal in 4 of 4 configurations and at least one plain pair is unequal with a gap above 0.05. The
+rule's phrase "gaps of the recorded size" stands for that 0.05 threshold. Against each
+configuration's own recorded gap (design table: K1 0.4730, K2 0.2094, K3 0.2065, K4 0.1408) only K3
+reaches it (0.2535); the largest plain gap is 0.0545 for K1, 0.1155 for K2 and 0.0975 for K4. In the
+recorded pairs exactly one run of K1 (the earlier one) and one of K2 (the rerun) had collapsed; here
+0 of 5 runs of K1 and 5 of 5 of K2 collapsed, so a repeat pair with one collapsed and one normal run
+was not seen in either, and the new runs of K1 and K2 are all closer to the recorded rerun than to
+the earlier run; a changed input would give this pattern too. The configurations were chosen for
+their large recorded gaps, so smaller repeat gaps are expected (design, rule C). The gaps are maxima
+over three epochs, and only K2's largest is at epoch 3: from the run files listed above, the largest
+plain gap at epoch 3 is 0.0295 for K1, 0.1155 for K2, 0.0175 for K3 and 0.0217 for K4, so at epoch 3
+only K2 is above 0.05. Deterministic means repeatable, not typical. The D pair of a configuration is
+one trajectory run twice, so K4's 2 of 2 collapsed D runs are one case; it sits at the majority rate
+at epoch 1 only and reaches 0.6462 at epoch 3 (plain runs 0.6534 to 0.6751). Limits (design): 4 of
+630 configurations, all on roberta-type encoders; one node per configuration (three nodes in all),
+so differences between nodes or drivers are untested; read-out 4 is one-sided, and its part (a) is 0
+of 14 for each configuration, so unchanged training text is not shown for any of them. The recorded
+NLP results (12.15, 12.16, 12.18 to 12.20 and 12.29) are not rescored. Whether later runs use the
+deterministic wrapper and where this goes in a paper are Prof. Hazra's calls.
+
+_Read: rule B holds. On fixed inputs, the same node and the same software, the recorded script does
+not repeat itself: at least one plain pair is unequal in 4 of 4 configurations (12 of 12 pairs),
+with a largest validation-accuracy gap over epochs 1 to 3 above 0.05 in 4 of 4 (0.0545, 0.1155,
+0.2535 and 0.0975; at epoch 3 alone it is above 0.05 only for K2). With the deterministic settings
+the two repeats are identical in 4 of 4, at 1.02 times the epoch time. So GPU nondeterminism alone
+can produce large gaps between runs, and the settings remove it. This does not show that each
+recorded gap came from it: only K3 repeats a gap as large as its recorded one, and a change of data
+or encoder between the campaigns is not ruled out for any of the 4. A deterministic run is
+repeatable, not more typical: for K4 the deterministic trajectory meets the collapse definition and
+none of the plain runs does (0 of 3)._
+
+### 15.18 Paper B: PARC with standardized PCA components (12.21 rescored)
+
+Task: 14.22 and 14.23 found that the recorded PARC (12.21) omits the per-column standardization of
+the official code. Harry decided on 2026-12-22 to rescore PARC with it on the knowledge-tracing and
+NLP benchmarks. Design: docs/paperB_b8_parc_standardized_design.md (commit ea9614e, 2026-12-22),
+committed before the scorers and the report script existed in the repository (commit 70c6013).
+Evidence class: pre-specified (O3 to O5 descriptive). Disclosed in the design: the per-case
+parc_scaled scores already existed in the tables of 14.22 and 14.23 and their agreement with the
+official code was known; no ranking of parc_scaled against a gold is on record before this run.
+Runs: 7 knowledge-tracing scoring jobs (12854090 to 12854096), 1 NLP scoring job (12854097) and the
+report job 12854098, CPU, 2026-12-23, each COMPLETED 0:0 in sacct.
+
+Files (md5): docs/paperB_b8_parc_standardized_design.md 35e1f427db9cc4f3d797e42a7ac266d9,
+scripts/score_parc_scaled_kt.py 48836d9e44dad0920b6cf1a9de7ec7c7, scripts/task4_score_parc_scaled.py
+c61b21144be9ed68c1338537f587d17c, analysis/paperB_b8_parc_scaled.py
+051e3717ebcce8647f345a8935c07ef2, tests/test_score_parc_scaled_kt.py
+da2e488611e593f1d4bcca2d9d7df1ff, tests/test_task4_score_parc_scaled.py
+623ec51054d9ce88555105038131f632, tests/test_paperB_b8_parc_scaled.py
+5676d7d4a7a375ad50a40dd589ab3d65, src/estimators/parc.py 7a0cc68bd4b9392c70070b31190badc5,
+src/estimators/parc_scaled.py bc44ab07fab6d4ea9589f5e8e31db218, analysis/evaluate_estimators.py
+932d47edb25ee618c9af0b241e77eb22, analysis/task4_evaluate.py bcb74e0ded1b80212dba8e2a3b9d71b5,
+analysis/intervals.py 967f98569941d0c66223244dd6698543, report b8_parc_scaled_report.md
+9951fdaa62385f09e692ae0490504340.
+
+Recorded lines this concerns, quoted (section in brackets):
+
+- (12.21) "_Read: PARC, in the version fixed before scoring, is weak on both benchmarks."
+- (12.21) "rankings run against the fine-tuned gold (rho -0.23; top choice the best in 1 of 21 rankings; 5"
+- (12.21) "depth ensemble on a benchmark of diverse architectures; these numbers characterize the core method"
+- (14.22) "parc_scaled (in no recorded result) reaches +0.9921 and +0.9976."
+- (14.23) "recorded result and not part of the rule; its difference from the official is the PCA-solver part)"
+
+Report by analysis/paperB_b8_parc_scaled.py, headings lowered, the title to ####:
+
+#### Paper B B8: PARC with standardized features
+
+Design docs/paperB_b8_parc_standardized_design.md (outcomes fixed before any parc_scaled ranking was judged). parc_scaled differs from the recorded parc only by standardizing the PCA components (src/estimators/parc_scaled.py lines 23 and 24); same features, probe rows, PCA, gold and evaluators. Means in Decimal from full-precision values, rounded once to 4 dp half away from zero. Intervals: 95% cluster bootstrap, equal-tail, 20000 resamples, seed 0, clusters the 7 KT targets or the 5 NLP tasks; range: leave one cluster out. k of n: above / below / equal zero.
+
+#### Inputs (md5)
+
+- tg1_parc_kt_algebra2005.jsonl 79d7a17779247908f5f60aca72bcae6f
+- tg1_parc_kt_algebra2006.jsonl 042568523fa3b24cd7826d8399c9eb8c
+- tg1_parc_kt_assist2009.jsonl e7b98c82b1ee1af19fcce299be4d5869
+- tg1_parc_kt_assist2017.jsonl 50338441f0699dacd1f61279e957844e
+- tg1_parc_kt_bridge2006.jsonl ba9a9deea80a50e2fe2a17a687b731c8
+- tg1_parc_kt_ednet.jsonl 10fef3f7fcb6ee9e6dbe0930c5d42eb5
+- tg1_parc_kt_junyi.jsonl b08e7ac34a877e28e760b2c77b083c17
+- tg1_parc_scaled_kt_algebra2005.jsonl d662b9733c1c77b2434841aac4f7e70b
+- tg1_parc_scaled_kt_algebra2006.jsonl ab74aa7693e92225c7fe573391ec94e6
+- tg1_parc_scaled_kt_assist2009.jsonl c434d8d4cba040902dcdb300dc194484
+- tg1_parc_scaled_kt_assist2017.jsonl 41486db878b99588546a3d54603c5419
+- tg1_parc_scaled_kt_bridge2006.jsonl 23623d131d33f355c6d03076d28a0cd9
+- tg1_parc_scaled_kt_ednet.jsonl e827cf10c154d4d15aa991de25776622
+- tg1_parc_scaled_kt_junyi.jsonl b879adb427bea181d71d98fe2f06d3c0
+- benchmark_final/executions.tsv 92a3e5250b50727f911fe6f09d4b225b
+- /projects/algl/dai.hany/task4/task4_parc_scores.jsonl 5ebda1c51835cba7eca0b45a4b33e6a6
+- /projects/algl/dai.hany/task4/task4_parc_scaled_scores.jsonl 9b965b23e40e834572116c1880e36e07
+- benchmark_final/parc_estimators_summary.tsv d2a05f591c19c208778469ba542179ff
+- benchmark_final/estimators_summary.tsv a82f6da1cd995a4d13fd4c6a825969a6
+- benchmark_final/task4_parc_summary.tsv 9f83da2b69115ea0d0d6d6d406ba102b
+
+#### Checks
+
+- KT: the PARC rows of the evaluation equal parc_estimators_summary.tsv (12.21) apart from timing, and the other 28 rows equal the 12.7 summary.
+- NLP: the evaluator on the recorded file reproduces task4_parc_summary.tsv (12.21).
+- Mean rho from the cells equals each summary row at 4 dp (8 of 8); the four PARC rows and the own-encoder line equal 12.21.
+- Builder-sign rule (15.1): recorded PARC negative picks 6 (pretrained) and 4 (practical).
+
+#### O1 (primary): paired difference rho(parc_scaled) minus rho(parc)
+
+| domain | rankings | clusters | mean difference | 95% interval | leave-one-out range | above / below / equal | reading |
+|---|---|---|---|---|---|---|---|
+| KT pretrained | 21 | 7 | +0.0952 | [-0.2262, +0.4099] | +0.0119 to +0.2024 | 13 / 7 / 1 of 21 | spans zero: inconclusive, no difference is claimed |
+| NLP tuned | 30 | 5 | +0.1405 | [-0.1726, +0.3940] | +0.0506 to +0.2842 | 19 / 8 / 3 of 30 | spans zero: inconclusive, no difference is claimed |
+
+#### O2 (secondary): mean rho of each variant on the same rankings
+
+| domain | estimator | rankings | mean rho | 95% interval | leave-one-out range |
+|---|---|---|---|---|---|
+| KT pretrained | parc_kt_causal | 21 | -0.2347 | [-0.5017, +0.0323] | -0.3373 to -0.1349 |
+| KT pretrained | parc_scaled_kt_causal | 21 | -0.1395 | [-0.2942, -0.0187] | -0.1706 to -0.0694 |
+| NLP tuned | parc | 30 | -0.0131 | [-0.3202, +0.3298] | -0.1518 to +0.0744 |
+| NLP tuned | parc_scaled | 30 | +0.1274 | [-0.1595, +0.4869] | -0.0476 to +0.2217 |
+
+- KT pretrained, parc_scaled: wholly below zero: the negative ranking of 12.21 does not come from the omitted standardization.
+- NLP tuned, parc_scaled: spans zero: inconclusive.
+- O2 says nothing about the PCA solver, the probe size or the features, which both variants share.
+
+#### O3 (descriptive): paired difference on the other view and gold
+
+| domain | rankings | mean difference | 95% interval | leave-one-out range | above / below / equal |
+|---|---|---|---|---|---|
+| KT practical | 21 | +0.1338 | [-0.1871, +0.4297] | +0.0622 to +0.2447 | 14 / 7 / 0 of 21 |
+| NLP frozen | 30 | +0.2583 | [+0.1560, +0.3952] | +0.1935 to +0.2902 | 24 / 5 / 1 of 30 |
+
+#### O4 (descriptive): full rows
+
+##### KT (7 targets x 3 estimator seeds)
+
+| estimator | view | rankings | rho | tau | decisive pairs | top-1 | tied with best | mean regret | max regret | negative picks (evaluator sign) | seed stability |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| parc_kt_causal | pretrained | 21 | -0.2347 | -0.1973 | 0.3801 | 1/21 | 1/21 | 0.0067 | 0.0103 | 5 | 0.3651 |
+| parc_kt_causal | practical | 21 | -0.2596 | -0.2075 | 0.3520 | 1/21 | 1/21 | 0.0092 | 0.0369 | 3 | 0.3878 |
+| parc_scaled_kt_causal | pretrained | 21 | -0.1395 | -0.1066 | 0.4304 | 4/21 | 4/21 | 0.0062 | 0.0278 | 5 | 0.1202 |
+| parc_scaled_kt_causal | practical | 21 | -0.1259 | -0.0850 | 0.4364 | 4/21 | 4/21 | 0.0061 | 0.0261 | 4 | 0.0884 |
+
+- parc_kt_causal negative picks, evaluator sign / builder sign: pretrained 5 / 6, practical 3 / 4.
+- parc_scaled_kt_causal negative picks, evaluator sign / builder sign: pretrained 5 / 6, practical 4 / 5.
+- Own-encoder picks: 2/21. PARC's top pretrained candidate per target at seeds 42, 1 and 2: algebra2005 ednet, bridge2006, assist2017; algebra2006 algebra2005, ednet, ednet; assist2009 ednet, assist2017, assist2017; assist2017 own, own, ednet; bridge2006 ednet, algebra2005, ednet; ednet bridge2006, bridge2006, algebra2005; junyi algebra2005, algebra2005, assist2017.
+- Own-encoder picks: 3/21. parc_scaled's top pretrained candidate per target at seeds 42, 1 and 2: algebra2005 bridge2006, bridge2006, assist2017; algebra2006 assist2017, assist2017, own; assist2009 own, assist2017, assist2017; assist2017 ednet, algebra2005, ednet; bridge2006 assist2017, assist2017, assist2009; ednet bridge2006, own, algebra2005; junyi bridge2006, bridge2006, assist2017.
+
+##### NLP (10 settings x 3 seeds)
+
+| estimator | gold | rankings | rho | tau | pairwise | top-1 | tied with best | mean regret | max regret | seed stability |
+|---|---|---|---|---|---|---|---|---|---|---|
+| parc | frozen | 30 | +0.2821 | +0.1968 | 0.6360 | 10/30 | 14/30 | 1.65 | 5.00 | 0.6317 |
+| parc | tuned | 30 | -0.0131 | -0.0063 | 0.5107 | 8/30 | 10/30 | 3.87 | 10.00 | 0.6317 |
+| parc_scaled | frozen | 30 | +0.5405 | +0.4317 | 0.7249 | 14/30 | 19/30 | 1.06 | 4.61 | 0.5746 |
+| parc_scaled | tuned | 30 | +0.1274 | +0.1079 | 0.5714 | 6/30 | 10/30 | 3.33 | 10.00 | 0.5746 |
+
+#### O5 (descriptive): agreement of parc and parc_scaled within each ranking
+
+| domain | rankings | mean Spearman | lowest | highest | same order | top pick changes |
+|---|---|---|---|---|---|---|
+| KT | 21 | +0.4303 | +0.0000 | +0.8929 | 0/21 | 13/21 |
+| NLP | 30 | +0.6583 | -0.0714 | +0.9643 | 0/30 | 13/30 |
+
+KT rankings use the 7 encoders (scratch left out); top pick: highest score, ties broken by candidate name.
+
+Definitions. parc_scaled divides each PCA component by its standard deviation over the probe before
+the distances are taken (src/estimators/parc_scaled.py lines 23 and 24); features, probe rows, PCA,
+gold and evaluators are those of the recorded parc. Both scorers recompute the recorded parc and the
+parc_scaled values of 14.22 and 14.23 within 1e-6 and stop otherwise (design, steps 1 and 2).
+Intervals: cluster bootstrap over 7 targets or 5 tasks; two primary tests, one per domain, no
+multiplicity correction. The O2 rule reads parc_scaled only. The recorded parc's own
+knowledge-tracing interval spans zero, so its negative mean in 12.21 is itself not separated from
+zero, and O1 does not show that the two variants differ. Seven and five clusters are few, and a
+cluster bootstrap interval can be too narrow with so few; the mean of parc_scaled on knowledge
+tracing is close to zero with one target left out. Seed stability on knowledge tracing is lower for
+parc_scaled (0.1202) than for parc (0.3651), so its rankings change more across estimator seeds. The
+14.22 and 14.23 remarks that parc_scaled is in no recorded result are out of date with this section,
+and the 12.21 sentence on the core method holds for a version without the official standardization
+step. Limits (design): parc_scaled still differs from the official code in the PCA solver; PCA
+dimension and probe size stay as in 12.21; vision PARC (14.19) is not covered. 12.21 is not changed;
+which PARC rows Paper B shows is Prof. Hazra's call.
+
+_Read: whether standardizing the PCA components changes PARC's agreement with fine-tuned performance
+is not resolved. The paired difference in rank correlation (parc_scaled minus parc) is +0.0952
+[-0.2262, +0.4099] on knowledge tracing (13 of 21 rankings above zero) and +0.1405 [-0.1726,
++0.3940] on the NLP tuned gold (19 of 30), both inconclusive. On knowledge tracing the mean rank
+correlation of parc_scaled is below zero, -0.1395 [-0.2942, -0.0187] (-0.1706 to -0.0694 with one
+target left out), against -0.2347 [-0.5017, +0.0323] for the recorded parc. By the design's rule the
+negative ranking of 12.21 then does not come from the omitted standardization; this says that a
+negative mean remains with it, not how much of the recorded mean it accounts for. On the NLP tuned
+gold parc_scaled is at +0.1274 [-0.1595, +0.4869], inconclusive. Descriptively, agreement with the
+frozen NLP gold rises by +0.2583 [+0.1560, +0.3952], and the knowledge-tracing practical view is
+inconclusive (+0.1338 [-0.1871, +0.4297]). The two variants order the candidates differently: the
+mean Spearman between them is +0.4303 on knowledge tracing and +0.6583 on NLP, and the top pick
+changes in 13/21 and 13/30._
+
+### 15.19 Paper B: shrunk H-score against the regularized H-score, knowledge tracing (12.3, 12.7, 15.1)
+
+Task: the 2026-12-17 code audit found that src/estimators/hscore.py with shrink=True (lines 40 to
+58) returns tr(Sigma_alpha^-1 Sigma_z), while the published regularized H-score (Ibrahim et al.,
+arXiv 2110.06893, Eq. 2, as read in that audit) is H_alpha = (1 - alpha) times that value, with
+alpha the Ledoit-Wolf shrinkage of each candidate. Harry decided on 2026-12-22 to compute how the
+recorded shrunk H-score results change under the published form where alpha is stored with the score
+(stages 0 and 1 of the design). Design: docs/hscore_regularized_correction_design.md (commit
+ea9614e, 2026-12-22), committed before the script (commit 480c85b). Evidence class: pre-specified;
+the read-outs are descriptive. Run: one CPU job, 12854099, 2026-12-23. The report is
+benchmark_final/hscore_regularized_stage1/hscore_regularized_correction_report.md; before any
+conversion the job reproduced the recorded outputs on the unconverted scores and stops otherwise.
+The recorded sections are not edited: their values are correct for the form the code defines. This
+section holds the Paper B part; 15.20 holds the Paper C part.
+
+Files (md5): docs/hscore_regularized_correction_design.md 529e6a70722efcee08c5332f8101f60e,
+analysis/hscore_regularized_correction.py 870daa8cb5252d05f33bfb2d711e75af,
+tests/test_hscore_regularized_correction.py 811a1ae8d02cdf2fa275cf0e3b33ea26,
+src/estimators/hscore.py a52aeac0e6fe032547ce04535dd3492a, src/estimators/hscore_regularized.py
+e2f7155ca658f51294ad02466f21bd0b, analysis/evaluate_estimators.py 932d47edb25ee618c9af0b241e77eb22,
+analysis/similarity_baseline.py f962ba559aedebcb69eeab0cbe508809, report
+hscore_regularized_correction_report.md df6d0a42d31fb74568647d71c4a06213.
+
+Recorded lines this concerns, quoted (section in brackets):
+
+- (12.3) "regret 0.0012 / 0.0103) at rho +0.5238; the largest-source rule has one ranking per target."
+
+Report by analysis/hscore_regularized_correction.py (this section's rows and blocks), headings lowered, the title to ####, "Against" put before a section number:
+
+#### Shrunk H-score against the regularized H-score, Stage 1 route (a)
+
+#### 1. Order change per ranking (descriptive)
+
+Top-1: the highest score, ties to the candidate name (regret_compute.py line 81). Spearman between the two forms over the ranking's candidates, average ranks for ties. Alpha spread: largest minus smallest shrinkage in the ranking.
+
+| rankings | n | top-1 changes | Spearman mean | Spearman min | below 1 | undefined | alpha spread median | alpha spread max |
+|---|---|---|---|---|---|---|---|---|
+| KT pretrained | 21 | 0/21 | 0.9983 | 0.9643 | 1 | 0 | 0.000620 | 0.001202 |
+| KT practical | 21 | 0/21 | 0.9989 | 0.9762 | 1 | 0 | 0.000620 | 0.001202 |
+| KT foreign | 21 | 0/21 | 0.9973 | 0.9429 | 1 | 0 | 0.000620 | 0.001199 |
+
+#### 2 and 3. Recomputed numbers and readings
+
+Each changed line: recorded (the reproduction, equal to the recorded outputs), then regularized, at the recorded rounding. Lines that carry input md5s or file names are counted apart and are not results.
+
+##### Against 12.3 (pretrained and practical views)
+
+Reading: order changes, picks do not (rankings: KT pretrained, KT practical; changed result lines 2; provenance lines 0).
+- recorded pretrained view: same pick as hscore_kt_causal 21/21; rho +0.5238; top-1 11/21; tied with best 14/21; regret 0.0012 / 0.0103; negative picks 0 (RESULTS.md line none verbatim)
+- recorded practical view: same pick as hscore_kt_causal 21/21; rho +0.5170; top-1 11/21; tied with best 14/21; regret 0.0012 / 0.0103; negative picks 0 (RESULTS.md line none verbatim)
+- recorded: pretrained view: same pick as hscore_kt_causal 21/21; rho +0.5238; top-1 11/21; tied with best 14/21; regret 0.0012 / 0.0103; negative picks 0
+  regularized: pretrained view: same pick as hscore_kt_causal 21/21; rho +0.5187; top-1 11/21; tied with best 14/21; regret 0.0012 / 0.0103; negative picks 0
+- recorded: practical view: same pick as hscore_kt_causal 21/21; rho +0.5170; top-1 11/21; tied with best 14/21; regret 0.0012 / 0.0103; negative picks 0
+  regularized: practical view: same pick as hscore_kt_causal 21/21; rho +0.5136; top-1 11/21; tied with best 14/21; regret 0.0012 / 0.0103; negative picks 0
+
+##### Against 12.7 foreign-source view
+
+Reading: order changes, picks do not (rankings: KT foreign; changed result lines 1; provenance lines 0).
+- recorded | hscore_shrunk_kt_causal | 21 | +0.3660 | 14/21 | 14/21 | 0.0024 / 0.0233 | 0 | (RESULTS.md line 901)
+- recorded foreign-view maximum regret 0.0233: assist2017 seed 42 picks src:bridge2006 (RESULTS.md line none verbatim)
+- recorded: | hscore_shrunk_kt_causal | 21 | +0.3660 | 14/21 | 14/21 | 0.0024 / 0.0233 | 0 |
+  regularized: | hscore_shrunk_kt_causal | 21 | +0.3578 | 14/21 | 14/21 | 0.0024 / 0.0233 | 0 |
+
+##### Against 15.1 PB-1 negative picks
+
+Reading: order changes, picks do not (rankings: KT pretrained, KT practical, KT foreign; changed result lines 0; provenance lines 0).
+- recorded | estimators_cells.tsv | hscore_shrunk_kt_causal | practical | 21 | 0 | 0 | 0 |  | (RESULTS.md line 7634)
+- recorded | estimators_cells.tsv | hscore_shrunk_kt_causal | pretrained | 21 | 0 | 0 | 0 |  | (RESULTS.md line 7635)
+- recorded | similarity_cells.tsv | hscore_shrunk_kt_causal | foreign | 21 | 0 | 0 | 0 |  | (RESULTS.md line 7701)
+
+Reading the copied blocks: "recorded" is the reproduction, equal to the recorded output;
+"regularized" is the same recorded code on H_alpha = (1.0 - shrinkage) * score
+(src/estimators/hscore_regularized.py line 12), with the recorded estimator names kept; RESULTS.md
+line numbers are at md5 527e8d88, and "line none verbatim" means that no line holds the string as
+written. The report's opening paragraphs, md5 lists and its section 4 (a number search with mostly
+false hits) are not copied; 12.3, 12.7 and 15.1 were read in full instead. The one sentence that
+quotes a changed number is the 12.3 one above (+0.5238, now +0.5187); in 12.7 only the table row
+changes. The recorded shrunk form was slightly above plain H-score in rank correlation in two views
+(12.3 pretrained: +0.5238 against +0.5221; 12.7: +0.3660 against +0.3578); the regularized form is
+slightly below it in the first (+0.5187) and prints the same in the second (+0.3578). No interval
+was computed for any of these differences. Each change comes from one ranking of 21 in which the
+order below the top changes. Not recomputed, because alpha is not stored (design, stages 2 and 3):
+the shrunk rows of 13, 13.1 and 14.12; 14.12 also prints the recorded +0.5238 for the last layer on
+knowledge tracing. Which form Paper B calls shrunk H-score is Prof. Hazra's call.
+
+_Read: on knowledge tracing the published form changes no pick. The top candidate is the same in 21
+of 21 rankings in each view, still the pick of plain H-score in 21/21 in the pretrained and
+practical views, and top-1 agreement, regret and negative picks are unchanged. Only the rank
+correlation moves: +0.5238 to +0.5187 (pretrained), +0.5170 to +0.5136 (practical) and +0.3660 to
++0.3578 (foreign sources). The shrinkage varies little across candidates here (largest spread
+0.001202). The shrunk rows of 13, 13.1 and 14.12 are not recomputed, so for them the effect is
+unknown._
+
+### 15.20 Paper C: shrunk H-score against the regularized H-score, Quick-Tune (12.25 to 12.31, 12.34, 15.2)
+
+Task: the 2026-12-17 code audit found that src/estimators/hscore.py with shrink=True (lines 40 to
+58) returns tr(Sigma_alpha^-1 Sigma_z), while the published regularized H-score (Ibrahim et al.,
+arXiv 2110.06893, Eq. 2, as read in that audit) is H_alpha = (1 - alpha) times that value, with
+alpha the Ledoit-Wolf shrinkage of each candidate. Harry decided on 2026-12-22 to compute how the
+recorded shrunk H-score results change under the published form where alpha is stored with the score
+(stages 0 and 1 of the design). Design: docs/hscore_regularized_correction_design.md (commit
+ea9614e, 2026-12-22), committed before the script (commit 480c85b). Evidence class: pre-specified;
+the read-outs are descriptive. Run: one CPU job, 12854099, 2026-12-23. The report is
+benchmark_final/hscore_regularized_stage1/hscore_regularized_correction_report.md; before any
+conversion the job reproduced the recorded outputs on the unconverted scores and stops otherwise.
+The recorded sections are not edited: their values are correct for the form the code defines. This
+section holds the Paper C part; 15.19 holds the Paper B part.
+
+Files (md5): docs/hscore_regularized_correction_design.md 529e6a70722efcee08c5332f8101f60e,
+analysis/hscore_regularized_correction.py 870daa8cb5252d05f33bfb2d711e75af,
+tests/test_hscore_regularized_correction.py 811a1ae8d02cdf2fa275cf0e3b33ea26,
+src/estimators/hscore.py a52aeac0e6fe032547ce04535dd3492a, src/estimators/hscore_regularized.py
+e2f7155ca658f51294ad02466f21bd0b, analysis/qt_reversal.py 1877ad66cf8d54f28fddf358aa9c2791,
+analysis/qt_diagnostics.py 8bb9857c7a93b2825c300085d902a585, analysis/qt_model_level.py
+498ccccb5d9ed6de7a71417d1a1c40b2, analysis/regret_compute.py fd4288700ffd9af74fe92911371935ae,
+analysis/selective_trust.py 561f9d471f9df4686c35bf6f5c7129a0, analysis/nlp_budget_extension.py
+39d08a0959e4f99f5c01510912b2b840, analysis/noise_floor.py fcc5c16b485fc061a04ff43599851224,
+analysis/prior_informed_halving.py 9e8f31704210e0ef6bf2e8fe6c171200, report
+hscore_regularized_correction_report.md df6d0a42d31fb74568647d71c4a06213.
+
+Recorded lines this concerns, quoted (section in brackets):
+
+- (12.25) "_Read: under the pre-specified rule, shrunk H-score's choice is overtaken on 85 of 90"
+- (12.25) "recommendations, with a mean regret of 56.5 points, more than the 50.9 of a random candidate."
+- (12.25) "largely tracks feature dimension (mean Spearman of score with dimension +0.93 for shrunk and +0.88"
+- (12.25) "for plain H-score): shrunk H-score picks EfficientNet-B6, BEiT-large, EfficientNet-B7 or SwinV2 on
+82 of 90 recommendations."
+- (12.26) "(partial +0.04), and its choice does about as well as a random model (mean regret 40.56 against"
+- (12.26) "With best-run accuracy, the sensitivity outcome, all correlations are higher (+0.28 to +0.41) and"
+- (12.27) "override equals the early leader from 2 epochs on, because H-score's choice is always far behind,"
+- (12.27) "of 90 at 3 epochs on NLP), at partial coverage, and on Quick-Tune it follows almost none (0 to 6 of"
+- (12.28) "and Quick-Tune at most 6/90."
+- (12.28) "on the held-out one: held-out Quick-Tune trusts 0/90 at every shared budget;"
+- (12.28) "equal-domain-weight sensitivity analysis finds no qualifying threshold in 5 of the 9 cases; where it"
+- (12.28) "differs from the primary rule (NLP held out at 3 epochs, t = -0.35), the held-out regret is 0.570."
+- (12.29) "domains (held-out StudentBERT 0.171 at 5 epochs, held-out NLP 0.442 under equal domain weight at 5,"
+- (12.31) "not at 1 epoch (-6.98 [-20.84, 7.47] and -8.12 [-21.72, 6.17]), and there the methods read the"
+- (12.34) "(0.0012 test AUC on StudentBERT, 2.59 points on NLP, 40.56 top-1 points on Quick-Tune) is reached,"
+- (12.34) "3, start 3: -0.22 [-0.36, -0.04], at 0.528 against U's 0.498 GPU-h). On Quick-Tune 9 of 30 have a"
+- (12.34) "higher regret (I2 at 6 of 6, 16.55 [6.29, 27.69] to 37.20 [27.09, 47.66]; I1b at start 1, 18.49"
+- (12.34) "one (I1a at start 2: -3.63 [-7.07, -0.66] and -5.38 [-10.79, -0.86], at 0.485 and 0.502 against U's"
+- (12.34) "and an interval above zero (0.220 [0.113, 0.270], 1265 without a match; 0.098 [0.012, 0.141], 623)."
+
+Report by analysis/hscore_regularized_correction.py (this section's rows and blocks), headings lowered, the title to ####, "Against" put before a section number:
+
+#### Shrunk H-score against the regularized H-score, Stage 1 route (a)
+
+#### 1. Order change per ranking (descriptive)
+
+Top-1: the highest score, ties to the candidate name (regret_compute.py line 81). Spearman between the two forms over the ranking's candidates, average ranks for ties. Alpha spread: largest minus smallest shrinkage in the ranking.
+
+| rankings | n | top-1 changes | Spearman mean | Spearman min | below 1 | undefined | alpha spread median | alpha spread max |
+|---|---|---|---|---|---|---|---|---|
+| Quick-Tune rule A | 90 | 63/90 | 0.9759 | 0.9043 | 90 | 0 | 0.069404 | 0.167881 |
+| Quick-Tune decisions | 90 | 46/90 | 0.9767 | 0.9221 | 90 | 0 | 0.069404 | 0.167881 |
+
+#### 2 and 3. Recomputed numbers and readings
+
+Each changed line: recorded (the reproduction, equal to the recorded outputs), then regularized, at the recorded rounding. Lines that carry input md5s or file names are counted apart and are not results.
+
+##### Against 12.25 estimators and warning rule
+
+Reading: picks change (rankings: Quick-Tune rule A; changed result lines 14; provenance lines 2).
+- recorded: | hscore_shrunk | 2022/2022 | 90 | +0.11 | 5/90 | 56.54 |
+  regularized: | hscore_shrunk | 2022/2022 | 90 | +0.11 | 8/90 | 52.75 |
+- recorded: ## Warning rule on shrunk H-score's choice (90 recommendations, 85 overtaken)
+  regularized: ## Warning rule on shrunk H-score's choice (90 recommendations, 82 overtaken)
+- recorded: | 0 (H-score alone) | 0 | 0/85 | 0/5 | 90/90 | 56.54 |
+  regularized: | 0 (H-score alone) | 0 | 0/82 | 0/8 | 90/90 | 52.75 |
+- recorded: | 1 | 0.13 | 82/85 | 5/5 | 3/90 | 25.62 |
+  regularized: | 1 | 0.13 | 82/82 | 8/8 | 0/90 | none followed |
+- recorded: | 2 | 0.26 | 82/85 | 5/5 | 3/90 | 25.62 |
+  regularized: | 2 | 0.26 | 82/82 | 8/8 | 0/90 | none followed |
+- recorded: | 3 | 0.38 | 82/85 | 5/5 | 3/90 | 25.62 |
+  regularized: | 3 | 0.38 | 82/82 | 8/8 | 0/90 | none followed |
+- recorded: | 5 | 0.64 | 82/85 | 1/5 | 7/90 | 1.34 |
+  regularized: | 5 | 0.64 | 82/82 | 5/8 | 3/90 | 0.00 |
+- recorded: | 10 | 1.28 | 81/85 | 1/5 | 8/90 | 1.83 |
+  regularized: | 10 | 1.28 | 82/82 | 5/8 | 3/90 | 0.00 |
+- recorded: | 20 | 2.57 | 85/85 | 1/5 | 4/90 | 0.00 |
+  regularized: | 20 | 2.57 | 82/82 | 5/8 | 3/90 | 0.00 |
+- recorded: | 30 | 3.90 | 82/85 | 1/5 | 7/90 | 1.34 |
+  regularized: | 30 | 3.90 | 79/82 | 5/8 | 6/90 | 0.62 |
+- recorded: | 40 | 5.26 | 85/85 | 0/5 | 5/90 | 0.00 |
+  regularized: | 40 | 5.26 | 82/82 | 0/8 | 8/90 | 0.00 |
+- recorded: | 50 | 6.62 | 85/85 | 0/5 | 5/90 | 0.00 |
+  regularized: | 50 | 6.62 | 82/82 | 0/8 | 8/90 | 0.00 |
+- recorded: - overtaken (85): the decision settles by epoch 1 on 75, by 3 on 75, by 10 on 78, by 50 on 85; median settling epoch 1; compute at settling as a share of 50 epochs for all candidates: median 0.02.
+  regularized: - overtaken (82): the decision settles by epoch 1 on 76, by 3 on 76, by 10 on 76, by 50 on 82; median settling epoch 1.0; compute at settling as a share of 50 epochs for all candidates: median 0.02.
+- recorded: - not overtaken (5): the decision settles by epoch 1 on 0, by 3 on 0, by 10 on 4, by 50 on 5; median settling epoch 5; compute at settling as a share of 50 epochs for all candidates: median 0.10.
+  regularized: - not overtaken (8): the decision settles by epoch 1 on 0, by 3 on 0, by 10 on 3, by 50 on 8; median settling epoch 36.0; compute at settling as a share of 50 epochs for all candidates: median 0.70.
+
+##### Against 12.25 post-hoc diagnostic
+
+Reading: picks change (rankings: Quick-Tune rule A; changed result lines 1; provenance lines 0).
+- recorded: hscore_shrunk: picks [('tf_efficientnet_b6_ns', 27), ('beit_large_patch16_512', 25), ('tf_efficientnet_b7_ns', 16), ('swinv2_base_window12to24_192to384_22kft1k', 14), ('beit_base_patch16_384', 6), ('tf_efficientnet_b4_ns', 2)]; mean final of picks 27.7; picks near chance 39/90; mean Spearman of score with dimension +0.93
+  regularized: hscore_shrunk: picks [('tf_efficientnet_b7_ns', 51), ('tf_efficientnet_b6_ns', 21), ('beit_large_patch16_512', 12), ('swinv2_base_window12to24_192to384_22kft1k', 3), ('tf_efficientnet_b4_ns', 3)]; mean final of picks 31.5; picks near chance 39/90; mean Spearman of score with dimension +0.95
+
+##### Against 12.26 raw rows
+
+Reading: picks change (rankings: Quick-Tune decisions; changed result lines 3; provenance lines 0).
+- recorded outcome median (RESULTS.md line none verbatim)
+- recorded | raw | hscore_shrunk | 90 | +0.21 | +0.04 | +0.93 | 6/90 | 40.56 | (RESULTS.md line 2518)
+- recorded | raw | hscore | 90 | +0.27 | +0.18 | +0.90 | 7/90 | 26.23 | (RESULTS.md line 2519)
+- recorded | raw | logme | 90 | +0.12 | +0.10 | +0.44 | 6/90 | 45.57 | (RESULTS.md line 2520)
+- recorded outcome mean (RESULTS.md line none verbatim)
+- recorded | raw | hscore_shrunk | 90 | +0.27 | +0.16 | +0.93 | 6/90 | 28.02 | (RESULTS.md line 2531)
+- recorded | raw | hscore | 90 | +0.32 | +0.24 | +0.90 | 7/90 | 18.88 | (RESULTS.md line 2532)
+- recorded | raw | logme | 90 | +0.19 | +0.21 | +0.44 | 3/90 | 31.11 | (RESULTS.md line 2533)
+- recorded outcome best (RESULTS.md line none verbatim)
+- recorded | raw | hscore_shrunk | 90 | +0.34 | +0.32 | +0.93 | 22/90 | 14.42 | (RESULTS.md line 2544)
+- recorded | raw | hscore | 90 | +0.31 | +0.24 | +0.90 | 13/90 | 13.52 | (RESULTS.md line 2545)
+- recorded | raw | logme | 90 | +0.28 | +0.36 | +0.44 | 9/90 | 11.94 | (RESULTS.md line 2546)
+- recorded: | raw | hscore_shrunk | 90 | +0.21 | +0.04 | +0.93 | 6/90 | 40.56 |
+  regularized: | raw | hscore_shrunk | 90 | +0.21 | +0.00 | +0.94 | 3/90 | 41.98 |
+- recorded: | raw | hscore_shrunk | 90 | +0.27 | +0.16 | +0.93 | 6/90 | 28.02 |
+  regularized: | raw | hscore_shrunk | 90 | +0.27 | +0.13 | +0.94 | 6/90 | 31.25 |
+- recorded: | raw | hscore_shrunk | 90 | +0.34 | +0.32 | +0.93 | 22/90 | 14.42 |
+  regularized: | raw | hscore_shrunk | 90 | +0.32 | +0.28 | +0.94 | 4/90 | 25.82 |
+
+##### Against 12.27 Quick-Tune block
+
+Reading: picks change (rankings: Quick-Tune decisions; changed result lines 18; provenance lines 2).
+- recorded: | static H-score |  | 0.040 | 90/90 | 40.56 [30.41, 51.01] | 6 |  |
+  regularized: | static H-score |  | 0.040 | 90/90 | 41.98 [32.24, 51.77] | 3 |  |
+- recorded: | override rule | epoch 1 | 0.094 | 90/90 | 32.44 [23.62, 41.64] | 12 |  |
+  regularized: | override rule | epoch 1 | 0.094 | 90/90 | 33.20 [24.04, 42.53] | 12 |  |
+- recorded: | warning, abstain | epoch 1 | 0.094 | 3/90 | 16.56 [16.56, 16.56] | 0 |  |
+  regularized: | warning, abstain | epoch 1 | 0.094 | 0/90 | nan [nan, nan] | 0 |  |
+- recorded: | warning, abstain | epoch 2 | 0.189 | 0/90 | nan [nan, nan] | 0 |  |
+  regularized: | warning, abstain | epoch 2 | 0.189 | 3/90 | 0.94 [0.94, 0.94] | 0 |  |
+- recorded: | early leader | epoch 5 | 0.474 | 90/90 | 9.79 [5.01, 15.74] | 36 |  |
+  regularized: | early leader | epoch 5 | 0.474 | 90/90 | 9.79 [5.01, 15.74] | 36 | yes |
+- recorded: | override rule | epoch 5 | 0.474 | 90/90 | 9.79 [5.01, 15.74] | 36 |  |
+  regularized: | override rule | epoch 5 | 0.474 | 90/90 | 9.79 [5.01, 15.74] | 36 | yes |
+- recorded: | warning, abstain | epoch 5 | 0.474 | 3/90 | 0.00 [0.00, 0.00] | 3 |  |
+  regularized: | warning, abstain | epoch 5 | 0.474 | 0/90 | nan [nan, nan] | 0 |  |
+- recorded: | warning, abstain | epoch 10 | 0.953 | 6/90 | 0.00 [0.00, 0.00] | 6 |  |
+  regularized: | warning, abstain | epoch 10 | 0.953 | 3/90 | 0.00 [0.00, 0.00] | 3 |  |
+- recorded: | warning, abstain | epoch 20 | 1.911 | 6/90 | 0.00 [0.00, 0.00] | 6 |  |
+  regularized: | warning, abstain | epoch 20 | 1.911 | 3/90 | 0.00 [0.00, 0.00] | 3 |  |
+- recorded: | early leader | epoch 30 | 2.901 | 90/90 | 0.25 [0.00, 0.62] | 81 | yes |
+  regularized: | early leader | epoch 30 | 2.901 | 90/90 | 0.10 [0.00, 0.29] | 84 | yes |
+- recorded: | override rule | epoch 30 | 2.901 | 90/90 | 0.25 [0.00, 0.62] | 81 | yes |
+  regularized: | override rule | epoch 30 | 2.901 | 90/90 | 0.14 [0.00, 0.33] | 81 |  |
+- recorded: | warning, abstain | epoch 30 | 2.901 | 6/90 | 0.00 [0.00, 0.00] | 6 |  |
+  regularized: | warning, abstain | epoch 30 | 2.901 | 3/90 | 0.00 [0.00, 0.00] | 3 |  |
+- recorded: | override rule | epoch 40 | 3.923 | 90/90 | 0.02 [0.00, 0.06] | 87 | yes |
+  regularized: | override rule | epoch 40 | 3.923 | 90/90 | 0.05 [0.00, 0.14] | 84 |  |
+- recorded: | warning, abstain | epoch 40 | 3.923 | 6/90 | 0.00 [0.00, 0.00] | 6 |  |
+  regularized: | warning, abstain | epoch 40 | 3.923 | 3/90 | 0.00 [0.00, 0.00] | 3 |  |
+- recorded: | warning, abstain | epoch 50 | 4.946 | 6/90 | 0.00 [0.00, 0.00] | 6 |  |
+  regularized: | warning, abstain | epoch 50 | 4.946 | 3/90 | 0.00 [0.00, 0.00] | 3 |  |
+- recorded: | successive halving | start 1 | 0.417 | 90/90 | 9.30 [5.42, 13.56] | 36 | yes |
+  regularized: | successive halving | start 1 | 0.419 | 90/90 | 11.76 [6.50, 18.09] | 33 |  |
+- recorded: | successive halving (factor 3) | start 1 | 0.287 | 90/90 | 11.65 [6.68, 17.76] | 27 | yes |
+  regularized: | successive halving (factor 3) | start 1 | 0.290 | 90/90 | 11.65 [6.68, 17.76] | 27 | yes |
+- recorded: | successive halving (factor 3) | start 2 | 0.657 | 90/90 | 4.28 [2.13, 6.77] | 48 | yes |
+  regularized: | successive halving (factor 3) | start 2 | 0.656 | 90/90 | 4.28 [2.13, 6.77] | 48 | yes |
+
+##### Against 12.28
+
+Reading: picks change (rankings: Quick-Tune decisions; changed result lines 19; provenance lines 2).
+- recorded: | 0 (trust all) | 0.000 | 0.000 | 90/90, 1.000 [1.000, 1.000] | 40.56 [30.41, 51.01] | 0.927 [0.695, 1.166] | n/a | epoch 1: 33.58 at 0.094 | start 1: 9.30 at 0.417 | start 1: 11.65 at 0.287 |
+  regularized: | 0 (trust all) | 0.000 | 0.000 | 90/90, 1.000 [1.000, 1.000] | 41.98 [32.24, 51.77] | 0.959 [0.737, 1.183] | n/a | epoch 1: 33.58 at 0.094 | start 1: 11.76 at 0.419 | start 1: 11.65 at 0.290 |
+- recorded: | epoch 1 | 0.094 | 0.019 | 3/90, 0.033 [0.000, 0.100] | 16.56 [16.56, 16.56] | 0.378 [0.378, 0.378] | 0.815 (from 0.033) | epoch 1: 33.58 at 0.094 | start 1: 9.30 at 0.417 | start 1: 11.65 at 0.287 |
+  regularized: | epoch 1 | 0.094 | 0.019 | 0/90, 0.000 [0.000, 0.000] | n/a | n/a | 1.016 (from 0.011) | epoch 1: 33.58 at 0.094 | start 1: 11.76 at 0.419 | start 1: 11.65 at 0.290 |
+- recorded: | epoch 2 | 0.189 | 0.038 | 0/90, 0.000 [0.000, 0.000] | n/a | n/a | 0.710 (from 0.033) | epoch 2: 15.18 at 0.189 | start 1: 9.30 at 0.417 | start 1: 11.65 at 0.287 |
+  regularized: | epoch 2 | 0.189 | 0.038 | 3/90, 0.033 [0.000, 0.100] | 0.94 [0.94, 0.94] | 0.021 [0.021, 0.021] | 0.769 (from 0.033) | epoch 2: 15.18 at 0.189 | start 1: 11.76 at 0.419 | start 1: 11.65 at 0.290 |
+- recorded: | epoch 3 | 0.283 | 0.057 | 0/90, 0.000 [0.000, 0.000] | n/a | n/a | 0.571 (from 0.033) | epoch 3: 13.20 at 0.283 | start 1: 9.30 at 0.417 | start 1: 11.65 at 0.287 |
+  regularized: | epoch 3 | 0.283 | 0.057 | 0/90, 0.000 [0.000, 0.000] | n/a | n/a | 0.682 (from 0.033) | epoch 3: 13.20 at 0.283 | start 1: 11.76 at 0.419 | start 1: 11.65 at 0.290 |
+- recorded: | epoch 5 | 0.474 | 0.096 | 3/90, 0.033 [0.000, 0.100] | 0.00 [0.00, 0.00] | 0.000 [0.000, 0.000] | 0.520 (from 0.033) | epoch 5: 9.79 at 0.474 | start 1: 9.30 at 0.417 | start 2: 4.28 at 0.657 |
+  regularized: | epoch 5 | 0.474 | 0.096 | 0/90, 0.000 [0.000, 0.000] | n/a | n/a | 0.580 (from 0.033) | epoch 5: 9.79 at 0.474 | start 1: 11.76 at 0.419 | start 2: 4.28 at 0.656 |
+- recorded: | epoch 10 | 0.953 | 0.193 | 6/90, 0.067 [0.000, 0.167] | 0.00 [0.00, 0.00] | 0.000 [0.000, 0.000] | 0.438 (from 0.033) | epoch 10: 1.06 at 0.953 | start 2: 2.51 at 0.932 | start 3: 3.43 at 0.987 |
+  regularized: | epoch 10 | 0.953 | 0.193 | 3/90, 0.033 [0.000, 0.100] | 0.00 [0.00, 0.00] | 0.000 [0.000, 0.000] | 0.514 (from 0.033) | epoch 10: 1.06 at 0.953 | start 2: 2.51 at 0.932 | start 3: 3.43 at 0.987 |
+- recorded: | epoch 20 | 1.911 | 0.386 | 6/90, 0.067 [0.000, 0.167] | 0.00 [0.00, 0.00] | 0.000 [0.000, 0.000] | 0.423 (from 0.067) | epoch 20: 1.08 at 1.911 | start 3: 2.67 at 1.459 | start 3: 3.43 at 0.987 |
+  regularized: | epoch 20 | 1.911 | 0.386 | 3/90, 0.033 [0.000, 0.100] | 0.00 [0.00, 0.00] | 0.000 [0.000, 0.000] | 0.476 (from 0.033) | epoch 20: 1.08 at 1.911 | start 3: 2.67 at 1.459 | start 3: 3.43 at 0.987 |
+- recorded: | epoch 30 | 2.901 | 0.587 | 6/90, 0.067 [0.000, 0.167] | 0.00 [0.00, 0.00] | 0.000 [0.000, 0.000] | 0.428 (from 0.033) | epoch 30: 0.25 at 2.901 | start 3: 2.67 at 1.459 | start 3: 3.43 at 0.987 |
+  regularized: | epoch 30 | 2.901 | 0.587 | 3/90, 0.033 [0.000, 0.100] | 0.00 [0.00, 0.00] | 0.000 [0.000, 0.000] | 0.480 (from 0.033) | epoch 30: 0.10 at 2.901 | start 3: 2.67 at 1.459 | start 3: 3.43 at 0.987 |
+- recorded: | epoch 40 | 3.923 | 0.793 | 6/90, 0.067 [0.000, 0.167] | 0.00 [0.00, 0.00] | 0.000 [0.000, 0.000] | 0.416 (from 0.033) | epoch 40: 0.02 at 3.923 | start 3: 2.67 at 1.459 | start 3: 3.43 at 0.987 |
+  regularized: | epoch 40 | 3.923 | 0.793 | 3/90, 0.033 [0.000, 0.100] | 0.00 [0.00, 0.00] | 0.000 [0.000, 0.000] | 0.468 (from 0.033) | epoch 40: 0.02 at 3.923 | start 3: 2.67 at 1.459 | start 3: 3.43 at 0.987 |
+- recorded: | epoch 50 | 4.946 | 1.000 | 6/90, 0.067 [0.000, 0.167] | 0.00 [0.00, 0.00] | 0.000 [0.000, 0.000] | 0.433 (from 0.033) | epoch 50: 0.00 at 4.946 | start 3: 2.67 at 1.459 | start 3: 3.43 at 0.987 |
+  regularized: | epoch 50 | 4.946 | 1.000 | 3/90, 0.033 [0.000, 0.100] | 0.00 [0.00, 0.00] | 0.000 [0.000, 0.000] | 0.473 (from 0.033) | epoch 50: 0.00 at 4.946 | start 3: 2.67 at 1.459 | start 3: 3.43 at 0.987 |
+- recorded: | epoch 2 | studentbert | primary (by decision) | 0.30 [0.25, 0.30] | 0.017, 0.000 | 4/21, 0.190 [0.000, 0.476] | 0.017 [0.000, 0.070] | 5/21, 0.238 [0.000, 0.524]; 0.028 [0.000, 0.070] | -0.10 [-0.25, -0.10] | 17/21, 0.810 [0.524, 1.000] | 0.099 [0.012, 0.217] |
+  regularized: | epoch 2 | studentbert | primary (by decision) | 0.30 [0.25, 0.30] | 0.033, 0.011 | 4/21, 0.190 [0.000, 0.476] | 0.017 [0.000, 0.070] | 5/21, 0.238 [0.000, 0.524]; 0.028 [0.000, 0.070] | -0.10 [-0.25, -0.10] | 17/21, 0.810 [0.524, 1.000] | 0.099 [0.012, 0.217] |
+- recorded: | epoch 2 | studentbert | sensitivity analysis (equal domain weight) | none | n/a | n/a | n/a | n/a | -0.10 [-0.25, -0.10] | 17/21, 0.810 [0.524, 1.000] | 0.099 [0.012, 0.217] |
+  regularized: | epoch 2 | studentbert | sensitivity analysis (equal domain weight) | 0.30 [0.25, 0.30] | 0.033, 0.011 | 4/21, 0.190 [0.000, 0.476] | 0.017 [0.000, 0.070] | 5/21, 0.238 [0.000, 0.524]; 0.028 [0.000, 0.070] | -0.10 [-0.25, -0.10] | 17/21, 0.810 [0.524, 1.000] | 0.099 [0.012, 0.217] |
+- recorded: | epoch 2 | nlp | primary (by decision) | -0.10 [-0.25, -0.10] | 0.153, 0.099 | 29/90, 0.322 [0.200, 0.522] | 0.473 [0.084, 1.215] | 46/90, 0.511 [0.356, 0.733]; 0.534 [0.165, 1.089] | 0.30 [0.25, 0.30] | 3/90, 0.033 [0.000, 0.100] | 0.000 [0.000, 0.000] |
+  regularized: | epoch 2 | nlp | primary (by decision) | -0.10 [-0.25, -0.10] | 0.180, 0.087 | 29/90, 0.322 [0.200, 0.522] | 0.473 [0.084, 1.215] | 46/90, 0.511 [0.356, 0.733]; 0.534 [0.165, 1.089] | 0.30 [0.25, 0.30] | 3/90, 0.033 [0.000, 0.100] | 0.000 [0.000, 0.000] |
+- recorded: | epoch 2 | nlp | sensitivity analysis (equal domain weight) | none | n/a | n/a | n/a | n/a | 0.30 [0.25, 0.30] | 3/90, 0.033 [0.000, 0.100] | 0.000 [0.000, 0.000] |
+  regularized: | epoch 2 | nlp | sensitivity analysis (equal domain weight) | -0.30 [-0.35, -0.30] | 0.445, 0.096 | 50/90, 0.556 [0.378, 0.756] | 0.572 [0.184, 1.093] | 54/90, 0.600 [0.411, 0.789]; 0.621 [0.218, 1.139] | 0.30 [0.25, 0.30] | 3/90, 0.033 [0.000, 0.100] | 0.000 [0.000, 0.000] |
+- recorded: | epoch 2 | quicktune | primary (by decision) | 0.25 [0.25, 0.25] | 0.072, 0.017 | 0/90, 0.000 [0.000, 0.000] | n/a | 0/90, 0.000 [0.000, 0.000]; n/a | -0.40 [-0.45, -0.40] | 3/90, 0.033 [0.000, 0.100] | 0.057 [0.057, 0.057] |
+  regularized: | epoch 2 | quicktune | primary (by decision) | 0.25 [0.25, 0.25] | 0.072, 0.017 | 3/90, 0.033 [0.000, 0.100] | 0.021 [0.021, 0.021] | 3/90, 0.033 [0.000, 0.100]; 0.021 [0.021, 0.021] | 0.35 [-0.45, 0.35] | 3/90, 0.033 [0.000, 0.100] | 0.021 [0.021, 0.021] |
+- recorded: | epoch 2 | quicktune | sensitivity analysis (equal domain weight) | 0.25 [0.25, 0.25] | 0.136, 0.014 | 0/90, 0.000 [0.000, 0.000] | n/a | 0/90, 0.000 [0.000, 0.000]; n/a | -0.40 [-0.45, -0.40] | 3/90, 0.033 [0.000, 0.100] | 0.057 [0.057, 0.057] |
+  regularized: | epoch 2 | quicktune | sensitivity analysis (equal domain weight) | 0.25 [0.25, 0.25] | 0.136, 0.014 | 3/90, 0.033 [0.000, 0.100] | 0.021 [0.021, 0.021] | 3/90, 0.033 [0.000, 0.100]; 0.021 [0.021, 0.021] | 0.35 [-0.45, 0.35] | 3/90, 0.033 [0.000, 0.100] | 0.021 [0.021, 0.021] |
+- recorded: | epoch 3 | nlp | sensitivity analysis (equal domain weight) | -0.35 [-0.35, -0.35] | 0.493, 0.076 | 54/90, 0.600 [0.378, 0.822] | 0.570 [0.227, 1.104] | 54/90, 0.600 [0.378, 0.822]; 0.570 [0.227, 1.104] | 0.10 [0.10, 0.10] | 17/90, 0.189 [0.044, 0.411] | 0.075 [0.000, 0.479] |
+  regularized: | epoch 3 | nlp | sensitivity analysis (equal domain weight) | none | n/a | n/a | n/a | n/a | 0.10 [0.10, 0.10] | 17/90, 0.189 [0.044, 0.411] | 0.075 [0.000, 0.479] |
+- recorded: | epoch 3 | quicktune | primary (by decision) | 0.15 [0.15, 0.15] | 0.162, 0.071 | 0/90, 0.000 [0.000, 0.000] | n/a | 0/90, 0.000 [0.000, 0.000]; n/a | -0.30 [-0.35, -0.30] | 3/90, 0.033 [0.000, 0.100] | 0.000 [0.000, 0.000] |
+  regularized: | epoch 3 | quicktune | primary (by decision) | 0.15 [0.15, 0.15] | 0.162, 0.071 | 0/90, 0.000 [0.000, 0.000] | n/a | 0/90, 0.000 [0.000, 0.000]; n/a | none | n/a | n/a |
+- recorded: | epoch 3 | quicktune | sensitivity analysis (equal domain weight) | 0.15 [0.15, 0.15] | 0.191, 0.049 | 0/90, 0.000 [0.000, 0.000] | n/a | 0/90, 0.000 [0.000, 0.000]; n/a | -0.30 [-0.35, -0.30] | 3/90, 0.033 [0.000, 0.100] | 0.000 [0.000, 0.000] |
+  regularized: | epoch 3 | quicktune | sensitivity analysis (equal domain weight) | 0.15 [0.15, 0.15] | 0.191, 0.049 | 0/90, 0.000 [0.000, 0.000] | n/a | 0/90, 0.000 [0.000, 0.000]; n/a | none | n/a | n/a |
+
+##### Against 12.29 item 5
+
+Reading: picks change (rankings: Quick-Tune decisions; changed result lines 12; provenance lines 1).
+- recorded: | epoch 5 | studentbert | primary (by decision) | 0.10 [0.10, 0.10] | 0.094, 0.038 | 8/21, 0.381 [0.095, 0.714] | 0.171 [0.000, 0.685] | 0.15 [0.15, 0.15] | 7/21, 0.333 [0.048, 0.667] | 0.000 [0.000, 0.000] |
+  regularized: | epoch 5 | studentbert | primary (by decision) | 0.10 [0.10, 0.10] | 0.078, 0.046 | 8/21, 0.381 [0.095, 0.714] | 0.171 [0.000, 0.685] | 0.15 [0.15, 0.15] | 7/21, 0.333 [0.048, 0.667] | 0.000 [0.000, 0.000] |
+- recorded: | epoch 5 | studentbert | sensitivity analysis (equal domain weight) | 0.05 [0.05, 0.05] | 0.122, 0.067 | 10/21, 0.476 [0.143, 0.857] | 0.137 [0.000, 0.343] | 0.15 [0.15, 0.15] | 7/21, 0.333 [0.048, 0.667] | 0.000 [0.000, 0.000] |
+  regularized: | epoch 5 | studentbert | sensitivity analysis (equal domain weight) | none | n/a | n/a | n/a | 0.15 [0.15, 0.15] | 7/21, 0.333 [0.048, 0.667] | 0.000 [0.000, 0.000] |
+- recorded: | epoch 5 | nlp | primary (by decision) | 0.15 [0.15, 0.15] | 0.090, 0.000 | 12/90, 0.133 [0.011, 0.322] | 0.053 [0.000, 0.639] | 0.10 [0.10, 0.10] | 14/90, 0.156 [0.011, 0.389] | 0.046 [0.000, 0.639] |
+  regularized: | epoch 5 | nlp | primary (by decision) | 0.15 [0.15, 0.15] | 0.063, 0.000 | 12/90, 0.133 [0.011, 0.322] | 0.053 [0.000, 0.639] | 0.10 [0.10, 0.10] | 14/90, 0.156 [0.011, 0.389] | 0.046 [0.000, 0.639] |
+- recorded: | epoch 5 | nlp | sensitivity analysis (equal domain weight) | -0.30 [-0.30, -0.30] | 0.493, 0.086 | 49/90, 0.544 [0.278, 0.811] | 0.442 [0.132, 0.982] | 0.10 [0.10, 0.10] | 14/90, 0.156 [0.011, 0.389] | 0.046 [0.000, 0.639] |
+  regularized: | epoch 5 | nlp | sensitivity analysis (equal domain weight) | none | n/a | n/a | n/a | 0.10 [0.10, 0.10] | 14/90, 0.156 [0.011, 0.389] | 0.046 [0.000, 0.639] |
+- recorded: | epoch 5 | quicktune | primary (by decision) | 0.10 [0.10, 0.10] | 0.198, 0.091 | 3/90, 0.033 [0.000, 0.100] | 0.000 [0.000, 0.000] | 0.35 [-0.30, 0.35] | 3/90, 0.033 [0.000, 0.100] | 0.000 [0.000, 0.000] |
+  regularized: | epoch 5 | quicktune | primary (by decision) | 0.10 [0.10, 0.10] | 0.198, 0.091 | 0/90, 0.000 [0.000, 0.000] | n/a | none | n/a | n/a |
+- recorded: | epoch 5 | quicktune | sensitivity analysis (equal domain weight) | 0.15 [0.15, 0.15] | 0.233, 0.027 | 3/90, 0.033 [0.000, 0.100] | 0.000 [0.000, 0.000] | 0.35 [-0.30, 0.35] | 3/90, 0.033 [0.000, 0.100] | 0.000 [0.000, 0.000] |
+  regularized: | epoch 5 | quicktune | sensitivity analysis (equal domain weight) | 0.15 [0.15, 0.15] | 0.233, 0.027 | 0/90, 0.000 [0.000, 0.000] | n/a | none | n/a | n/a |
+- recorded: | epoch 10 | studentbert | primary (by decision) | 0.05 [0.05, 0.05] | 0.150, 0.094 | 4/21, 0.190 [0.048, 0.381] | 0.057 [0.000, 0.229] | 0.00 [0.00, 0.00] | 5/21, 0.238 [0.048, 0.476] | 0.092 [0.000, 0.229] |
+  regularized: | epoch 10 | studentbert | primary (by decision) | 0.60 [0.45, 0.60] | 0.006, 0.000 | 0/21, 0.000 [0.000, 0.000] | n/a | 0.00 [0.00, 0.00] | 5/21, 0.238 [0.048, 0.476] | 0.092 [0.000, 0.229] |
+- recorded: | epoch 10 | studentbert | sensitivity analysis (equal domain weight) | -0.10 [-0.10, -0.10] | 0.217, 0.098 | 10/21, 0.476 [0.190, 0.714] | 0.269 [0.075, 0.412] | 0.00 [0.00, 0.00] | 5/21, 0.238 [0.048, 0.476] | 0.092 [0.000, 0.229] |
+  regularized: | epoch 10 | studentbert | sensitivity analysis (equal domain weight) | -0.10 [-0.10, -0.10] | 0.200, 0.098 | 10/21, 0.476 [0.190, 0.714] | 0.269 [0.075, 0.412] | 0.00 [0.00, 0.00] | 5/21, 0.238 [0.048, 0.476] | 0.092 [0.000, 0.229] |
+- recorded: | epoch 10 | nlp | primary (by decision) | 0.00 [0.00, 0.00] | 0.099, 0.042 | 29/90, 0.322 [0.144, 0.556] | 0.223 [0.000, 0.540] | 0.60 [0.45, 0.60] | 1/90, 0.011 [0.000, 0.033] | 0.000 [0.000, 0.000] |
+  regularized: | epoch 10 | nlp | primary (by decision) | 0.00 [0.00, 0.00] | 0.072, 0.057 | 29/90, 0.322 [0.144, 0.556] | 0.223 [0.000, 0.540] | 0.60 [0.45, 0.60] | 1/90, 0.011 [0.000, 0.033] | 0.000 [0.000, 0.000] |
+- recorded: | epoch 10 | nlp | sensitivity analysis (equal domain weight) | 0.00 [0.00, 0.00] | 0.152, 0.046 | 29/90, 0.322 [0.144, 0.556] | 0.223 [0.000, 0.540] | 0.60 [0.45, 0.60] | 1/90, 0.011 [0.000, 0.033] | 0.000 [0.000, 0.000] |
+  regularized: | epoch 10 | nlp | sensitivity analysis (equal domain weight) | 0.00 [0.00, 0.00] | 0.136, 0.046 | 29/90, 0.322 [0.144, 0.556] | 0.223 [0.000, 0.540] | 0.60 [0.45, 0.60] | 1/90, 0.011 [0.000, 0.033] | 0.000 [0.000, 0.000] |
+- recorded: | epoch 10 | quicktune | primary (by decision) | 0.60 [0.45, 0.60] | 0.009, 0.000 | 0/90, 0.000 [0.000, 0.000] | n/a | -0.30 [-0.30, -0.30] | 12/90, 0.133 [0.033, 0.267] | 0.050 [0.000, 0.107] |
+  regularized: | epoch 10 | quicktune | primary (by decision) | 0.60 [0.45, 0.60] | 0.009, 0.000 | 0/90, 0.000 [0.000, 0.000] | n/a | 0.05 [-0.30, 0.05] | 3/90, 0.033 [0.000, 0.100] | 0.000 [0.000, 0.000] |
+- recorded: | epoch 10 | quicktune | sensitivity analysis (equal domain weight) | 0.05 [0.05, 0.05] | 0.212, 0.089 | 6/90, 0.067 [0.000, 0.167] | 0.000 [0.000, 0.000] | -0.30 [-0.30, -0.30] | 12/90, 0.133 [0.033, 0.267] | 0.050 [0.000, 0.107] |
+  regularized: | epoch 10 | quicktune | sensitivity analysis (equal domain weight) | 0.05 [0.05, 0.05] | 0.212, 0.089 | 3/90, 0.033 [0.000, 0.100] | 0.000 [0.000, 0.000] | 0.05 [-0.30, 0.05] | 3/90, 0.033 [0.000, 0.100] | 0.000 [0.000, 0.000] |
+- interval includes zero [False, True, False, False, True] -> [False, True, True, True, True]: | epoch 10 | quicktune | primary (by decision) | 0.60 [0.45, 0.60] | 0.009, 0.000 | 0/90, 0.000 [0.000, 0.000] | n/a | 0.05 [-0.30, 0.05] | 3/90, 0.033 [0.000, 0.100] | 0.000 [0.000, 0.000] |
+- interval includes zero [False, True, True, False, False, True] -> [False, True, True, True, True, True]: | epoch 10 | quicktune | sensitivity analysis (equal domain weight) | 0.05 [0.05, 0.05] | 0.212, 0.089 | 3/90, 0.033 [0.000, 0.100] | 0.000 [0.000, 0.000] | 0.05 [-0.30, 0.05] | 3/90, 0.033 [0.000, 0.100] | 0.000 [0.000, 0.000] |
+
+##### Against 12.30 Quick-Tune block
+
+Reading: picks change (rankings: Quick-Tune decisions; changed result lines 33; provenance lines 2).
+- recorded: | static H-score |  | 90/90 | 0.040 | 40.56 | 23.62 | 16.95 [8.59, 25.53] | 0.387 [0.196, 0.584] | above the floor | n/a |
+  regularized: | static H-score |  | 90/90 | 0.040 | 41.98 | 23.62 | 18.36 [9.29, 27.41] | 0.420 [0.212, 0.626] | above the floor | n/a |
+- recorded: | early leader | epoch 1 | 90/90 | 0.094 | 33.58 | 23.62 | 9.96 [-0.27, 20.44] | 0.228 [-0.006, 0.467] | not distinguishable from the floor | -6.98 [-20.84, 7.47] |
+  regularized: | early leader | epoch 1 | 90/90 | 0.094 | 33.58 | 23.62 | 9.96 [-0.27, 20.44] | 0.228 [-0.006, 0.467] | not distinguishable from the floor | -8.40 [-21.14, 4.21] |
+- recorded: | override rule | epoch 1 | 90/90 | 0.094 | 32.44 | 23.62 | 8.83 [-1.15, 19.27] | 0.202 [-0.026, 0.440] | not distinguishable from the floor | -8.12 [-21.72, 6.17] |
+  regularized: | override rule | epoch 1 | 90/90 | 0.094 | 33.20 | 23.62 | 9.58 [-0.48, 20.04] | 0.219 [-0.011, 0.458] | not distinguishable from the floor | -8.78 [-21.54, 3.77] |
+- recorded: | warning, abstain | epoch 1 | 3/90 | 0.094 | 16.56 | 9.72 | 6.84 [6.84, 6.84] | 0.156 [0.156, 0.156] | above the floor | 0.00 [0.00, 0.00] |
+  regularized: | warning, abstain | epoch 1 | 0 | 0.094 | n/a | n/a | n/a | n/a | n/a | n/a |
+- recorded: | early leader | epoch 2 | 90/90 | 0.189 | 15.18 | 23.62 | -8.44 [-14.96, -1.60] | -0.193 [-0.342, -0.036] | below the floor | -25.39 [-36.86, -14.01] |
+  regularized: | early leader | epoch 2 | 90/90 | 0.189 | 15.18 | 23.62 | -8.44 [-14.96, -1.60] | -0.193 [-0.342, -0.036] | below the floor | -26.80 [-36.29, -17.39] |
+- recorded: | override rule | epoch 2 | 90/90 | 0.189 | 15.18 | 23.62 | -8.44 [-14.96, -1.60] | -0.193 [-0.342, -0.036] | below the floor | -25.39 [-36.86, -14.01] |
+  regularized: | override rule | epoch 2 | 90/90 | 0.189 | 15.18 | 23.62 | -8.44 [-14.96, -1.60] | -0.193 [-0.342, -0.036] | below the floor | -26.80 [-36.29, -17.39] |
+- recorded: | warning, abstain | epoch 2 | 0 | 0.189 | n/a | n/a | n/a | n/a | n/a | n/a |
+  regularized: | warning, abstain | epoch 2 | 3/90 | 0.189 | 0.94 | 20.77 | -19.83 [-19.83, -19.83] | -0.453 [-0.453, -0.453] | below the floor | 0.00 [0.00, 0.00] |
+- recorded: | early leader | epoch 3 | 90/90 | 0.283 | 13.20 | 23.62 | -10.42 [-16.87, -3.49] | -0.238 [-0.386, -0.080] | below the floor | -27.37 [-39.26, -15.42] |
+  regularized: | early leader | epoch 3 | 90/90 | 0.283 | 13.20 | 23.62 | -10.42 [-16.87, -3.49] | -0.238 [-0.386, -0.080] | below the floor | -28.78 [-39.19, -18.34] |
+- recorded: | override rule | epoch 3 | 90/90 | 0.283 | 13.20 | 23.62 | -10.42 [-16.87, -3.49] | -0.238 [-0.386, -0.080] | below the floor | -27.37 [-39.26, -15.42] |
+  regularized: | override rule | epoch 3 | 90/90 | 0.283 | 13.20 | 23.62 | -10.42 [-16.87, -3.49] | -0.238 [-0.386, -0.080] | below the floor | -28.78 [-39.19, -18.34] |
+- recorded: | early leader | epoch 5 | 90/90 | 0.474 | 9.79 | 23.62 | -13.83 [-19.90, -7.50] | -0.316 [-0.455, -0.171] | below the floor | -30.77 [-41.70, -19.85] |
+  regularized: | early leader | epoch 5 | 90/90 | 0.474 | 9.79 | 23.62 | -13.83 [-19.90, -7.50] | -0.316 [-0.455, -0.171] | below the floor | -32.19 [-42.87, -21.54] |
+- recorded: | override rule | epoch 5 | 90/90 | 0.474 | 9.79 | 23.62 | -13.83 [-19.90, -7.50] | -0.316 [-0.455, -0.171] | below the floor | -30.77 [-41.70, -19.85] |
+  regularized: | override rule | epoch 5 | 90/90 | 0.474 | 9.79 | 23.62 | -13.83 [-19.90, -7.50] | -0.316 [-0.455, -0.171] | below the floor | -32.19 [-42.87, -21.54] |
+- recorded: | warning, abstain | epoch 5 | 3/90 | 0.474 | 0.00 | 8.69 | -8.69 [-8.69, -8.69] | -0.199 [-0.199, -0.199] | below the floor | 0.00 [0.00, 0.00] |
+  regularized: | warning, abstain | epoch 5 | 0 | 0.474 | n/a | n/a | n/a | n/a | n/a | n/a |
+- recorded: | early leader | epoch 10 | 90/90 | 0.953 | 1.06 | 23.62 | -22.55 [-26.96, -18.06] | -0.515 [-0.616, -0.413] | below the floor | -39.50 [-50.09, -29.24] |
+  regularized: | early leader | epoch 10 | 90/90 | 0.953 | 1.06 | 23.62 | -22.55 [-26.96, -18.06] | -0.515 [-0.616, -0.413] | below the floor | -40.91 [-50.65, -31.17] |
+- recorded: | override rule | epoch 10 | 90/90 | 0.953 | 1.06 | 23.62 | -22.55 [-26.96, -18.06] | -0.515 [-0.616, -0.413] | below the floor | -39.50 [-50.09, -29.24] |
+  regularized: | override rule | epoch 10 | 90/90 | 0.953 | 1.06 | 23.62 | -22.55 [-26.96, -18.06] | -0.515 [-0.616, -0.413] | below the floor | -40.91 [-50.65, -31.17] |
+- recorded: | warning, abstain | epoch 10 | 6/90 | 0.953 | 0.00 | 13.78 | -13.78 [-18.87, -8.69] | -0.315 [-0.431, -0.199] | below the floor | 0.00 [0.00, 0.00] |
+  regularized: | warning, abstain | epoch 10 | 3/90 | 0.953 | 0.00 | 18.87 | -18.87 [-18.87, -18.87] | -0.431 [-0.431, -0.431] | below the floor | 0.00 [0.00, 0.00] |
+- recorded: | early leader | epoch 20 | 90/90 | 1.911 | 1.08 | 23.62 | -22.53 [-26.83, -18.11] | -0.515 [-0.613, -0.414] | below the floor | -39.48 [-50.23, -29.06] |
+  regularized: | early leader | epoch 20 | 90/90 | 1.911 | 1.08 | 23.62 | -22.53 [-26.83, -18.11] | -0.515 [-0.613, -0.414] | below the floor | -40.89 [-50.95, -30.84] |
+- recorded: | override rule | epoch 20 | 90/90 | 1.911 | 1.08 | 23.62 | -22.53 [-26.83, -18.11] | -0.515 [-0.613, -0.414] | below the floor | -39.48 [-50.23, -29.06] |
+  regularized: | override rule | epoch 20 | 90/90 | 1.911 | 1.08 | 23.62 | -22.53 [-26.83, -18.11] | -0.515 [-0.613, -0.414] | below the floor | -40.89 [-50.95, -30.84] |
+- recorded: | warning, abstain | epoch 20 | 6/90 | 1.911 | 0.00 | 13.78 | -13.78 [-18.87, -8.69] | -0.315 [-0.431, -0.199] | below the floor | 0.00 [0.00, 0.00] |
+  regularized: | warning, abstain | epoch 20 | 3/90 | 1.911 | 0.00 | 18.87 | -18.87 [-18.87, -18.87] | -0.431 [-0.431, -0.431] | below the floor | 0.00 [0.00, 0.00] |
+- recorded: | early leader | epoch 30 | 90/90 | 2.901 | 0.25 | 23.62 | -23.37 [-27.27, -19.43] | -0.534 [-0.623, -0.444] | below the floor | -40.31 [-50.68, -30.18] |
+  regularized: | early leader | epoch 30 | 90/90 | 2.901 | 0.10 | 23.62 | -23.51 [-27.50, -19.52] | -0.537 [-0.628, -0.446] | below the floor | -41.87 [-51.72, -32.11] |
+- recorded: | override rule | epoch 30 | 90/90 | 2.901 | 0.25 | 23.62 | -23.37 [-27.27, -19.43] | -0.534 [-0.623, -0.444] | below the floor | -40.31 [-50.68, -30.18] |
+  regularized: | override rule | epoch 30 | 90/90 | 2.901 | 0.14 | 23.62 | -23.48 [-27.46, -19.48] | -0.537 [-0.627, -0.445] | below the floor | -41.84 [-51.70, -32.08] |
+- recorded: | warning, abstain | epoch 30 | 6/90 | 2.901 | 0.00 | 13.78 | -13.78 [-18.87, -8.69] | -0.315 [-0.431, -0.199] | below the floor | 0.00 [0.00, 0.00] |
+  regularized: | warning, abstain | epoch 30 | 3/90 | 2.901 | 0.00 | 18.87 | -18.87 [-18.87, -18.87] | -0.431 [-0.431, -0.431] | below the floor | 0.00 [0.00, 0.00] |
+- recorded: | early leader | epoch 40 | 90/90 | 3.923 | 0.02 | 23.62 | -23.59 [-27.60, -19.57] | -0.539 [-0.631, -0.447] | below the floor | -40.54 [-50.95, -30.39] |
+  regularized: | early leader | epoch 40 | 90/90 | 3.923 | 0.02 | 23.62 | -23.59 [-27.60, -19.57] | -0.539 [-0.631, -0.447] | below the floor | -41.96 [-51.73, -32.24] |
+- recorded: | override rule | epoch 40 | 90/90 | 3.923 | 0.02 | 23.62 | -23.59 [-27.60, -19.57] | -0.539 [-0.631, -0.447] | below the floor | -40.54 [-50.95, -30.39] |
+  regularized: | override rule | epoch 40 | 90/90 | 3.923 | 0.05 | 23.62 | -23.56 [-27.56, -19.52] | -0.538 [-0.630, -0.446] | below the floor | -41.92 [-51.73, -32.17] |
+- recorded: | warning, abstain | epoch 40 | 6/90 | 3.923 | 0.00 | 13.78 | -13.78 [-18.87, -8.69] | -0.315 [-0.431, -0.199] | below the floor | 0.00 [0.00, 0.00] |
+  regularized: | warning, abstain | epoch 40 | 3/90 | 3.923 | 0.00 | 18.87 | -18.87 [-18.87, -18.87] | -0.431 [-0.431, -0.431] | below the floor | 0.00 [0.00, 0.00] |
+- recorded: | early leader | epoch 50 | 90/90 | 4.946 | 0.00 | 23.62 | -23.62 [-27.62, -19.58] | -0.540 [-0.631, -0.447] | below the floor | -40.56 [-51.01, -30.41] |
+  regularized: | early leader | epoch 50 | 90/90 | 4.946 | 0.00 | 23.62 | -23.62 [-27.62, -19.58] | -0.540 [-0.631, -0.447] | below the floor | -41.98 [-51.77, -32.24] |
+- recorded: | override rule | epoch 50 | 90/90 | 4.946 | 0.00 | 23.62 | -23.62 [-27.62, -19.58] | -0.540 [-0.631, -0.447] | below the floor | -40.56 [-51.01, -30.41] |
+  regularized: | override rule | epoch 50 | 90/90 | 4.946 | 0.00 | 23.62 | -23.62 [-27.62, -19.58] | -0.540 [-0.631, -0.447] | below the floor | -41.98 [-51.77, -32.24] |
+- recorded: | warning, abstain | epoch 50 | 6/90 | 4.946 | 0.00 | 13.78 | -13.78 [-18.87, -8.69] | -0.315 [-0.431, -0.199] | below the floor | 0.00 [0.00, 0.00] |
+  regularized: | warning, abstain | epoch 50 | 3/90 | 4.946 | 0.00 | 18.87 | -18.87 [-18.87, -18.87] | -0.431 [-0.431, -0.431] | below the floor | 0.00 [0.00, 0.00] |
+- recorded: | successive halving | start 1 | 90/90 | 0.417 | 9.30 | 23.62 | -14.31 [-19.41, -9.15] | -0.327 [-0.444, -0.209] | below the floor | -31.26 [-42.64, -19.98] |
+  regularized: | successive halving | start 1 | 90/90 | 0.419 | 11.76 | 23.62 | -11.86 [-17.67, -5.82] | -0.271 [-0.404, -0.133] | below the floor | -30.22 [-41.05, -19.51] |
+- recorded: | successive halving | start 2 | 90/90 | 0.932 | 2.51 | 23.62 | -21.11 [-25.91, -16.21] | -0.482 [-0.592, -0.371] | below the floor | -38.05 [-49.30, -26.93] |
+  regularized: | successive halving | start 2 | 90/90 | 0.932 | 2.51 | 23.62 | -21.11 [-25.91, -16.21] | -0.482 [-0.592, -0.371] | below the floor | -39.47 [-50.07, -28.78] |
+- recorded: | successive halving | start 3 | 90/90 | 1.459 | 2.67 | 23.62 | -20.95 [-25.95, -15.55] | -0.479 [-0.593, -0.355] | below the floor | -37.90 [-48.09, -28.08] |
+  regularized: | successive halving | start 3 | 90/90 | 1.459 | 2.67 | 23.62 | -20.95 [-25.95, -15.55] | -0.479 [-0.593, -0.355] | below the floor | -39.31 [-48.91, -29.90] |
+- recorded: | successive halving (factor 3) | start 1 | 90/90 | 0.287 | 11.65 | 23.62 | -11.96 [-17.68, -5.90] | -0.273 [-0.404, -0.135] | below the floor | -28.91 [-39.63, -18.20] |
+  regularized: | successive halving (factor 3) | start 1 | 90/90 | 0.290 | 11.65 | 23.62 | -11.96 [-17.68, -5.90] | -0.273 [-0.404, -0.135] | below the floor | -30.32 [-41.07, -19.64] |
+- recorded: | successive halving (factor 3) | start 2 | 90/90 | 0.657 | 4.28 | 23.62 | -19.34 [-24.50, -14.11] | -0.442 [-0.560, -0.322] | below the floor | -36.29 [-47.14, -25.40] |
+  regularized: | successive halving (factor 3) | start 2 | 90/90 | 0.656 | 4.28 | 23.62 | -19.34 [-24.50, -14.11] | -0.442 [-0.560, -0.322] | below the floor | -37.70 [-48.63, -26.56] |
+- recorded: | successive halving (factor 3) | start 3 | 90/90 | 0.987 | 3.43 | 23.62 | -20.19 [-25.46, -14.55] | -0.461 [-0.582, -0.332] | below the floor | -37.14 [-47.58, -26.83] |
+  regularized: | successive halving (factor 3) | start 3 | 90/90 | 0.987 | 3.43 | 23.62 | -20.19 [-25.46, -14.55] | -0.461 [-0.582, -0.332] | below the floor | -38.55 [-48.33, -29.00] |
+
+##### Against 12.34 Quick-Tune block
+
+Reading: picks change (rankings: Quick-Tune decisions; changed result lines 81; provenance lines 2).
+- recorded: | I0 | 2 | start 1 | 0.417 | 9.30 [5.42, 13.56] | 0.213 | 36.0 | -14.31 [-19.41, -9.15] |  |
+  regularized: | I0 | 2 | start 1 | 0.419 | 11.76 [6.50, 18.09] | 0.269 | 33.0 | -11.86 [-17.67, -5.82] |  |
+- recorded: | I0 | 3 | start 1 | 0.287 | 11.65 [6.68, 17.76] | 0.266 | 27.0 | -11.96 [-17.68, -5.90] |  |
+  regularized: | I0 | 3 | start 1 | 0.290 | 11.65 [6.68, 17.76] | 0.266 | 27.0 | -11.96 [-17.68, -5.90] |  |
+- recorded: | I0 | 3 | start 2 | 0.657 | 4.28 [2.13, 6.77] | 0.098 | 48.0 | -19.34 [-24.50, -14.11] | yes |
+  regularized: | I0 | 3 | start 2 | 0.656 | 4.28 [2.13, 6.77] | 0.098 | 48.0 | -19.34 [-24.50, -14.11] | yes |
+- recorded: | I1a | 2 | start 1 | 0.215 | 13.17 [8.26, 18.27] | 0.301 | 30.0 | -10.45 [-16.39, -4.33] |  |
+  regularized: | I1a | 2 | start 1 | 0.225 | 15.46 [9.03, 22.77] | 0.353 | 26.0 | -8.15 [-14.86, -0.95] |  |
+- recorded: | I1a | 2 | start 2 | 0.485 | 7.51 [3.68, 12.65] | 0.172 | 39.0 | -16.10 [-21.68, -10.39] | yes |
+  regularized: | I1a | 2 | start 2 | 0.497 | 8.27 [4.34, 13.45] | 0.189 | 37.0 | -15.34 [-21.10, -9.51] |  |
+- recorded: | I1a | 2 | start 3 | 0.752 | 5.13 [1.59, 10.22] | 0.117 | 54.0 | -18.49 [-23.89, -12.92] |  |
+  regularized: | I1a | 2 | start 3 | 0.753 | 5.64 [2.05, 10.74] | 0.129 | 52.0 | -17.98 [-23.51, -12.31] |  |
+- recorded: | I1a | 3 | start 1 | 0.225 | 14.93 [8.59, 22.26] | 0.341 | 27.0 | -8.68 [-15.13, -1.75] |  |
+  regularized: | I1a | 3 | start 1 | 0.231 | 15.97 [9.24, 23.55] | 0.365 | 24.0 | -7.64 [-14.31, -0.39] |  |
+- recorded: | I1a | 3 | start 2 | 0.502 | 5.77 [3.26, 8.57] | 0.132 | 42.0 | -17.85 [-22.97, -12.60] | yes |
+  regularized: | I1a | 3 | start 2 | 0.513 | 6.26 [3.72, 9.08] | 0.143 | 41.0 | -17.36 [-22.43, -12.21] | yes |
+- recorded: | I1a | 3 | start 3 | 0.767 | 5.12 [1.55, 10.23] | 0.117 | 55.0 | -18.50 [-23.66, -13.10] |  |
+  regularized: | I1a | 3 | start 3 | 0.783 | 6.01 [2.26, 11.20] | 0.137 | 52.0 | -17.60 [-22.60, -12.36] |  |
+- recorded: | I1b | 2 | start 1 | 0.090 | 30.30 [20.72, 40.39] | 0.692 | 17.0 | 6.68 [-2.51, 16.14] | yes |
+  regularized: | I1b | 2 | start 1 | 0.095 | 26.70 [17.02, 36.98] | 0.610 | 15.0 | 3.08 [-5.98, 12.69] | yes |
+- recorded: | I1b | 2 | start 2 | 0.182 | 10.45 [4.50, 17.90] | 0.239 | 45.0 | -13.16 [-20.31, -5.33] | yes |
+  regularized: | I1b | 2 | start 2 | 0.192 | 12.46 [5.55, 20.74] | 0.285 | 39.0 | -11.16 [-19.30, -2.26] | yes |
+- recorded: | I1b | 2 | start 3 | 0.279 | 7.83 [2.74, 14.70] | 0.179 | 51.0 | -15.79 [-22.09, -8.93] | yes |
+  regularized: | I1b | 2 | start 3 | 0.293 | 8.02 [2.98, 14.79] | 0.183 | 42.0 | -15.59 [-21.90, -8.73] | yes |
+- recorded: | I1b | 3 | start 1 | 0.066 | 32.94 [23.14, 43.48] | 0.753 | 9.0 | 9.33 [-0.20, 19.32] | yes |
+  regularized: | I1b | 3 | start 1 | 0.071 | 35.39 [24.64, 46.54] | 0.809 | 9.0 | 11.77 [1.21, 22.53] | yes |
+- recorded: | I1b | 3 | start 2 | 0.132 | 19.26 [10.39, 29.44] | 0.440 | 39.0 | -4.36 [-14.47, 6.46] | yes |
+  regularized: | I1b | 3 | start 2 | 0.140 | 18.69 [10.41, 28.07] | 0.427 | 30.0 | -4.93 [-14.76, 5.59] | yes |
+- recorded: | I1b | 3 | start 3 | 0.206 | 8.50 [3.14, 15.47] | 0.194 | 48.0 | -15.12 [-21.69, -8.07] | yes |
+  regularized: | I1b | 3 | start 3 | 0.217 | 9.28 [3.75, 16.40] | 0.212 | 42.0 | -14.34 [-21.14, -6.97] | yes |
+- recorded: | I2 | 2 | start 1 | 0.481 | 42.73 [32.54, 52.98] | 0.976 | 4.0 | 19.11 [10.65, 27.37] |  |
+  regularized: | I2 | 2 | start 1 | 0.500 | 44.35 [35.03, 53.62] | 1.014 | 0.0 | 20.74 [11.75, 29.42] |  |
+- recorded: | I2 | 2 | start 2 | 1.020 | 39.83 [29.58, 50.24] | 0.910 | 8.0 | 16.21 [8.04, 24.58] |  |
+  regularized: | I2 | 2 | start 2 | 1.046 | 41.17 [31.64, 50.70] | 0.941 | 3.0 | 17.56 [8.70, 26.26] |  |
+- recorded: | I2 | 2 | start 3 | 1.546 | 40.08 [29.76, 50.73] | 0.916 | 6.0 | 16.46 [8.00, 25.24] |  |
+  regularized: | I2 | 2 | start 3 | 1.596 | 39.76 [29.86, 49.73] | 0.909 | 3.0 | 16.15 [6.83, 25.50] |  |
+- recorded: | I2 | 3 | start 1 | 0.335 | 28.36 [18.01, 39.35] | 0.648 | 28.0 | 4.75 [-3.60, 13.38] |  |
+  regularized: | I2 | 3 | start 1 | 0.343 | 32.40 [22.74, 42.15] | 0.741 | 13.0 | 8.79 [-0.17, 17.73] |  |
+- recorded: | I2 | 3 | start 2 | 0.728 | 29.48 [17.65, 41.27] | 0.674 | 29.0 | 5.86 [-4.48, 16.10] |  |
+  regularized: | I2 | 3 | start 2 | 0.718 | 31.41 [21.67, 41.45] | 0.718 | 15.0 | 7.80 [-1.85, 17.23] |  |
+- recorded: | I2 | 3 | start 3 | 1.103 | 24.48 [13.83, 36.08] | 0.559 | 30.0 | 0.87 [-8.85, 11.41] |  |
+  regularized: | I2 | 3 | start 3 | 1.114 | 25.31 [16.22, 35.06] | 0.578 | 20.0 | 1.69 [-7.74, 11.16] |  |
+- recorded: | I3 | 2 | start 1 | 0.429 | 9.30 [5.42, 13.56] | 0.213 | 36.0 | -14.31 [-19.41, -9.15] |  |
+  regularized: | I3 | 2 | start 1 | 0.435 | 11.67 [6.42, 18.02] | 0.267 | 33.0 | -11.95 [-17.74, -5.91] |  |
+- recorded: | I3 | 2 | start 2 | 0.954 | 2.23 [0.46, 4.42] | 0.051 | 72.0 | -21.39 [-26.05, -16.65] | yes |
+  regularized: | I3 | 2 | start 2 | 0.963 | 2.23 [0.46, 4.42] | 0.051 | 72.0 | -21.39 [-26.05, -16.65] | yes |
+- recorded: | I3 | 2 | start 3 | 1.473 | 2.67 [0.08, 7.31] | 0.061 | 78.0 | -20.95 [-25.95, -15.55] |  |
+  regularized: | I3 | 2 | start 3 | 1.481 | 2.67 [0.08, 7.31] | 0.061 | 78.0 | -20.95 [-25.95, -15.55] |  |
+- recorded: | I3 | 3 | start 1 | 0.300 | 11.65 [6.68, 17.76] | 0.266 | 27.0 | -11.96 [-17.68, -5.90] |  |
+  regularized: | I3 | 3 | start 1 | 0.312 | 11.65 [6.68, 17.76] | 0.266 | 27.0 | -11.96 [-17.68, -5.90] |  |
+- recorded: | I3 | 3 | start 2 | 0.679 | 3.56 [1.68, 5.74] | 0.081 | 51.0 | -20.06 [-24.98, -14.97] | yes |
+  regularized: | I3 | 3 | start 2 | 0.686 | 3.56 [1.68, 5.74] | 0.081 | 51.0 | -20.06 [-24.98, -14.97] | yes |
+- recorded: | I3 | 3 | start 3 | 1.030 | 2.82 [0.11, 7.55] | 0.065 | 72.0 | -20.79 [-25.83, -15.36] |  |
+  regularized: | I3 | 3 | start 3 | 1.029 | 3.43 [0.26, 8.53] | 0.078 | 72.0 | -20.19 [-25.46, -14.55] |  |
+- recorded: | I0 | 2 | start 1 | 0.417 | factor 2, start 1 | 0.402 | -1.85 [-6.09, 0.60] |
+  regularized: | I0 | 2 | start 1 | 0.419 | factor 2, start 1 | 0.402 | 0.61 [-0.30, 1.96] |
+- recorded: | I0 | 3 | start 1 | 0.287 | factor 3, start 1 | 0.279 | -0.16 [-1.29, 1.35] |
+  regularized: | I0 | 3 | start 1 | 0.290 | factor 3, start 1 | 0.279 | -0.16 [-1.29, 1.35] |
+- recorded: | I0 | 3 | start 2 | 0.657 | factor 3, start 2 | 0.646 | -1.30 [-3.95, 0.05] |
+  regularized: | I0 | 3 | start 2 | 0.656 | factor 3, start 2 | 0.646 | -1.30 [-3.95, 0.05] |
+- recorded: | I1a | 2 | start 1 | 0.215 | factor 3, start 1 | 0.279 | 1.36 [-5.39, 6.70] |
+  regularized: | I1a | 2 | start 1 | 0.225 | factor 3, start 1 | 0.279 | 3.65 [0.40, 7.60] |
+- recorded: | I1a | 2 | start 2 | 0.485 | factor 2, start 1 | 0.402 | -3.63 [-7.07, -0.66] |
+  regularized: | I1a | 2 | start 2 | 0.497 | factor 2, start 1 | 0.402 | -2.87 [-6.16, -0.10] |
+- recorded: | I1a | 2 | start 3 | 0.752 | factor 3, start 2 | 0.646 | -0.45 [-3.38, 2.55] |
+  regularized: | I1a | 2 | start 3 | 0.753 | factor 3, start 2 | 0.646 | 0.06 [-2.42, 2.79] |
+- recorded: | I1a | 3 | start 1 | 0.225 | factor 3, start 1 | 0.279 | 3.12 [0.19, 6.45] |
+  regularized: | I1a | 3 | start 1 | 0.231 | factor 3, start 1 | 0.279 | 4.16 [0.91, 7.87] |
+- recorded: | I1a | 3 | start 2 | 0.502 | factor 2, start 1 | 0.402 | -5.38 [-10.79, -0.86] |
+  regularized: | I1a | 3 | start 2 | 0.513 | factor 2, start 1 | 0.402 | -4.89 [-9.96, -0.86] |
+- recorded: | I1a | 3 | start 3 | 0.767 | factor 3, start 2 | 0.646 | -0.46 [-3.41, 2.62] |
+  regularized: | I1a | 3 | start 3 | 0.783 | factor 2, start 2 | 0.912 | 2.14 [-0.45, 4.89] |
+- recorded: | I1b | 2 | start 1 | 0.090 | factor 3, start 1 | 0.279 | 18.49 [9.88, 28.06] |
+  regularized: | I1b | 2 | start 1 | 0.095 | factor 3, start 1 | 0.279 | 14.89 [6.28, 24.61] |
+- recorded: | I1b | 2 | start 2 | 0.182 | factor 3, start 1 | 0.279 | -1.35 [-6.45, 3.97] |
+  regularized: | I1b | 2 | start 2 | 0.192 | factor 3, start 1 | 0.279 | 0.65 [-5.05, 6.54] |
+- recorded: | I1b | 2 | start 3 | 0.279 | factor 3, start 1 | 0.279 | -3.98 [-9.24, 1.35] |
+  regularized: | I1b | 2 | start 3 | 0.293 | factor 3, start 1 | 0.279 | -3.79 [-9.07, 1.51] |
+- recorded: | I1b | 3 | start 1 | 0.066 | factor 3, start 1 | 0.279 | 21.14 [12.11, 31.02] |
+  regularized: | I1b | 3 | start 1 | 0.071 | factor 3, start 1 | 0.279 | 23.58 [13.40, 34.43] |
+- recorded: | I1b | 3 | start 2 | 0.132 | factor 3, start 1 | 0.279 | 7.45 [-0.20, 16.01] |
+  regularized: | I1b | 3 | start 2 | 0.140 | factor 3, start 1 | 0.279 | 6.88 [-0.27, 14.68] |
+- recorded: | I1b | 3 | start 3 | 0.206 | factor 3, start 1 | 0.279 | -3.31 [-8.68, 2.14] |
+  regularized: | I1b | 3 | start 3 | 0.217 | factor 3, start 1 | 0.279 | -2.53 [-8.18, 3.26] |
+- recorded: | I2 | 2 | start 1 | 0.481 | factor 2, start 1 | 0.402 | 31.58 [21.93, 41.43] |
+  regularized: | I2 | 2 | start 1 | 0.500 | factor 2, start 1 | 0.402 | 33.20 [23.97, 42.87] |
+- recorded: | I2 | 2 | start 2 | 1.020 | factor 3, start 3 | 0.969 | 36.20 [25.86, 46.72] |
+  regularized: | I2 | 2 | start 2 | 1.046 | factor 3, start 3 | 0.969 | 37.55 [28.14, 47.06] |
+- recorded: | I2 | 2 | start 3 | 1.546 | factor 2, start 3 | 1.441 | 37.20 [27.09, 47.66] |
+  regularized: | I2 | 2 | start 3 | 1.596 | factor 2, start 3 | 1.441 | 36.88 [27.31, 46.75] |
+- recorded: | I2 | 3 | start 1 | 0.335 | factor 3, start 1 | 0.279 | 16.55 [6.29, 27.69] |
+  regularized: | I2 | 3 | start 1 | 0.343 | factor 2, start 1 | 0.402 | 21.26 [11.28, 31.31] |
+- recorded: | I2 | 3 | start 2 | 0.728 | factor 3, start 2 | 0.646 | 23.90 [12.28, 35.40] |
+  regularized: | I2 | 3 | start 2 | 0.718 | factor 3, start 2 | 0.646 | 25.83 [16.00, 36.09] |
+- recorded: | I2 | 3 | start 3 | 1.103 | factor 3, start 3 | 0.969 | 20.86 [10.90, 31.97] |
+  regularized: | I2 | 3 | start 3 | 1.114 | factor 3, start 3 | 0.969 | 21.69 [13.13, 31.23] |
+- recorded: | I3 | 2 | start 1 | 0.429 | factor 2, start 1 | 0.402 | -1.85 [-6.09, 0.60] |
+  regularized: | I3 | 2 | start 1 | 0.435 | factor 2, start 1 | 0.402 | 0.52 [-0.43, 1.88] |
+- recorded: | I3 | 2 | start 2 | 0.954 | factor 3, start 3 | 0.969 | -1.39 [-7.08, 2.46] |
+  regularized: | I3 | 2 | start 2 | 0.963 | factor 3, start 3 | 0.969 | -1.39 [-7.08, 2.46] |
+- recorded: | I3 | 2 | start 3 | 1.473 | factor 2, start 3 | 1.441 | -0.21 [-0.57, 0.00] |
+  regularized: | I3 | 2 | start 3 | 1.481 | factor 2, start 3 | 1.441 | -0.21 [-0.57, 0.00] |
+- recorded: | I3 | 3 | start 1 | 0.300 | factor 3, start 1 | 0.279 | -0.16 [-1.29, 1.35] |
+  regularized: | I3 | 3 | start 1 | 0.312 | factor 3, start 1 | 0.279 | -0.16 [-1.29, 1.35] |
+- recorded: | I3 | 3 | start 2 | 0.679 | factor 3, start 2 | 0.646 | -2.02 [-5.37, 0.03] |
+  regularized: | I3 | 3 | start 2 | 0.686 | factor 3, start 2 | 0.646 | -2.02 [-5.37, 0.03] |
+- recorded: | I3 | 3 | start 3 | 1.030 | factor 3, start 3 | 0.969 | -0.80 [-2.20, 0.00] |
+  regularized: | I3 | 3 | start 3 | 1.029 | factor 3, start 3 | 0.969 | -0.19 [-0.58, 0.00] |
+- recorded: | factor 2, start 1 | 0.402 | 11.15 | I0 | factor 2, start 1 | 0.417 | -0.015 [-0.255, 0.131] | -0.038 [-0.641, 0.314] | 0 | -1.85 [-6.09, 0.60] |
+  regularized: | factor 2, start 1 | 0.402 | 11.15 | I0 | factor 3, start 2 | 0.656 | -0.255 [-0.286, 0.127] | -0.634 [-0.752, 0.305] | 0 | -6.87 [-12.21, -2.52] |
+- recorded: | factor 2, start 1 | 0.402 | 11.15 | I1a | factor 2, start 2 | 0.485 | -0.084 [-0.120, 0.199] | -0.208 [-0.324, 0.480] | 0 | -3.63 [-7.07, -0.66] |
+  regularized: | factor 2, start 1 | 0.402 | 11.15 | I1a | factor 2, start 2 | 0.497 | -0.095 [-0.133, -0.059] | -0.236 [-0.357, -0.140] | 0 | -2.87 [-6.16, -0.10] |
+- recorded: | factor 2, start 1 | 0.402 | 11.15 | I1b | factor 2, start 2 | 0.182 | 0.220 [0.113, 0.270] | 0.548 [0.291, 0.660] | 1265 | -0.69 [-6.65, 5.24] |
+  regularized: | factor 2, start 1 | 0.402 | 11.15 | I1b | factor 3, start 3 | 0.217 | 0.184 [0.090, 0.265] | 0.459 [0.233, 0.645] | 1453 | -1.87 [-8.16, 4.57] |
+- recorded: | factor 2, start 1 | 0.402 | 11.15 | I2 | none | n/a | n/a [-0.752, -0.316] | n/a [-2.022, -0.766] | 9901 | n/a |
+  regularized: | factor 2, start 1 | 0.402 | 11.15 | I2 | none | n/a | n/a [-0.778, -0.634] | n/a [-2.128, -1.382] | 9962 | n/a |
+- recorded: | factor 2, start 1 | 0.402 | 11.15 | I3 | factor 2, start 1 | 0.429 | -0.028 [-0.278, 0.119] | -0.069 [-0.699, 0.284] | 0 | -1.85 [-6.09, 0.60] |
+  regularized: | factor 2, start 1 | 0.402 | 11.15 | I3 | factor 3, start 2 | 0.686 | -0.284 [-0.313, 0.108] | -0.707 [-0.823, 0.259] | 0 | -7.59 [-13.12, -2.96] |
+- recorded: | factor 2, start 2 | 0.912 | 3.87 | I0 | factor 2, start 2 | 0.932 | -0.020 [-0.106, 0.287] | -0.022 [-0.119, 0.304] | 0 | -1.36 [-4.31, 0.29] |
+  regularized: | factor 2, start 2 | 0.912 | 3.87 | I0 | factor 2, start 2 | 0.932 | -0.020 [-0.106, 0.280] | -0.022 [-0.119, 0.299] | 0 | -1.36 [-4.31, 0.29] |
+- recorded: | factor 2, start 2 | 0.912 | 3.87 | I1a | none | n/a | n/a [0.129, 0.447] | n/a [0.145, 0.478] | 6581 | n/a |
+  regularized: | factor 2, start 2 | 0.912 | 3.87 | I1a | none | n/a | n/a [0.123, 0.433] | n/a [0.138, 0.460] | 7850 | n/a |
+- recorded: | factor 2, start 2 | 0.912 | 3.87 | I1b | none | n/a | n/a [0.601, 0.777] | n/a [0.679, 0.801] | 9590 | n/a |
+  regularized: | factor 2, start 2 | 0.912 | 3.87 | I1b | none | n/a | n/a [0.587, 0.756] | n/a [0.664, 0.781] | 9652 | n/a |
+- recorded: | factor 2, start 2 | 0.912 | 3.87 | I3 | factor 3, start 2 | 0.679 | 0.233 [-0.130, 0.269] | 0.255 [-0.143, 0.283] | 0 | -0.31 [-4.13, 2.79] |
+  regularized: | factor 2, start 2 | 0.912 | 3.87 | I3 | factor 3, start 2 | 0.686 | 0.227 [-0.132, 0.254] | 0.248 [-0.145, 0.270] | 0 | -0.31 [-4.13, 2.79] |
+- recorded: | factor 2, start 3 | 1.441 | 2.88 | I0 | factor 2, start 2 | 0.932 | 0.508 [-0.034, 0.993] | 0.353 [-0.023, 0.703] | 0 | -0.37 [-5.75, 3.35] |
+  regularized: | factor 2, start 3 | 1.441 | 2.88 | I0 | factor 2, start 2 | 0.932 | 0.509 [-0.035, 0.824] | 0.353 [-0.024, 0.553] | 0 | -0.37 [-5.75, 3.35] |
+- recorded: | factor 2, start 3 | 1.441 | 2.88 | I1a | none | n/a | n/a [0.817, 1.178] | n/a [0.618, 0.840] | 8500 | n/a |
+  regularized: | factor 2, start 3 | 1.441 | 2.88 | I1a | none | n/a | n/a [0.835, 0.990] | n/a [0.618, 0.655] | 8836 | n/a |
+- recorded: | factor 2, start 3 | 1.441 | 2.88 | I1b | none | n/a | n/a [1.136, 1.264] | n/a [0.798, 0.875] | 9992 | n/a |
+  regularized: | factor 2, start 3 | 1.441 | 2.88 | I1b | none | n/a | n/a n/a | n/a n/a | 10000 | n/a |
+- recorded: | factor 2, start 3 | 1.441 | 2.88 | I3 | factor 2, start 2 | 0.954 | 0.486 [-0.044, 0.984] | 0.337 [-0.031, 0.696] | 0 | -0.65 [-6.05, 3.12] |
+  regularized: | factor 2, start 3 | 1.441 | 2.88 | I3 | factor 2, start 2 | 0.963 | 0.478 [-0.058, 0.803] | 0.332 [-0.040, 0.535] | 0 | -0.65 [-6.05, 3.12] |
+- recorded: | factor 3, start 1 | 0.279 | 11.81 | I0 | factor 3, start 1 | 0.287 | -0.007 [-0.390, -0.001] | -0.025 [-1.391, -0.003] | 0 | -0.16 [-1.29, 1.35] |
+  regularized: | factor 3, start 1 | 0.279 | 11.81 | I0 | factor 3, start 1 | 0.290 | -0.011 [-0.409, -0.005] | -0.038 [-1.498, -0.020] | 0 | -0.16 [-1.29, 1.35] |
+- recorded: | factor 3, start 1 | 0.279 | 11.81 | I1a | factor 2, start 2 | 0.485 | -0.206 [-0.238, 0.076] | -0.736 [-0.903, 0.265] | 0 | -4.30 [-7.58, -1.33] |
+  regularized: | factor 3, start 1 | 0.279 | 11.81 | I1a | factor 2, start 2 | 0.497 | -0.217 [-0.251, -0.178] | -0.777 [-0.954, -0.607] | 0 | -3.54 [-6.66, -0.74] |
+- recorded: | factor 3, start 1 | 0.279 | 11.81 | I1b | factor 2, start 2 | 0.182 | 0.098 [0.012, 0.141] | 0.350 [0.041, 0.506] | 623 | -1.35 [-6.45, 3.97] |
+  regularized: | factor 3, start 1 | 0.279 | 11.81 | I1b | factor 3, start 3 | 0.217 | 0.062 [-0.024, 0.134] | 0.222 [-0.088, 0.482] | 772 | -2.53 [-8.18, 3.26] |
+- recorded: | factor 3, start 1 | 0.279 | 11.81 | I2 | none | n/a | n/a [-0.871, -0.063] | n/a [-3.480, -0.224] | 9886 | n/a |
+  regularized: | factor 3, start 1 | 0.279 | 11.81 | I2 | none | n/a | n/a [-0.900, -0.783] | n/a [-3.710, -2.527] | 9961 | n/a |
+- recorded: | factor 3, start 1 | 0.279 | 11.81 | I3 | factor 3, start 1 | 0.300 | -0.021 [-0.411, -0.012] | -0.074 [-1.472, -0.040] | 0 | -0.16 [-1.29, 1.35] |
+  regularized: | factor 3, start 1 | 0.279 | 11.81 | I3 | factor 3, start 1 | 0.312 | -0.033 [-0.438, -0.023] | -0.118 [-1.601, -0.079] | 0 | -0.16 [-1.29, 1.35] |
+- recorded: | factor 3, start 2 | 0.646 | 5.58 | I0 | factor 3, start 2 | 0.657 | -0.012 [-0.298, 0.221] | -0.018 [-0.467, 0.345] | 0 | -1.30 [-3.95, 0.05] |
+  regularized: | factor 3, start 2 | 0.646 | 5.58 | I0 | factor 3, start 2 | 0.656 | -0.011 [-0.298, -0.001] | -0.017 [-0.467, -0.002] | 0 | -1.30 [-3.95, 0.05] |
+- recorded: | factor 3, start 2 | 0.646 | 5.58 | I1a | factor 2, start 3 | 0.752 | -0.107 [-0.142, 0.189] | -0.165 [-0.225, 0.286] | 1371 | -0.45 [-3.38, 2.55] |
+  regularized: | factor 3, start 2 | 0.646 | 5.58 | I1a | none | n/a | n/a [-0.151, 0.150] | n/a [-0.239, 0.229] | 2436 | n/a |
+- recorded: | factor 3, start 2 | 0.646 | 5.58 | I1b | none | n/a | n/a [0.337, 0.502] | n/a [0.544, 0.735] | 8010 | n/a |
+  regularized: | factor 3, start 2 | 0.646 | 5.58 | I1b | none | n/a | n/a [0.326, 0.484] | n/a [0.521, 0.708] | 8243 | n/a |
+- recorded: | factor 3, start 2 | 0.646 | 5.58 | I3 | factor 3, start 2 | 0.679 | -0.034 [-0.309, 0.211] | -0.053 [-0.481, 0.329] | 0 | -2.02 [-5.37, 0.03] |
+  regularized: | factor 3, start 2 | 0.646 | 5.58 | I3 | factor 3, start 2 | 0.686 | -0.040 [-0.318, -0.029] | -0.062 [-0.497, -0.044] | 0 | -2.02 [-5.37, 0.03] |
+- recorded: | factor 3, start 3 | 0.969 | 3.62 | I0 | factor 2, start 2 | 0.932 | 0.036 [-0.026, 0.533] | 0.038 [-0.027, 0.562] | 0 | -1.11 [-6.80, 2.69] |
+  regularized: | factor 3, start 3 | 0.969 | 3.62 | I0 | factor 2, start 2 | 0.932 | 0.037 [-0.026, 0.329] | 0.038 [-0.027, 0.334] | 0 | -1.11 [-6.80, 2.69] |
+- recorded: | factor 3, start 3 | 0.969 | 3.62 | I1a | none | n/a | n/a [0.203, 0.704] | n/a [0.211, 0.758] | 7044 | n/a |
+  regularized: | factor 3, start 3 | 0.969 | 3.62 | I1a | none | n/a | n/a [0.191, 0.479] | n/a [0.202, 0.485] | 7785 | n/a |
+- recorded: | factor 3, start 3 | 0.969 | 3.62 | I1b | none | n/a | n/a [0.665, 0.849] | n/a [0.703, 0.821] | 9899 | n/a |
+  regularized: | factor 3, start 3 | 0.969 | 3.62 | I1b | none | n/a | n/a [0.653, 0.825] | n/a [0.684, 0.804] | 9925 | n/a |
+- recorded: | factor 3, start 3 | 0.969 | 3.62 | I3 | factor 3, start 2 | 0.679 | 0.289 [-0.071, 0.524] | 0.299 [-0.074, 0.551] | 0 | -0.06 [-5.87, 3.83] |
+  regularized: | factor 3, start 3 | 0.969 | 3.62 | I3 | factor 3, start 2 | 0.686 | 0.283 [-0.071, 0.306] | 0.292 [-0.075, 0.310] | 0 | -0.06 [-5.87, 3.83] |
+- recorded: The static H-score choice (40.56): the cheapest U configuration with mean regret at most this is factor 3, start 1 at 0.279 GPU-h per decision (11.81; 95% CI of that compute with the match redone in each resample [0.254, 0.306], no match in 0 of 10,000 resamples).
+  regularized: The static H-score choice (41.98): the cheapest U configuration with mean regret at most this is factor 3, start 1 at 0.279 GPU-h per decision (11.81; 95% CI of that compute with the match redone in each resample [0.254, 0.306], no match in 0 of 10,000 resamples).
+- interval includes zero [False, True] -> [False, False]: | I1b | 3 | start 1 | 0.071 | 35.39 [24.64, 46.54] | 0.809 | 9.0 | 11.77 [1.21, 22.53] | yes |
+- interval includes zero [True] -> [False]: | I1a | 2 | start 1 | 0.225 | factor 3, start 1 | 0.279 | 3.65 [0.40, 7.60] |
+- interval includes zero [True, True, True] -> [True, True, False]: | factor 2, start 1 | 0.402 | 11.15 | I0 | factor 3, start 2 | 0.656 | -0.255 [-0.286, 0.127] | -0.634 [-0.752, 0.305] | 0 | -6.87 [-12.21, -2.52] |
+- interval includes zero [True, True, False] -> [False, False, False]: | factor 2, start 1 | 0.402 | 11.15 | I1a | factor 2, start 2 | 0.497 | -0.095 [-0.133, -0.059] | -0.236 [-0.357, -0.140] | 0 | -2.87 [-6.16, -0.10] |
+- interval includes zero [True, True, True] -> [True, True, False]: | factor 2, start 1 | 0.402 | 11.15 | I3 | factor 3, start 2 | 0.686 | -0.284 [-0.313, 0.108] | -0.707 [-0.823, 0.259] | 0 | -7.59 [-13.12, -2.96] |
+- interval includes zero [True, True, False] -> [False, False, False]: | factor 3, start 1 | 0.279 | 11.81 | I1a | factor 2, start 2 | 0.497 | -0.217 [-0.251, -0.178] | -0.777 [-0.954, -0.607] | 0 | -3.54 [-6.66, -0.74] |
+- interval includes zero [False, False, True] -> [True, True, True]: | factor 3, start 1 | 0.279 | 11.81 | I1b | factor 3, start 3 | 0.217 | 0.062 [-0.024, 0.134] | 0.222 [-0.088, 0.482] | 772 | -2.53 [-8.18, 3.26] |
+- interval includes zero [True, True, True] -> [False, False, True]: | factor 3, start 2 | 0.646 | 5.58 | I0 | factor 3, start 2 | 0.656 | -0.011 [-0.298, -0.001] | -0.017 [-0.467, -0.002] | 0 | -1.30 [-3.95, 0.05] |
+- interval includes zero [True, True, True] -> [False, False, True]: | factor 3, start 2 | 0.646 | 5.58 | I3 | factor 3, start 2 | 0.686 | -0.040 [-0.318, -0.029] | -0.062 [-0.497, -0.044] | 0 | -2.02 [-5.37, 0.03] |
+
+##### Against 15.2 PC-5 cells C4 to C6, C8 to C10
+
+Reading: picks change (rankings: Quick-Tune rule A, Quick-Tune decisions; changed result lines 6; provenance lines 0).
+- recorded: | C4 | stored 25.625 | printed 25.62 | exact 205/8 | record's rule 25.63 | exact tie at 2 places yes |
+  regularized: | C4 | none followed |
+- recorded: | C5 | stored 25.625 | printed 25.62 | exact 205/8 | record's rule 25.63 | exact tie at 2 places yes |
+  regularized: | C5 | none followed |
+- recorded: | C6 | stored 25.625 | printed 25.62 | exact 205/8 | record's rule 25.63 | exact tie at 2 places yes |
+  regularized: | C6 | none followed |
+- recorded: | C8 | stored 23.625 | printed 23.62 | exact 189/8 | record's rule 23.63 | exact tie at 2 places yes |
+  regularized: | C8 | stored 24.037280701754387 | printed 24.04 | exact 67658930257138167/2814749767106560 | record's rule 24.04 | exact tie at 2 places no |
+- recorded: | C9 | stored 0.625 | printed 0.62 | exact 5/8 | record's rule 0.63 | exact tie at 2 places yes |
+  regularized: | C9 | stored 0.2916666666666667 | printed 0.29 | exact 7/24 | record's rule 0.29 | exact tie at 2 places no |
+- recorded: | C10 | stored 0.625 | printed 0.62 | exact 5/8 | record's rule 0.63 | exact tie at 2 places yes |
+  regularized: | C10 | stored 0.3333333333333333 | printed 0.33 | exact 1/3 | record's rule 0.33 | exact tie at 2 places no |
+
+Reading the copied blocks: "recorded" is the reproduction, equal to the recorded output;
+"regularized" is the same recorded code on H_alpha = (1.0 - shrinkage) * score
+(src/estimators/hscore_regularized.py line 12), with the recorded estimator names kept; RESULTS.md
+line numbers are at md5 527e8d88, and "line none verbatim" means that no line holds the string as
+written. The report's opening paragraphs, md5 lists and its section 4 (a number search with mostly
+false hits) are not copied; the prose of the named sections was read in full instead, and the lines
+above are those that state a result that changes. What each becomes: 12.25, overtaken on 82 of 90
+with a mean regret of 52.75 (random 50.88), dimension correlation +0.95, and picks EfficientNet-B7
+on 51, EfficientNet-B6 on 21, BEiT-large on 12, SwinV2 on 3 and EfficientNet-B4 on 3, so the four
+models named there are the pick on 87 of 90 (recorded 82); 12.26, median outcome: partial +0.00 and
+regret 41.98 (random 43.76); mean outcome: regret 28.02 becomes 31.25 (random 31.30); best-run
+outcome: regret 14.42 becomes 25.82 (random 20.30), top-1 22/90 becomes 4/90 and partial +0.32
+becomes +0.28; 12.27, the override rule no longer equals the early leader at 30 epochs (0.14 against
+0.10) and 40 epochs (0.05 against 0.02), abstention follows 0 to 3 of 90, and on the compute
+frontier successive halving (factor 2, start 1) and the override at 30 and 40 epochs leave while the
+early leader and the override at 5 epochs join; 12.28, at most 3/90 at t = 0, held-out Quick-Tune
+trusts 3/90 at 2 epochs (normalized regret 0.021, equal to its own best) and 0/90 at 1 and 3, the
+equal-weight analysis has no threshold in 4 of the 9 cases, and NLP held out at 3 epochs is now one
+of them (at 2 epochs it has t = -0.30 with held-out regret 0.572); 12.29, equal-weight NLP and
+StudentBERT at 5 epochs have no threshold, held-out StudentBERT at 10 epochs trusts 0/21 under the
+primary rule (recorded 4/21), and held-out Quick-Tune at 5 epochs trusts 0/90 under both rules
+(recorded 3/90); 12.31 item 5, -8.40 [-21.14, 4.21] and -8.78 [-21.54, 3.77], still spanning zero,
+and still below zero from 2 epochs on; 12.34, the static choice is at 41.98 and is reached by the
+same U configuration, 10 of 30 informed configurations have a higher regret than U at matched
+compute (I2 at 6 of 6, 21.26 [11.28, 31.31] to 37.55 [28.14, 47.06]; I1b at start 1, 14.89 [6.28,
+24.61] and 23.58 [13.40, 34.43]; I1a at start 1, 3.65 [0.40, 7.60] and 4.16 [0.91, 7.87]) and 2 of
+30 a lower one (I1a at start 2, -2.87 [-6.16, -0.10] and -4.89 [-9.96, -0.86], at 0.497 and 0.513
+GPU-h). The two I1b savings use another matched configuration than recorded (factor 3, start 3 at
+0.217 GPU-h, not factor 2, start 2 at 0.182), with 1453 and 772 of 10,000 resamples without a match.
+The StudentBERT and NLP rows change only in the threshold transfer of 12.28 and 12.29, where
+Quick-Tune is a source domain. The exact ties C4 to C6 and C8 to C10 of 15.2, and what 15.5 (F4) and
+15.7 (PC-8) say about the same cells, belong to the recorded form. Unchanged: the 12.28 result that
+Quick-Tune does not reach the selective-trust target, and the 12.30 reading of the static choice
+(above the floor; 3 warning rows of 12.30 change reading). The report lists the intervals whose
+relation to zero changes only for rows with the same number of intervals in both forms. Not
+recomputed: the pca128 rows of 12.26 (design, stage 2). The count of 6 of 16 below is taken from the
+matched-regret rows of the job's regularized prior_informed_halving_r3_report.md, and 2 of 17 from
+the same rows of its recorded form. Limits of 12.25 to 12.34 that stay: rule A, the image split,
+outcomes that share their curves with the methods, and no multiplicity correction. No paired
+difference between the two forms was computed, so none of the regret changes has an interval. Which
+form Paper C uses is Prof. Hazra's call.
+
+_Read: on Quick-Tune the published form changes the picks: the top candidate differs in 63 of 90
+rule A rankings and in 46 of 90 model-level decisions, because the shrinkage varies across
+candidates (median spread 0.069404). Under rule A and for the median outcome the static choice reads
+as before: its mean regret goes from 56.54 to 52.75 points under rule A and from 40.56 to 41.98 at
+model level, and its correlation with the median outcome after controlling for feature dimension
+from +0.04 to +0.00. For the best-run outcome of 12.26 it does not: the regret goes from 14.42 to
+25.82 points and top-1 from 22/90 to 4/90, which moves the choice from below to above the mean
+regret of a random model given in 12.26. Readings of single configurations change. In 12.34 the
+saving of I1b against uninformed halving at factor 3, start 1 is 0.062 [-0.024, 0.134] GPU-hours, no
+longer above zero (recorded 0.098 [0.012, 0.141]); against factor 2, start 1 it stays above zero,
+0.184 [0.090, 0.265] (recorded 0.220 [0.113, 0.270]), and I1a at factor 2, start 1 now has a higher
+regret than uninformed halving at matched compute (3.65 [0.40, 7.60]). Among the matched-regret
+pairs with a full-data match, the informed variant costs more, with an interval below zero, in 6 of
+16 (recorded 2 of 17). In 12.27 successive halving at factor 2, start 1 leaves the frontier (regret
+11.76, recorded 9.30). Selective trust still follows almost no Quick-Tune decision (0 to 3 of 90 at
+t = 0). These are changes of point values and of intervals read one at a time; no interval was
+computed for the difference between the two forms._

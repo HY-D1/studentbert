@@ -1,6 +1,6 @@
 # Paper B: reliable transfer guidance (estimators, warning signal, fresh-seed validation)
 
-Generated from RESULTS.md (md5 527e8d889d216a2f8c19fe5f6c9c0572) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 242867eaefbeb209a092d580666848d1) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 12.3: a990d4030a606f0669466ec1b8ceb3c4
 - 12.4: 9c1bf912b795dbb1c64da6500d423ae1
@@ -52,6 +52,8 @@ Generated from RESULTS.md (md5 527e8d889d216a2f8c19fe5f6c9c0572) by tools/split_
 - 15.1: ef8cf9fcf91f18ccd8c98c3287b171fc
 - 15.6: bb52bb11ca7377b51f9a6b4f0bee0f77
 - 15.9: d1055ddbc255603b793d6b41cafb3f08
+- 15.18: a0ee816b84b9b58fad54588b68dda73d
+- 15.19: 0c4d9b64a73ad5e1746033231c650de5
 
 ---
 
@@ -5568,4 +5570,257 @@ _Read: with equal-tail intervals the upper ends in six table cells of 14.2, 14.5
 move to the next lower resample (the KT LogME gap to +0.4371, the epoch 2 validation proxy to
 +0.7245, the KT H-score layer-mean gap to +0.4694); no point value, lower end or leave-one-out range
 changes, no reading's conclusion changes, and every interval said to exclude zero still does._
+
+### 15.18 Paper B: PARC with standardized PCA components (12.21 rescored)
+
+Task: 14.22 and 14.23 found that the recorded PARC (12.21) omits the per-column standardization of
+the official code. Harry decided on 2026-12-22 to rescore PARC with it on the knowledge-tracing and
+NLP benchmarks. Design: docs/paperB_b8_parc_standardized_design.md (commit ea9614e, 2026-12-22),
+committed before the scorers and the report script existed in the repository (commit 70c6013).
+Evidence class: pre-specified (O3 to O5 descriptive). Disclosed in the design: the per-case
+parc_scaled scores already existed in the tables of 14.22 and 14.23 and their agreement with the
+official code was known; no ranking of parc_scaled against a gold is on record before this run.
+Runs: 7 knowledge-tracing scoring jobs (12854090 to 12854096), 1 NLP scoring job (12854097) and the
+report job 12854098, CPU, 2026-12-23, each COMPLETED 0:0 in sacct.
+
+Files (md5): docs/paperB_b8_parc_standardized_design.md 35e1f427db9cc4f3d797e42a7ac266d9,
+scripts/score_parc_scaled_kt.py 48836d9e44dad0920b6cf1a9de7ec7c7, scripts/task4_score_parc_scaled.py
+c61b21144be9ed68c1338537f587d17c, analysis/paperB_b8_parc_scaled.py
+051e3717ebcce8647f345a8935c07ef2, tests/test_score_parc_scaled_kt.py
+da2e488611e593f1d4bcca2d9d7df1ff, tests/test_task4_score_parc_scaled.py
+623ec51054d9ce88555105038131f632, tests/test_paperB_b8_parc_scaled.py
+5676d7d4a7a375ad50a40dd589ab3d65, src/estimators/parc.py 7a0cc68bd4b9392c70070b31190badc5,
+src/estimators/parc_scaled.py bc44ab07fab6d4ea9589f5e8e31db218, analysis/evaluate_estimators.py
+932d47edb25ee618c9af0b241e77eb22, analysis/task4_evaluate.py bcb74e0ded1b80212dba8e2a3b9d71b5,
+analysis/intervals.py 967f98569941d0c66223244dd6698543, report b8_parc_scaled_report.md
+9951fdaa62385f09e692ae0490504340.
+
+Recorded lines this concerns, quoted (section in brackets):
+
+- (12.21) "_Read: PARC, in the version fixed before scoring, is weak on both benchmarks."
+- (12.21) "rankings run against the fine-tuned gold (rho -0.23; top choice the best in 1 of 21 rankings; 5"
+- (12.21) "depth ensemble on a benchmark of diverse architectures; these numbers characterize the core method"
+- (14.22) "parc_scaled (in no recorded result) reaches +0.9921 and +0.9976."
+- (14.23) "recorded result and not part of the rule; its difference from the official is the PCA-solver part)"
+
+Report by analysis/paperB_b8_parc_scaled.py, headings lowered, the title to ####:
+
+#### Paper B B8: PARC with standardized features
+
+Design docs/paperB_b8_parc_standardized_design.md (outcomes fixed before any parc_scaled ranking was judged). parc_scaled differs from the recorded parc only by standardizing the PCA components (src/estimators/parc_scaled.py lines 23 and 24); same features, probe rows, PCA, gold and evaluators. Means in Decimal from full-precision values, rounded once to 4 dp half away from zero. Intervals: 95% cluster bootstrap, equal-tail, 20000 resamples, seed 0, clusters the 7 KT targets or the 5 NLP tasks; range: leave one cluster out. k of n: above / below / equal zero.
+
+#### Inputs (md5)
+
+- tg1_parc_kt_algebra2005.jsonl 79d7a17779247908f5f60aca72bcae6f
+- tg1_parc_kt_algebra2006.jsonl 042568523fa3b24cd7826d8399c9eb8c
+- tg1_parc_kt_assist2009.jsonl e7b98c82b1ee1af19fcce299be4d5869
+- tg1_parc_kt_assist2017.jsonl 50338441f0699dacd1f61279e957844e
+- tg1_parc_kt_bridge2006.jsonl ba9a9deea80a50e2fe2a17a687b731c8
+- tg1_parc_kt_ednet.jsonl 10fef3f7fcb6ee9e6dbe0930c5d42eb5
+- tg1_parc_kt_junyi.jsonl b08e7ac34a877e28e760b2c77b083c17
+- tg1_parc_scaled_kt_algebra2005.jsonl d662b9733c1c77b2434841aac4f7e70b
+- tg1_parc_scaled_kt_algebra2006.jsonl ab74aa7693e92225c7fe573391ec94e6
+- tg1_parc_scaled_kt_assist2009.jsonl c434d8d4cba040902dcdb300dc194484
+- tg1_parc_scaled_kt_assist2017.jsonl 41486db878b99588546a3d54603c5419
+- tg1_parc_scaled_kt_bridge2006.jsonl 23623d131d33f355c6d03076d28a0cd9
+- tg1_parc_scaled_kt_ednet.jsonl e827cf10c154d4d15aa991de25776622
+- tg1_parc_scaled_kt_junyi.jsonl b879adb427bea181d71d98fe2f06d3c0
+- benchmark_final/executions.tsv 92a3e5250b50727f911fe6f09d4b225b
+- /projects/algl/dai.hany/task4/task4_parc_scores.jsonl 5ebda1c51835cba7eca0b45a4b33e6a6
+- /projects/algl/dai.hany/task4/task4_parc_scaled_scores.jsonl 9b965b23e40e834572116c1880e36e07
+- benchmark_final/parc_estimators_summary.tsv d2a05f591c19c208778469ba542179ff
+- benchmark_final/estimators_summary.tsv a82f6da1cd995a4d13fd4c6a825969a6
+- benchmark_final/task4_parc_summary.tsv 9f83da2b69115ea0d0d6d6d406ba102b
+
+#### Checks
+
+- KT: the PARC rows of the evaluation equal parc_estimators_summary.tsv (12.21) apart from timing, and the other 28 rows equal the 12.7 summary.
+- NLP: the evaluator on the recorded file reproduces task4_parc_summary.tsv (12.21).
+- Mean rho from the cells equals each summary row at 4 dp (8 of 8); the four PARC rows and the own-encoder line equal 12.21.
+- Builder-sign rule (15.1): recorded PARC negative picks 6 (pretrained) and 4 (practical).
+
+#### O1 (primary): paired difference rho(parc_scaled) minus rho(parc)
+
+| domain | rankings | clusters | mean difference | 95% interval | leave-one-out range | above / below / equal | reading |
+|---|---|---|---|---|---|---|---|
+| KT pretrained | 21 | 7 | +0.0952 | [-0.2262, +0.4099] | +0.0119 to +0.2024 | 13 / 7 / 1 of 21 | spans zero: inconclusive, no difference is claimed |
+| NLP tuned | 30 | 5 | +0.1405 | [-0.1726, +0.3940] | +0.0506 to +0.2842 | 19 / 8 / 3 of 30 | spans zero: inconclusive, no difference is claimed |
+
+#### O2 (secondary): mean rho of each variant on the same rankings
+
+| domain | estimator | rankings | mean rho | 95% interval | leave-one-out range |
+|---|---|---|---|---|---|
+| KT pretrained | parc_kt_causal | 21 | -0.2347 | [-0.5017, +0.0323] | -0.3373 to -0.1349 |
+| KT pretrained | parc_scaled_kt_causal | 21 | -0.1395 | [-0.2942, -0.0187] | -0.1706 to -0.0694 |
+| NLP tuned | parc | 30 | -0.0131 | [-0.3202, +0.3298] | -0.1518 to +0.0744 |
+| NLP tuned | parc_scaled | 30 | +0.1274 | [-0.1595, +0.4869] | -0.0476 to +0.2217 |
+
+- KT pretrained, parc_scaled: wholly below zero: the negative ranking of 12.21 does not come from the omitted standardization.
+- NLP tuned, parc_scaled: spans zero: inconclusive.
+- O2 says nothing about the PCA solver, the probe size or the features, which both variants share.
+
+#### O3 (descriptive): paired difference on the other view and gold
+
+| domain | rankings | mean difference | 95% interval | leave-one-out range | above / below / equal |
+|---|---|---|---|---|---|
+| KT practical | 21 | +0.1338 | [-0.1871, +0.4297] | +0.0622 to +0.2447 | 14 / 7 / 0 of 21 |
+| NLP frozen | 30 | +0.2583 | [+0.1560, +0.3952] | +0.1935 to +0.2902 | 24 / 5 / 1 of 30 |
+
+#### O4 (descriptive): full rows
+
+##### KT (7 targets x 3 estimator seeds)
+
+| estimator | view | rankings | rho | tau | decisive pairs | top-1 | tied with best | mean regret | max regret | negative picks (evaluator sign) | seed stability |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| parc_kt_causal | pretrained | 21 | -0.2347 | -0.1973 | 0.3801 | 1/21 | 1/21 | 0.0067 | 0.0103 | 5 | 0.3651 |
+| parc_kt_causal | practical | 21 | -0.2596 | -0.2075 | 0.3520 | 1/21 | 1/21 | 0.0092 | 0.0369 | 3 | 0.3878 |
+| parc_scaled_kt_causal | pretrained | 21 | -0.1395 | -0.1066 | 0.4304 | 4/21 | 4/21 | 0.0062 | 0.0278 | 5 | 0.1202 |
+| parc_scaled_kt_causal | practical | 21 | -0.1259 | -0.0850 | 0.4364 | 4/21 | 4/21 | 0.0061 | 0.0261 | 4 | 0.0884 |
+
+- parc_kt_causal negative picks, evaluator sign / builder sign: pretrained 5 / 6, practical 3 / 4.
+- parc_scaled_kt_causal negative picks, evaluator sign / builder sign: pretrained 5 / 6, practical 4 / 5.
+- Own-encoder picks: 2/21. PARC's top pretrained candidate per target at seeds 42, 1 and 2: algebra2005 ednet, bridge2006, assist2017; algebra2006 algebra2005, ednet, ednet; assist2009 ednet, assist2017, assist2017; assist2017 own, own, ednet; bridge2006 ednet, algebra2005, ednet; ednet bridge2006, bridge2006, algebra2005; junyi algebra2005, algebra2005, assist2017.
+- Own-encoder picks: 3/21. parc_scaled's top pretrained candidate per target at seeds 42, 1 and 2: algebra2005 bridge2006, bridge2006, assist2017; algebra2006 assist2017, assist2017, own; assist2009 own, assist2017, assist2017; assist2017 ednet, algebra2005, ednet; bridge2006 assist2017, assist2017, assist2009; ednet bridge2006, own, algebra2005; junyi bridge2006, bridge2006, assist2017.
+
+##### NLP (10 settings x 3 seeds)
+
+| estimator | gold | rankings | rho | tau | pairwise | top-1 | tied with best | mean regret | max regret | seed stability |
+|---|---|---|---|---|---|---|---|---|---|---|
+| parc | frozen | 30 | +0.2821 | +0.1968 | 0.6360 | 10/30 | 14/30 | 1.65 | 5.00 | 0.6317 |
+| parc | tuned | 30 | -0.0131 | -0.0063 | 0.5107 | 8/30 | 10/30 | 3.87 | 10.00 | 0.6317 |
+| parc_scaled | frozen | 30 | +0.5405 | +0.4317 | 0.7249 | 14/30 | 19/30 | 1.06 | 4.61 | 0.5746 |
+| parc_scaled | tuned | 30 | +0.1274 | +0.1079 | 0.5714 | 6/30 | 10/30 | 3.33 | 10.00 | 0.5746 |
+
+#### O5 (descriptive): agreement of parc and parc_scaled within each ranking
+
+| domain | rankings | mean Spearman | lowest | highest | same order | top pick changes |
+|---|---|---|---|---|---|---|
+| KT | 21 | +0.4303 | +0.0000 | +0.8929 | 0/21 | 13/21 |
+| NLP | 30 | +0.6583 | -0.0714 | +0.9643 | 0/30 | 13/30 |
+
+KT rankings use the 7 encoders (scratch left out); top pick: highest score, ties broken by candidate name.
+
+Definitions. parc_scaled divides each PCA component by its standard deviation over the probe before
+the distances are taken (src/estimators/parc_scaled.py lines 23 and 24); features, probe rows, PCA,
+gold and evaluators are those of the recorded parc. Both scorers recompute the recorded parc and the
+parc_scaled values of 14.22 and 14.23 within 1e-6 and stop otherwise (design, steps 1 and 2).
+Intervals: cluster bootstrap over 7 targets or 5 tasks; two primary tests, one per domain, no
+multiplicity correction. The O2 rule reads parc_scaled only. The recorded parc's own
+knowledge-tracing interval spans zero, so its negative mean in 12.21 is itself not separated from
+zero, and O1 does not show that the two variants differ. Seven and five clusters are few, and a
+cluster bootstrap interval can be too narrow with so few; the mean of parc_scaled on knowledge
+tracing is close to zero with one target left out. Seed stability on knowledge tracing is lower for
+parc_scaled (0.1202) than for parc (0.3651), so its rankings change more across estimator seeds. The
+14.22 and 14.23 remarks that parc_scaled is in no recorded result are out of date with this section,
+and the 12.21 sentence on the core method holds for a version without the official standardization
+step. Limits (design): parc_scaled still differs from the official code in the PCA solver; PCA
+dimension and probe size stay as in 12.21; vision PARC (14.19) is not covered. 12.21 is not changed;
+which PARC rows Paper B shows is Prof. Hazra's call.
+
+_Read: whether standardizing the PCA components changes PARC's agreement with fine-tuned performance
+is not resolved. The paired difference in rank correlation (parc_scaled minus parc) is +0.0952
+[-0.2262, +0.4099] on knowledge tracing (13 of 21 rankings above zero) and +0.1405 [-0.1726,
++0.3940] on the NLP tuned gold (19 of 30), both inconclusive. On knowledge tracing the mean rank
+correlation of parc_scaled is below zero, -0.1395 [-0.2942, -0.0187] (-0.1706 to -0.0694 with one
+target left out), against -0.2347 [-0.5017, +0.0323] for the recorded parc. By the design's rule the
+negative ranking of 12.21 then does not come from the omitted standardization; this says that a
+negative mean remains with it, not how much of the recorded mean it accounts for. On the NLP tuned
+gold parc_scaled is at +0.1274 [-0.1595, +0.4869], inconclusive. Descriptively, agreement with the
+frozen NLP gold rises by +0.2583 [+0.1560, +0.3952], and the knowledge-tracing practical view is
+inconclusive (+0.1338 [-0.1871, +0.4297]). The two variants order the candidates differently: the
+mean Spearman between them is +0.4303 on knowledge tracing and +0.6583 on NLP, and the top pick
+changes in 13/21 and 13/30._
+
+### 15.19 Paper B: shrunk H-score against the regularized H-score, knowledge tracing (12.3, 12.7, 15.1)
+
+Task: the 2026-12-17 code audit found that src/estimators/hscore.py with shrink=True (lines 40 to
+58) returns tr(Sigma_alpha^-1 Sigma_z), while the published regularized H-score (Ibrahim et al.,
+arXiv 2110.06893, Eq. 2, as read in that audit) is H_alpha = (1 - alpha) times that value, with
+alpha the Ledoit-Wolf shrinkage of each candidate. Harry decided on 2026-12-22 to compute how the
+recorded shrunk H-score results change under the published form where alpha is stored with the score
+(stages 0 and 1 of the design). Design: docs/hscore_regularized_correction_design.md (commit
+ea9614e, 2026-12-22), committed before the script (commit 480c85b). Evidence class: pre-specified;
+the read-outs are descriptive. Run: one CPU job, 12854099, 2026-12-23. The report is
+benchmark_final/hscore_regularized_stage1/hscore_regularized_correction_report.md; before any
+conversion the job reproduced the recorded outputs on the unconverted scores and stops otherwise.
+The recorded sections are not edited: their values are correct for the form the code defines. This
+section holds the Paper B part; 15.20 holds the Paper C part.
+
+Files (md5): docs/hscore_regularized_correction_design.md 529e6a70722efcee08c5332f8101f60e,
+analysis/hscore_regularized_correction.py 870daa8cb5252d05f33bfb2d711e75af,
+tests/test_hscore_regularized_correction.py 811a1ae8d02cdf2fa275cf0e3b33ea26,
+src/estimators/hscore.py a52aeac0e6fe032547ce04535dd3492a, src/estimators/hscore_regularized.py
+e2f7155ca658f51294ad02466f21bd0b, analysis/evaluate_estimators.py 932d47edb25ee618c9af0b241e77eb22,
+analysis/similarity_baseline.py f962ba559aedebcb69eeab0cbe508809, report
+hscore_regularized_correction_report.md df6d0a42d31fb74568647d71c4a06213.
+
+Recorded lines this concerns, quoted (section in brackets):
+
+- (12.3) "regret 0.0012 / 0.0103) at rho +0.5238; the largest-source rule has one ranking per target."
+
+Report by analysis/hscore_regularized_correction.py (this section's rows and blocks), headings lowered, the title to ####, "Against" put before a section number:
+
+#### Shrunk H-score against the regularized H-score, Stage 1 route (a)
+
+#### 1. Order change per ranking (descriptive)
+
+Top-1: the highest score, ties to the candidate name (regret_compute.py line 81). Spearman between the two forms over the ranking's candidates, average ranks for ties. Alpha spread: largest minus smallest shrinkage in the ranking.
+
+| rankings | n | top-1 changes | Spearman mean | Spearman min | below 1 | undefined | alpha spread median | alpha spread max |
+|---|---|---|---|---|---|---|---|---|
+| KT pretrained | 21 | 0/21 | 0.9983 | 0.9643 | 1 | 0 | 0.000620 | 0.001202 |
+| KT practical | 21 | 0/21 | 0.9989 | 0.9762 | 1 | 0 | 0.000620 | 0.001202 |
+| KT foreign | 21 | 0/21 | 0.9973 | 0.9429 | 1 | 0 | 0.000620 | 0.001199 |
+
+#### 2 and 3. Recomputed numbers and readings
+
+Each changed line: recorded (the reproduction, equal to the recorded outputs), then regularized, at the recorded rounding. Lines that carry input md5s or file names are counted apart and are not results.
+
+##### Against 12.3 (pretrained and practical views)
+
+Reading: order changes, picks do not (rankings: KT pretrained, KT practical; changed result lines 2; provenance lines 0).
+- recorded pretrained view: same pick as hscore_kt_causal 21/21; rho +0.5238; top-1 11/21; tied with best 14/21; regret 0.0012 / 0.0103; negative picks 0 (RESULTS.md line none verbatim)
+- recorded practical view: same pick as hscore_kt_causal 21/21; rho +0.5170; top-1 11/21; tied with best 14/21; regret 0.0012 / 0.0103; negative picks 0 (RESULTS.md line none verbatim)
+- recorded: pretrained view: same pick as hscore_kt_causal 21/21; rho +0.5238; top-1 11/21; tied with best 14/21; regret 0.0012 / 0.0103; negative picks 0
+  regularized: pretrained view: same pick as hscore_kt_causal 21/21; rho +0.5187; top-1 11/21; tied with best 14/21; regret 0.0012 / 0.0103; negative picks 0
+- recorded: practical view: same pick as hscore_kt_causal 21/21; rho +0.5170; top-1 11/21; tied with best 14/21; regret 0.0012 / 0.0103; negative picks 0
+  regularized: practical view: same pick as hscore_kt_causal 21/21; rho +0.5136; top-1 11/21; tied with best 14/21; regret 0.0012 / 0.0103; negative picks 0
+
+##### Against 12.7 foreign-source view
+
+Reading: order changes, picks do not (rankings: KT foreign; changed result lines 1; provenance lines 0).
+- recorded | hscore_shrunk_kt_causal | 21 | +0.3660 | 14/21 | 14/21 | 0.0024 / 0.0233 | 0 | (RESULTS.md line 901)
+- recorded foreign-view maximum regret 0.0233: assist2017 seed 42 picks src:bridge2006 (RESULTS.md line none verbatim)
+- recorded: | hscore_shrunk_kt_causal | 21 | +0.3660 | 14/21 | 14/21 | 0.0024 / 0.0233 | 0 |
+  regularized: | hscore_shrunk_kt_causal | 21 | +0.3578 | 14/21 | 14/21 | 0.0024 / 0.0233 | 0 |
+
+##### Against 15.1 PB-1 negative picks
+
+Reading: order changes, picks do not (rankings: KT pretrained, KT practical, KT foreign; changed result lines 0; provenance lines 0).
+- recorded | estimators_cells.tsv | hscore_shrunk_kt_causal | practical | 21 | 0 | 0 | 0 |  | (RESULTS.md line 7634)
+- recorded | estimators_cells.tsv | hscore_shrunk_kt_causal | pretrained | 21 | 0 | 0 | 0 |  | (RESULTS.md line 7635)
+- recorded | similarity_cells.tsv | hscore_shrunk_kt_causal | foreign | 21 | 0 | 0 | 0 |  | (RESULTS.md line 7701)
+
+Reading the copied blocks: "recorded" is the reproduction, equal to the recorded output;
+"regularized" is the same recorded code on H_alpha = (1.0 - shrinkage) * score
+(src/estimators/hscore_regularized.py line 12), with the recorded estimator names kept; RESULTS.md
+line numbers are at md5 527e8d88, and "line none verbatim" means that no line holds the string as
+written. The report's opening paragraphs, md5 lists and its section 4 (a number search with mostly
+false hits) are not copied; 12.3, 12.7 and 15.1 were read in full instead. The one sentence that
+quotes a changed number is the 12.3 one above (+0.5238, now +0.5187); in 12.7 only the table row
+changes. The recorded shrunk form was slightly above plain H-score in rank correlation in two views
+(12.3 pretrained: +0.5238 against +0.5221; 12.7: +0.3660 against +0.3578); the regularized form is
+slightly below it in the first (+0.5187) and prints the same in the second (+0.3578). No interval
+was computed for any of these differences. Each change comes from one ranking of 21 in which the
+order below the top changes. Not recomputed, because alpha is not stored (design, stages 2 and 3):
+the shrunk rows of 13, 13.1 and 14.12; 14.12 also prints the recorded +0.5238 for the last layer on
+knowledge tracing. Which form Paper B calls shrunk H-score is Prof. Hazra's call.
+
+_Read: on knowledge tracing the published form changes no pick. The top candidate is the same in 21
+of 21 rankings in each view, still the pick of plain H-score in 21/21 in the pretrained and
+practical views, and top-1 agreement, regret and negative picks are unchanged. Only the rank
+correlation moves: +0.5238 to +0.5187 (pretrained), +0.5170 to +0.5136 (practical) and +0.3660 to
++0.3578 (foreign sources). The shrinkage varies little across candidates here (largest spread
+0.001202). The shrunk rows of 13, 13.1 and 14.12 are not recomputed, so for them the effect is
+unknown._
 

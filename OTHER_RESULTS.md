@@ -1,6 +1,6 @@
 # Other papers (Paper A, LAK, TLT): sections outside Papers B and C
 
-Generated from RESULTS.md (md5 527e8d889d216a2f8c19fe5f6c9c0572) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 242867eaefbeb209a092d580666848d1) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 1: 6cbefe62839a6584fd0fe22184804b29
 - 1.1: dd4d8bd7185a656b88f805284d1d9ddf
@@ -31,7 +31,8 @@ Generated from RESULTS.md (md5 527e8d889d216a2f8c19fe5f6c9c0572) by tools/split_
 - 15.12: 8a63bb51e03dd1c64a8bbd303227efa9
 - 15.13: 991cda6411c66c16d72ab23c04a67e07
 - 15.14: 9446308250bf60ed8732741fc1f5e5eb
-- 15.15: d9d074f626b09f2fa7bc0f816ab7a188
+- 15.15: a5cbed6230664a6008f376be5968f881
+- 15.16: a10814e96692074507e9f995dd10964e
 
 ---
 
@@ -1692,3 +1693,143 @@ thresholds 238.75, 18.0 and 31.0). L4 (descriptive): consistent on 3 of 3 datase
 and 0 val and 0 test labels change; not computed for ASSIST2017, a departure from the design (the
 condition is the script's). L6: the causality test passed (job log). The check reproduces the 8.1
 leak shares, 14% at K=100 and 74% at K=200._
+
+### 15.16 Paper E: ASSIST2017 dropout at K = 20 and 50 with window censoring
+
+Task: RESULTS.md 15.15 (L1) found the ASSIST2017 dropout cells at K = 20 and 50 not length-clean
+(some learners have fewer than K interactions, all with label 1). Harry decided on 2026-12-22 to
+rerun both cells with --window_censor, which drops learners with no more than K interactions, as the
+censored K = 100 and 200 runs of 8.1 do. Design: docs/paperE_dropout_censored_design.md (commit
+ea9614e, 2026-12-22), committed before the analysis script and the generator existed in the
+repository (commit ff509de, a child of ea9614e); the script was revised after an independent code
+audit (commit f78d68d, 2026-12-23), when the runs had finished and before the report was written;
+the design was not changed. Its tests use synthetic run logs and the recorded RESULTS.md. Evidence
+class: pre-specified (outcome 3 and the collapse count descriptive). Runs: 24 GPU runs written by
+slurm/generators/gen_paperE_dropout_censored.sh, 2026-12-23, 24 of 24 COMPLETED 0:0 in sacct. The
+report was written in job 12854051, which first reproduces the 15.13 uncensored means at K = 20 and
+50 and the 15.15 L1 counts and stops otherwise.
+
+Files (md5): docs/paperE_dropout_censored_design.md ace9f9eff0480bec62d1597234373d30,
+analysis/paperE_dropout_censored.py 6d4ab2997ad7849600dbf3dcc21f2602,
+tests/test_paperE_dropout_censored.py 99acb8c17201311ab79bd63d1fa702b0,
+slurm/generators/gen_paperE_dropout_censored.sh fc9a1bf95d6fdcdc5f0bafc2c04e435d,
+analysis/intervals.py 967f98569941d0c66223244dd6698543, analysis/paperE_dropout_det.py
+ab37637a65812a0a25e8ac907dfa756c, analysis/paperE_leakage_check.py be4b8a3c569d2670399bb4aa6043cc08,
+scripts/downstream_edubert.py c0c5e229037a045ae1e056510f204923, scripts/downstream_edubert_det.py
+a3590ea0f75a23b797d81b51b6ba4f37, report paperE_dropout_censored.md
+3dca501147c2a370c23dd494f1b946e2.
+
+Recorded lines this concerns, quoted (section in brackets):
+
+- (8) "ASSIST2017 in-domain pretraining is WORSE than scratch at every clean K, not merely unhelpful."
+- (9) "ASSIST dropout pretraining doesn't help."
+- (8.1) "in-domain pretraining is WORSE than scratch on ASSIST dropout at every clean K. In-domain intervals exclude zero at K=5/10/20 with 0/3 seeds positive"
+- (8.1) "From-junyi is +0.0045 at K=50 on 3/3 seeds, which is inside the reproduction spread recorded above, so no direction is read from it."
+- (15.13) "| 8.1 | indomain - scratch | 20 | -0.0390 | [-0.0748, -0.0190] | wholly below zero | 0 of 3 | -0.0390 [-0.0748, -0.0190] | holds |"
+
+Report by analysis/paperE_dropout_censored.py, headings lowered, the title to ####:
+
+#### Paper E: ASSIST2017 dropout at K = 20 and 50 with window censoring
+
+Logs detc_*_<job>.log in dropcens_logs: 24 runs, one completed log each, every log with the line `deterministic=True cublas=:4096:8` and three window_censor lines equal to the counts below. Per-seed values are the 4 dp log banners; uncensored values are the 15.13 per-seed rows.
+
+Settings: K [20, 50]; conditions ['scratch', 'indomain', 'ednet', 'junyi']; seeds ['42', '1', '2']; 30 epochs; metric test AUC; 20000 bootstrap resamples, seed 0; collapse at or below 0.5200. Inputs: RESULTS.md 527e8d889d216a2f8c19fe5f6c9c0572, sequences.npz 0006239d1f187ebaccfee00f6329ae2e, splits.json 9868cd385233334a521209428434c105, dropout_labels.json 818fb85ca429e396c065d30bace9f7b7, edubert_assist2017_pretrain_full_encoder.pt e44d549fe95b71a49607f77808796286, edubert_ednet_pretrain_full_encoder.pt aa1f3f581b7a37c689f742fc9cc99e44, edubert_junyi_pretrain_full_encoder.pt df122098183e4ab48963872d9b2a1a54, analysis/intervals.py 967f98569941d0c66223244dd6698543, analysis/paperE_dropout_det.py ab37637a65812a0a25e8ac907dfa756c, analysis/paperE_leakage_check.py be4b8a3c569d2670399bb4aa6043cc08, scripts/downstream_edubert.py c0c5e229037a045ae1e056510f204923, scripts/downstream_edubert_det.py a3590ea0f75a23b797d81b51b6ba4f37. Eligible split sizes and the below-K counts (all and label 1) equal 15.15 L1 at both K.
+
+#### Outcome 1: censoring counts (learners with total <= K removed, every split)
+
+| K | split | eligible | kept | removed, below K | of them label 1 | removed, equal to K | of them label 1 |
+|---|---|---|---|---|---|---|---|
+| 20 | train | 1366 | 1362 | 3 | 3 | 1 | 1 |
+| 20 | val | 170 | 170 | 0 | 0 | 0 | 0 |
+| 20 | test | 172 | 172 | 0 | 0 | 0 | 0 |
+| 50 | train | 1366 | 1356 | 10 | 10 | 0 | 0 |
+| 50 | val | 170 | 170 | 0 | 0 | 0 | 0 |
+| 50 | test | 172 | 171 | 1 | 1 | 0 | 0 |
+
+#### Per-seed test AUC, censored (ASSIST2017, 30 epochs)
+
+| K | condition | s42 | s1 | s2 | mean |
+|---|---|---|---|---|---|
+| 20 | scratch | 0.7039 | 0.6777 | 0.7087 | 0.6968 |
+| 20 | indomain | 0.6292 | 0.6875 | 0.6638 | 0.6602 |
+| 20 | ednet | 0.6948 | 0.6574 | 0.6551 | 0.6691 |
+| 20 | junyi | 0.6841 | 0.6720 | 0.6844 | 0.6802 |
+| 50 | scratch | 0.7615 | 0.7705 | 0.7655 | 0.7658 |
+| 50 | indomain | 0.7628 | 0.7119 | 0.6924 | 0.7224 |
+| 50 | ednet | 0.7297 | 0.7700 | 0.7539 | 0.7512 |
+| 50 | junyi | 0.7335 | 0.7790 | 0.7255 | 0.7460 |
+
+#### Outcome 2: condition minus scratch under censoring, by seed (primary)
+
+| contrast | K | mean | 95% interval | interval | k of n positive | uncensored (15.13) | recorded 8.1 | reading |
+|---|---|---|---|---|---|---|---|---|
+| indomain - scratch | 20 | -0.0366 | [-0.0747, +0.0098] | spans zero (inconclusive) | 1 of 3 | -0.0390 [-0.0748, -0.0190] | -0.0390 [-0.0748, -0.0190] | not reproduced |
+| indomain - scratch | 50 | -0.0435 | [-0.0731, +0.0013] | spans zero (inconclusive) | 1 of 3 | -0.0372 [-0.0651, +0.0007] | -0.0373 [-0.0651, +0.0007] | holds |
+| ednet - scratch | 20 | -0.0277 | [-0.0536, -0.0091] | wholly below zero | 0 of 3 | -0.0209 [-0.0767, +0.0126] | none | new side |
+| ednet - scratch | 50 | -0.0146 | [-0.0318, -0.0005] | wholly below zero | 0 of 3 | -0.0146 [-0.0588, +0.0177] | none | new side |
+| junyi - scratch | 20 | -0.0166 | [-0.0243, -0.0057] | wholly below zero | 0 of 3 | -0.0276 [-0.0452, -0.0044] | none | holds |
+| junyi - scratch | 50 | -0.0198 | [-0.0400, +0.0085] | spans zero (inconclusive) | 1 of 3 | +0.0045 [+0.0005, +0.0072] | none | not reproduced |
+
+Intervals: 20000 resamples over seeds, seed 0, equal-tail 95%. Reading against the 15.13 uncensored interval: holds (same side, or both span zero), not reproduced (it excludes zero, censored spans), reversed (opposite sides), new side (it spans zero, censored excludes).
+
+#### Outcome 3: censored minus uncensored (15.13), per cell (descriptive)
+
+| K | condition | s42 | s1 | s2 | mean |
+|---|---|---|---|---|---|
+| 20 | scratch | +0.0067 | -0.0359 | +0.0125 | -0.0056 |
+| 20 | indomain | -0.0490 | +0.0487 | -0.0093 | -0.0032 |
+| 20 | ednet | -0.0039 | +0.0205 | -0.0537 | -0.0124 |
+| 20 | junyi | -0.0087 | -0.0083 | +0.0334 | +0.0055 |
+| 50 | scratch | -0.0016 | +0.0102 | -0.0073 | +0.0004 |
+| 50 | indomain | -0.0010 | -0.0011 | -0.0153 | -0.0058 |
+| 50 | ednet | +0.0254 | -0.0080 | -0.0161 | +0.0004 |
+| 50 | junyi | -0.0354 | +0.0115 | -0.0478 | -0.0239 |
+
+No interval and no reading: censoring also changes the evaluated learners (outcome 1).
+
+#### Outcome 4: collapse count (test AUC at or below 0.5200)
+
+| K | condition | collapsed |
+|---|---|---|
+| 20 | scratch | 0 of 3 |
+| 20 | indomain | 0 of 3 |
+| 20 | ednet | 0 of 3 |
+| 20 | junyi | 0 of 3 |
+| 50 | scratch | 0 of 3 |
+| 50 | indomain | 0 of 3 |
+| 50 | ednet | 0 of 3 |
+| 50 | junyi | 0 of 3 |
+
+- 0 of 24 runs collapsed.
+
+Definitions. --window_censor keeps a learner only if the total number of interactions is above K
+(scripts/downstream_edubert.py lines 94 to 101), in train, val and test alike, so both arms of a
+contrast train and test on the same learners. Interval: analysis/intervals.py boot_ci over the 3
+seeds. With 3 values the 2.5% and 97.5% points are the smallest and the largest seed gap in each of
+the 6 contrasts, so "wholly below zero" means that all 3 seeds are negative and no more; the EdNet K
+= 50 interval ends at -0.0005, the gap of one seed. Six contrasts are read without a multiplicity
+correction. The fixed sentence under outcome 3, that censoring also changes the evaluated learners,
+is true of the test set at K = 50 only (1 learner); at K = 20 no val or test learner is removed.
+There 4 of 1366 training learners are removed and single seeds move by -0.0537 to +0.0487, so the
+change per cell mixes the removed learners with a different training run and is not a measurement of
+the leak. Same-seed repeats of the K = 50 cells without deterministic settings differed by up to
+0.0435 (8.1); the runs here are deterministic, but the size of each of the 6 mean differences is no
+larger than that spread. Section 8 repeats the K = 20 interval and "every clean K", and the section
+9 line "ASSIST dropout pretraining doesn't help" rests on the same cells; for the length-clean grid
+the in-domain intervals wholly below zero are those at K = 5 and 10. Limits (design): 3 seeds per
+cell; uncensored models scored on the censored test set were not run; timestamp ties, skills seen
+only in val or test and the threshold set over all splits are not addressed. The length-clean cells
+K = 5 and 10 were not rerun and stand as in 15.13. Claims and framing for Paper E are Prof. Hazra's.
+
+_Read: with the learners of at most K interactions removed (4 of 1366 train at K = 20; 10 of 1366
+train and 1 of 172 test at K = 50), every pretrained source has a mean below scratch at both K (6 of
+6 contrasts), but the seeds agree in 3 of 6. In-domain minus scratch at K = 20 is -0.0366 [-0.0747,
++0.0098], 1 of 3 seeds positive: the recorded reading (wholly below zero) is not reproduced,
+although the mean is close to the uncensored -0.0390. At K = 50 it is -0.0435 [-0.0731, +0.0013],
+inconclusive as recorded. EdNet minus scratch is wholly below zero at K = 20 (-0.0277 [-0.0536,
+-0.0091]) and K = 50 (-0.0146 [-0.0318, -0.0005]), where the uncensored intervals spanned zero.
+Junyi minus scratch stays below zero at K = 20 (-0.0166 [-0.0243, -0.0057]); at K = 50 the
+uncensored difference (+0.0045 [+0.0005, +0.0072]) is not reproduced (-0.0198 [-0.0400, +0.0085],
+inconclusive). With 3 seeds an interval that excludes zero says only that all 3 seeds agree in sign.
+No run collapsed (0 of 24). How much of any change comes from the short inputs is not measured._
+

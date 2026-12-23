@@ -1,6 +1,6 @@
 # Shared by Papers B and C: methods, datasets and the transfer benchmark
 
-Generated from RESULTS.md (md5 527e8d889d216a2f8c19fe5f6c9c0572) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 242867eaefbeb209a092d580666848d1) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - head: 23174127c14fb3db99c019838a036369
 - 0: 010f46663f8c62aa75b4c3940d2e8f8a
@@ -12,6 +12,7 @@ Generated from RESULTS.md (md5 527e8d889d216a2f8c19fe5f6c9c0572) by tools/split_
 - 15.3: 9c0724a70e69b705bb38a01a1bac4620
 - 15.5: 79864e7a5cfeaaf09226c008091b7e2e
 - 15.10: 559b6b20b7613dba857f18ca99408386
+- 15.17: e9246ed5a733a3d16e3f0e6d68dc9a28
 
 ---
 
@@ -466,4 +467,191 @@ _Read: the 106 bootstrap interval computations of the five expressions for 12.16
 12.29 keep their upper ends under the equal-tail index (106 of 106), and the other bootstrap
 intervals of 12.29 already take the equal-tail index, so the bootstrap intervals of these sections
 stand as recorded; the two notes change no number._
+
+### 15.17 NLP rerun gap, stage 2 (four configurations, recorded and deterministic GPU settings)
+
+Task: Prof. Hazra asked on 2026-11-25 why the earlier and the newer NLP fine-tuning runs differ so
+much (Papers B and C); stage 1, RESULTS.md 12.33, found that the gap fits GPU nondeterminism but did
+not test it. Harry decided on 2026-12-22 to run stage 2. Design: docs/nlp_rerun_gap_stage2_design.md
+(commit ea9614e, 2026-12-22), committed before the analysis script and the generator existed in the
+repository (commit ff509de, a child of ea9614e); the script was revised after an independent code
+audit (commit f78d68d, 2026-12-23), when the runs had finished and before the report was written;
+the design was not changed. Its tests use synthetic run records. Evidence class: pre-specified
+(read-outs 3 to 5 descriptive). Runs: 4 GPU jobs (12844787 to 12844790, 2026-12-23, COMPLETED 0:0 in
+sacct), one per configuration, on three nodes (K2 and K3 on the same one), 20 runs of 3 epochs: P is
+the recorded script, D the same script through the deterministic wrapper. The report was written in
+job 12854060.
+
+Files (md5): docs/nlp_rerun_gap_stage2_design.md a53c9aa2f745d9de9e8db3c229474608,
+tools/ft_rerun_gap_s2.py a4ab591f3c8549dfcf6e22d87967adaf, tests/test_ft_rerun_gap_s2.py
+efd85e1647bfcce2f233f34d5026dcba, slurm/generators/gen_nlp_rerun_gap_s2.sh
+c6e8903fcc2143c10ccd4e903dbf5ab7, scripts/task4_early_ft.py 9c87a401c955fc90aca772e5c17cbf08,
+scripts/task4_early_ft_det.py 9a6487a5ec294ea2b50b77b6d471fa73, tools/compare_ft_epochs.py
+16fbc8a6b27de3bec529729e1dec032e, tools/ft_rerun_gap.py efcf95e7f1350328ae1edbc62eeb0f94,
+src/rounding.py e1e87995288c37c6fe896e7fc2b28085, report ft_rerun_gap_s2_report.md
+bd4af595bde981b22eb932ef7f062461.
+
+Recorded lines this concerns, quoted (section in brackets):
+
+- (12.29) "by up to the largest difference in the table above (GPU nondeterminism), so every budget comes from the new runs;"
+- (12.31) "docs/nlp_budget_extension_design.md), not a tested one: the check confirms only that each new run"
+- (12.33) "This fits
+nondeterministic GPU arithmetic (the fine-tune sets no determinism flags) pushed apart by unstable
+fine-tuning, but this stage does not test it:"
+- (12.33) "content with the same label shares is not ruled out."
+
+Report by tools/ft_rerun_gap_s2.py, headings lowered, the title to ####:
+
+#### NLP rerun gap, stage 2 (docs/nlp_rerun_gap_stage2_design.md)
+
+Settings: configurations K1 roberta-base mnli mean seed 42, K2 roberta-base rte cls seed 7, K3 cardiffnlp/twitter-roberta-base qnli cls seed 6, K4 roberta-base rte mean seed 42; arms p1 d1 p2 d2 p3 (P plain, D deterministic, cublas_workspace :4096:8); epochs 1 to 3 compared; equal means train_loss, val_acc, val_loss equal as floats at every compared epoch; gap = largest val_acc difference in validation rows over n_val; large gap above 0.05, strictly; collapsed = val_acc within 1e-12 of val_majority at any of epochs 1 to 3. A configuration needs 3 P runs and 2 D runs, or a D run whose job log shows it stopped (rule A). Reading rule D applies whether or not the precondition passes, rules B and C only when it passes. Read-out 3 also lists which of torch, transformers, gpu differ from a recorded run.
+Inputs: /projects/algl/dai.hany/task4/rerun_gap_s2, recorded runs under /projects/algl/dai.hany/task4, benchmark_final/ft_rerun_gap.tsv cf318c68a1ae06a1f72739fda71cc5ee, scripts/task4_early_ft.py 9c87a401c955fc90aca772e5c17cbf08, scripts/task4_early_ft_det.py 9a6487a5ec294ea2b50b77b6d471fa73, tools/compare_ft_epochs.py 16fbc8a6b27de3bec529729e1dec032e, tools/ft_rerun_gap.py efcf95e7f1350328ae1edbc62eeb0f94, src/rounding.py e1e87995288c37c6fe896e7fc2b28085; data files with md5 in the last section.
+
+#### Read-out 1. Determinism check (precondition)
+
+| config | D1 and D2 equal | same train_fingerprint | D runs stopped |
+|---|---|---|---|
+| K1 | yes | yes | none |
+| K2 | yes | yes | none |
+| K3 | yes | yes | none |
+| K4 | yes | yes | none |
+
+Precondition: passes.
+
+#### Read-out 2. Run-to-run variation without flags
+
+| config | P1-P2 equal | P1-P2 gap | P1-P3 equal | P1-P3 gap | P2-P3 equal | P2-P3 gap | collapsed P | collapsed D |
+|---|---|---|---|---|---|---|---|---|
+| K1 | no | 0.0180 | no | 0.0545 | no | 0.0365 | 0 of 3 | 0 of 2 |
+| K2 | no | 0.1155 | no | 0.1011 | no | 0.1155 | 3 of 3 | 2 of 2 |
+| K3 | no | 0.2440 | no | 0.2535 | no | 0.0100 | 0 of 3 | 0 of 2 |
+| K4 | no | 0.0253 | no | 0.0975 | no | 0.0794 | 0 of 3 | 2 of 2 |
+
+Configurations with an unequal plain pair: 4 of 4 (K1, K2, K3, K4); with a plain gap above 0.05: 4 of 4 (K1, K2, K3, K4).
+
+#### Read-out 3. Against the recorded runs (descriptive; D runs listed, not read)
+
+| config | run | equal to recorded run | gap to recorded run | equal to recorded rerun | gap to recorded rerun | differs from a recorded run in |
+|---|---|---|---|---|---|---|
+| K1 | P1 | no | 0.4685 | no | 0.0305 | none |
+| K1 | D1 | no | 0.4480 | no | 0.2525 | none |
+| K1 | P2 | no | 0.4690 | no | 0.0125 | none |
+| K1 | D2 | no | 0.4480 | no | 0.2525 | none |
+| K1 | P3 | no | 0.4615 | no | 0.0335 | none |
+| K2 | P1 | no | 0.2094 | no | 0.0325 | none |
+| K2 | D1 | no | 0.2094 | no | 0.0325 | none |
+| K2 | P2 | no | 0.1805 | no | 0.1155 | none |
+| K2 | D2 | no | 0.2094 | no | 0.0325 | none |
+| K2 | P3 | no | 0.2094 | no | 0.0686 | none |
+| K3 | P1 | no | 0.2480 | no | 0.0415 | none |
+| K3 | D1 | no | 0.2565 | no | 0.0500 | none |
+| K3 | P2 | no | 0.0085 | no | 0.2025 | none |
+| K3 | D2 | no | 0.2565 | no | 0.0500 | none |
+| K3 | P3 | no | 0.0120 | no | 0.2120 | none |
+| K4 | P1 | no | 0.1083 | no | 0.0830 | none |
+| K4 | D1 | no | 0.1191 | no | 0.0217 | none |
+| K4 | P2 | no | 0.1119 | no | 0.0866 | none |
+| K4 | D2 | no | 0.1191 | no | 0.0217 | none |
+| K4 | P3 | no | 0.1841 | no | 0.0433 | none |
+
+Runs whose torch, transformers, gpu differs from a recorded run: 0 of 20.
+
+#### Read-out 4. Inputs between the campaigns (descriptive, from the stage 1 TSV)
+
+| config | seed group | (a) pairs with same task and seed, loss1_diff 0 | (b) pairs with same encoder, loss1_diff 0 |
+|---|---|---|---|
+| K1 | early_ft10 | 0 of 14 | 2 of 30 |
+| K2 | early_ft10_p3 | 0 of 14 | 1 of 30 |
+| K3 | early_ft10_p3 | 0 of 14 | 0 of 30 |
+| K4 | early_ft10 | 0 of 14 | 2 of 30 |
+
+One-sided: a pair with loss1_diff 0 shows unchanged inputs; a nonzero difference shows nothing.
+
+#### Read-out 5. Cost of the deterministic setting (descriptive)
+
+| config | mean epoch_s P | mean epoch_s D | D / P | mean peak_gpu_mb P | mean peak_gpu_mb D | host | driver |
+|---|---|---|---|---|---|---|---|
+| K1 | 52.2 | 53.4 | 1.02 | 6912 | 6966 | d1022 | 545.23.08 |
+| K2 | 24.0 | 24.4 | 1.02 | 6809 | 6856 | d1009 | 545.23.08 |
+| K3 | 58.8 | 60.1 | 1.02 | 6473 | 6527 | d1009 | 545.23.08 |
+| K4 | 23.9 | 24.4 | 1.02 | 6793 | 6839 | d1019 | 545.23.08 |
+
+No D run stopped.
+
+#### Reading (rules fixed in the design)
+
+Rule B: GPU nondeterminism explains the gap as far as this test shows: it produces gaps of the recorded size on fixed inputs, and the deterministic setting removes it.
+- K1: a change of data or encoder between the campaigns is not ruled out for this configuration.
+- K2: a change of data or encoder between the campaigns is not ruled out for this configuration.
+- K3: a change of data or encoder between the campaigns is not ruled out for this configuration.
+- K4: a change of data or encoder between the campaigns is not ruled out for this configuration.
+
+#### Input files (32)
+
+- /projects/algl/dai.hany/task4/rerun_gap_s2/logs/t4gap2_K1.sbatch_12844787.log bc1fde1e71520b6a4d1a553f32c79277
+- /projects/algl/dai.hany/task4/rerun_gap_s2/p1/mnli/roberta-base_mean_s42.json 555e4def2487361ac7a5a12960e109de
+- /projects/algl/dai.hany/task4/rerun_gap_s2/d1/mnli/roberta-base_mean_s42.json ed6350faeb52d4df86f519f191654557
+- /projects/algl/dai.hany/task4/rerun_gap_s2/p2/mnli/roberta-base_mean_s42.json f1e8c3013fefcf131448912f33d42ee7
+- /projects/algl/dai.hany/task4/rerun_gap_s2/d2/mnli/roberta-base_mean_s42.json a6ea8de14279cb58513d5b8f3a9d7bcf
+- /projects/algl/dai.hany/task4/rerun_gap_s2/p3/mnli/roberta-base_mean_s42.json eea1faec9426603f90f5c18d06d02e51
+- /projects/algl/dai.hany/task4/early_ft/mnli/roberta-base_mean_s42.json d0762c34b70c5e259a8f5fae7b7f58fb
+- /projects/algl/dai.hany/task4/early_ft10/mnli/roberta-base_mean_s42.json a0a1b9052d4b920c057dcbb9f92b8fff
+- /projects/algl/dai.hany/task4/rerun_gap_s2/logs/t4gap2_K2.sbatch_12844788.log 00abfb02cba8be4e69491f335c23e33a
+- /projects/algl/dai.hany/task4/rerun_gap_s2/p1/rte/roberta-base_cls_s7.json 832b9c2443779567aa216c0998291090
+- /projects/algl/dai.hany/task4/rerun_gap_s2/d1/rte/roberta-base_cls_s7.json 90feae9c81a8e9fee7b22044ccae31e3
+- /projects/algl/dai.hany/task4/rerun_gap_s2/p2/rte/roberta-base_cls_s7.json ee41d48db23969341eeba334f8b928b5
+- /projects/algl/dai.hany/task4/rerun_gap_s2/d2/rte/roberta-base_cls_s7.json 37c891515610c917444843bdd8274536
+- /projects/algl/dai.hany/task4/rerun_gap_s2/p3/rte/roberta-base_cls_s7.json 8244fa45a7c7ed740671934b3e791845
+- /projects/algl/dai.hany/task4/early_ft_p3/rte/roberta-base_cls_s7.json 6bfdc7d19cd41abcc4ea4cef20e7bf38
+- /projects/algl/dai.hany/task4/early_ft10_p3/rte/roberta-base_cls_s7.json d4943507eedda3d702d4521306d04993
+- /projects/algl/dai.hany/task4/rerun_gap_s2/logs/t4gap2_K3.sbatch_12844789.log d0fe0d1c9b509dffb16f24d449c5aa1c
+- /projects/algl/dai.hany/task4/rerun_gap_s2/p1/qnli/cardiffnlp__twitter-roberta-base_cls_s6.json 3d0fb77f78927d9b8d587d049a501ebd
+- /projects/algl/dai.hany/task4/rerun_gap_s2/d1/qnli/cardiffnlp__twitter-roberta-base_cls_s6.json 099bff4ce5c2bc8cb8dfe3f85823c00b
+- /projects/algl/dai.hany/task4/rerun_gap_s2/p2/qnli/cardiffnlp__twitter-roberta-base_cls_s6.json a912586f54534964cb23500c303fbef2
+- /projects/algl/dai.hany/task4/rerun_gap_s2/d2/qnli/cardiffnlp__twitter-roberta-base_cls_s6.json f6bf9c8173c8e271e765700e8be9881b
+- /projects/algl/dai.hany/task4/rerun_gap_s2/p3/qnli/cardiffnlp__twitter-roberta-base_cls_s6.json 303b7b66ce1cc199cf923cef12498361
+- /projects/algl/dai.hany/task4/early_ft_p3/qnli/cardiffnlp__twitter-roberta-base_cls_s6.json 6123dd4a9f3f0523bca9d2c2250e21d5
+- /projects/algl/dai.hany/task4/early_ft10_p3/qnli/cardiffnlp__twitter-roberta-base_cls_s6.json 2dfbae1ec9317b7293662b5f497aeb8c
+- /projects/algl/dai.hany/task4/rerun_gap_s2/logs/t4gap2_K4.sbatch_12844790.log a3c0585a26d5bfb55a6a12b71c4cb765
+- /projects/algl/dai.hany/task4/rerun_gap_s2/p1/rte/roberta-base_mean_s42.json b849e639a4cfe307cd9f67adbbe091e1
+- /projects/algl/dai.hany/task4/rerun_gap_s2/d1/rte/roberta-base_mean_s42.json 46bce1fe6cea25c5e80da358c9de8037
+- /projects/algl/dai.hany/task4/rerun_gap_s2/p2/rte/roberta-base_mean_s42.json a2318e8165e0429029ffe082982f9ff8
+- /projects/algl/dai.hany/task4/rerun_gap_s2/d2/rte/roberta-base_mean_s42.json 689c41bc86c09614d59d93f3a904113b
+- /projects/algl/dai.hany/task4/rerun_gap_s2/p3/rte/roberta-base_mean_s42.json e203dea178af653f45ed464a7594a83b
+- /projects/algl/dai.hany/task4/early_ft/rte/roberta-base_mean_s42.json a5101361d570487e6d7413e365eada27
+- /projects/algl/dai.hany/task4/early_ft10/rte/roberta-base_mean_s42.json f4c84ed5933ce475ea1f85ff7cab2ed5
+
+Definitions. Equal: train_loss, val_acc and val_loss equal as floats at each of epochs 1 to 3. Gap:
+the largest val_acc difference at epochs 1 to 3. Collapsed: val_acc within 1e-12 of val_majority at
+any of epochs 1 to 3 (tools/ft_rerun_gap.py lines 18 to 19). Rule B (design) fires when the D pairs
+are equal in 4 of 4 configurations and at least one plain pair is unequal with a gap above 0.05. The
+rule's phrase "gaps of the recorded size" stands for that 0.05 threshold. Against each
+configuration's own recorded gap (design table: K1 0.4730, K2 0.2094, K3 0.2065, K4 0.1408) only K3
+reaches it (0.2535); the largest plain gap is 0.0545 for K1, 0.1155 for K2 and 0.0975 for K4. In the
+recorded pairs exactly one run of K1 (the earlier one) and one of K2 (the rerun) had collapsed; here
+0 of 5 runs of K1 and 5 of 5 of K2 collapsed, so a repeat pair with one collapsed and one normal run
+was not seen in either, and the new runs of K1 and K2 are all closer to the recorded rerun than to
+the earlier run; a changed input would give this pattern too. The configurations were chosen for
+their large recorded gaps, so smaller repeat gaps are expected (design, rule C). The gaps are maxima
+over three epochs, and only K2's largest is at epoch 3: from the run files listed above, the largest
+plain gap at epoch 3 is 0.0295 for K1, 0.1155 for K2, 0.0175 for K3 and 0.0217 for K4, so at epoch 3
+only K2 is above 0.05. Deterministic means repeatable, not typical. The D pair of a configuration is
+one trajectory run twice, so K4's 2 of 2 collapsed D runs are one case; it sits at the majority rate
+at epoch 1 only and reaches 0.6462 at epoch 3 (plain runs 0.6534 to 0.6751). Limits (design): 4 of
+630 configurations, all on roberta-type encoders; one node per configuration (three nodes in all),
+so differences between nodes or drivers are untested; read-out 4 is one-sided, and its part (a) is 0
+of 14 for each configuration, so unchanged training text is not shown for any of them. The recorded
+NLP results (12.15, 12.16, 12.18 to 12.20 and 12.29) are not rescored. Whether later runs use the
+deterministic wrapper and where this goes in a paper are Prof. Hazra's calls.
+
+_Read: rule B holds. On fixed inputs, the same node and the same software, the recorded script does
+not repeat itself: at least one plain pair is unequal in 4 of 4 configurations (12 of 12 pairs),
+with a largest validation-accuracy gap over epochs 1 to 3 above 0.05 in 4 of 4 (0.0545, 0.1155,
+0.2535 and 0.0975; at epoch 3 alone it is above 0.05 only for K2). With the deterministic settings
+the two repeats are identical in 4 of 4, at 1.02 times the epoch time. So GPU nondeterminism alone
+can produce large gaps between runs, and the settings remove it. This does not show that each
+recorded gap came from it: only K3 repeats a gap as large as its recorded one, and a change of data
+or encoder between the campaigns is not ruled out for any of the 4. A deterministic run is
+repeatable, not more typical: for K4 the deterministic trajectory meets the collapse definition and
+none of the plain runs does (0 of 3)._
 
