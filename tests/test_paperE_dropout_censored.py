@@ -15,8 +15,10 @@ from analysis import paperE_dropout_censored as pc
 REPO = Path(__file__).resolve().parents[1]
 SPLIT_IDS = {"train": [1, 2, 3, 4, 5, 6], "val": [7, 8], "test": [9, 10, 11]}
 TOTALS = {1: 15, 2: 20, 3: 30, 4: 50, 5: 60, 6: 300, 7: 20, 8: 300, 9: 45, 10: 50, 11: 300}
-LABELS = {1: 1, 2: 1, 3: 1, 4: 1, 5: 0, 6: 0, 7: 1, 8: 0, 9: 1, 10: 1, 11: 0}
+LABELS = {1: 1, 2: 1, 3: 0, 4: 1, 5: 0, 6: 0, 7: 1, 8: 0, 9: 1, 10: 0, 11: 0}
 KEPT = {20: (4, 1, 3), 50: (2, 1, 1)}
+BELOW = {20: {"train": (1, 1), "val": (0, 0), "test": (0, 0)},
+         50: {"train": (3, 2), "val": (1, 1), "test": (1, 1)}}
 
 
 def make_data(d: Path) -> dict:
@@ -70,22 +72,33 @@ def write_logs(root: Path, override: dict | None = None) -> None:
         (root / f"{name}_{job}.log").write_text(text)
 
 
-def run(t: Path, out: Path, override: dict | None = None, logs: bool = True) -> str:
-    sums = make_data(t / "data")
+def make_ckpt(d: Path) -> dict:
+    d.mkdir(parents=True, exist_ok=True)
+    for name in pc.ENCODERS:
+        (d / name).write_bytes(name.encode())
+    return {n: hashlib.md5((d / n).read_bytes()).hexdigest() for n in pc.ENCODERS}
+
+
+def run(t: Path, out: Path, override: dict | None = None, logs: bool = True,
+        eligible: dict | None = None, below: dict | None = None, enc: dict | None = None) -> str:
+    sums, enc_sums = make_data(t / "data"), make_ckpt(t / "ckpt")
     if logs:
         write_logs(t / "logs", override)
-    saved = dict(pc.INPUTS), dict(pc.ELIGIBLE)
+    tables = (pc.INPUTS, pc.ELIGIBLE, pc.BELOW, pc.ENCODERS)
+    saved = [dict(x) for x in tables]
     pc.INPUTS.update(sums)
-    pc.ELIGIBLE.update({"train": 6, "val": 2, "test": 3})
+    pc.ELIGIBLE.update(eligible or {"train": 6, "val": 2, "test": 3})
+    pc.BELOW.update(below or BELOW)
+    pc.ENCODERS.update(enc_sums | (enc or {}))
     try:
         with contextlib.redirect_stdout(io.StringIO()):
-            pc.main(["--logs", str(t / "logs"), "--data", str(t / "data"), "--results",
-                     str(REPO / "RESULTS.md"), "--out", str(out), "--code_root", str(REPO)])
+            pc.main(["--logs", str(t / "logs"), "--data", str(t / "data"), "--checkpoints",
+                     str(t / "ckpt"), "--results", str(REPO / "RESULTS.md"), "--out", str(out),
+                     "--code_root", str(REPO)])
     finally:
-        pc.INPUTS.clear()
-        pc.INPUTS.update(saved[0])
-        pc.ELIGIBLE.clear()
-        pc.ELIGIBLE.update(saved[1])
+        for x, s in zip(tables, saved, strict=True):
+            x.clear()
+            x.update(s)
     return out.read_text()
 
 
@@ -112,8 +125,8 @@ def test_censor_counts():
     c20, c50 = pc.censor_counts(data, 20), pc.censor_counts(data, 50)
     assert c20["train"] == {"eligible": 6, "kept": 4, "below": 1, "below_l1": 1, "equal": 1, "equal_l1": 1}
     assert c20["val"] == {"eligible": 2, "kept": 1, "below": 0, "below_l1": 0, "equal": 1, "equal_l1": 1}
-    assert c50["train"] == {"eligible": 6, "kept": 2, "below": 3, "below_l1": 3, "equal": 1, "equal_l1": 1}
-    assert c50["test"] == {"eligible": 3, "kept": 1, "below": 1, "below_l1": 1, "equal": 1, "equal_l1": 1}
+    assert c50["train"] == {"eligible": 6, "kept": 2, "below": 3, "below_l1": 2, "equal": 1, "equal_l1": 1}
+    assert c50["test"] == {"eligible": 3, "kept": 1, "below": 1, "below_l1": 1, "equal": 1, "equal_l1": 0}
 
 
 def test_reading_rule():
@@ -135,7 +148,8 @@ def test_full_report():
     with tempfile.TemporaryDirectory() as t:
         text = run(Path(t), Path(t) / "out" / "r.md")
     assert "| 20 | train | 6 | 4 | 1 | 1 | 1 | 1 |" in text
-    assert "| 50 | test | 3 | 1 | 1 | 1 | 1 | 1 |" in text
+    assert "| 50 | test | 3 | 1 | 1 | 1 | 1 | 0 |" in text
+    assert "| 50 | train | 6 | 2 | 3 | 2 | 1 | 1 |" in text
     assert "| 20 | indomain | 0.6700 | 0.6800 | 0.6900 | 0.6800 |" in text
     assert ("| indomain - scratch | 20 | -0.0300 | [-0.0300, -0.0300] | wholly below zero | 0 of 3 | "
             "-0.0390 [-0.0748, -0.0190] | -0.0390 [-0.0748, -0.0190] | holds |") in text
@@ -144,6 +158,8 @@ def test_full_report():
     assert "| ednet - scratch | 20 | +0.0100 | [+0.0100, +0.0100] | wholly above zero | 3 of 3 |" in text
     junyi20 = [ln for ln in text.splitlines() if ln.startswith("| junyi - scratch | 20 |")][0]
     assert "spans zero (inconclusive)" in junyi20 and junyi20.endswith("| none | not reproduced |")
+    assert "| spans zero (inconclusive) | 0 of 3 |" in junyi20, "a zero difference is not positive"
+    assert "edubert_junyi_pretrain_full_encoder.pt " in text and "equal 15.15 L1 at both K" in text
     assert [ln for ln in text.splitlines() if ln.startswith("| junyi - scratch | 50 |")][0].endswith(
         "| none | reversed |")
     assert "| 20 | scratch | +0.0028 | -0.0036 | +0.0238 | +0.0077 |" in text
@@ -196,6 +212,52 @@ def test_folder_and_input_checks_abort():
         msg = aborts(lambda: pc.main(["--logs", str(tp / "logs"), "--data", str(tp / "data"),
                                       "--out", str(tp / "r.md"), "--code_root", str(REPO)]))
         assert "15.15 inputs" in msg
+
+
+def test_count_and_encoder_gates_abort():
+    cases = [
+        ({"eligible": {"train": 6, "val": 2, "test": 4}}, "eligible split sizes"),
+        ({"below": {50: {"train": (3, 3), "val": (1, 1), "test": (1, 1)}}}, "15.15 L1 has"),
+        ({"enc": {"edubert_ednet_pretrain_full_encoder.pt": "0" * 32}}, "design encoders"),
+    ]
+    for kw, want in cases:
+        with tempfile.TemporaryDirectory() as t:
+            msg = aborts(lambda t=t, kw=kw: run(Path(t), Path(t) / "r.md", **kw))
+            assert want in msg, (want, msg)
+
+
+def test_log_name_and_total_abort():
+    name = "detc_scratch_dropout_k50_seed1"
+    good = log_text(name, pc.expected()[name], "0.7100")
+    assert "kept 2/6 students" in good
+    bad = good.replace("kept 2/6", "kept 2/7")
+    with tempfile.TemporaryDirectory() as t:
+        msg = aborts(lambda: run(Path(t), Path(t) / "r.md", {name: bad}))
+        assert "window_censor lines" in msg, msg
+    with tempfile.TemporaryDirectory() as t:
+        tp = Path(t)
+        write_logs(tp / "logs")
+        (tp / "logs" / "detc_scratch_dropout_k30_seed42_1.log").write_text("x")
+        assert "unexpected log" in aborts(lambda: run(tp, tp / "r.md", logs=False))
+
+
+def test_uncensored_reproduction_aborts():
+    text = (REPO / "RESULTS.md").read_text()
+    start = text.index("### 15.13 ")
+    head, sec = text[:start], text[start:]
+    cases = {
+        "is not 0.7023": sec.replace("| 20 | scratch | 0.6972 |", "| 20 | scratch | 0.6973 |", 1),
+        "recomputed": sec.replace("| 8.1 | indomain - scratch | 20 | -0.0390 |",
+                                  "| 8.1 | indomain - scratch | 20 | -0.0391 |", 1),
+        "2 times, want 1": text[start:] + "\n-0.0390 [-0.0748,-0.0190] at K=20\n",
+    }
+    for want, new in cases.items():
+        assert new != sec
+        with tempfile.TemporaryDirectory() as t:
+            p = Path(t) / "results_copy.md"
+            p.write_text(head + new)
+            msg = aborts(lambda p=p: pc.uncensored(p))
+            assert want in msg, (want, msg)
 
 
 if __name__ == "__main__":

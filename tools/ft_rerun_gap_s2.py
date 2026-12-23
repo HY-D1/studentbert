@@ -59,8 +59,12 @@ def arm_of(rec: dict) -> str:
 
 
 def same(a: dict, b: dict) -> bool:
-    return all(x[k] == y[k] for x, y in zip(a["epochs"][:cf.OVERLAP], b["epochs"][:cf.OVERLAP],
-                                            strict=True) for k in FIELDS)
+    vals = [(x[k], y[k]) for x, y in zip(a["epochs"][:cf.OVERLAP], b["epochs"][:cf.OVERLAP],
+                                         strict=True) for k in FIELDS]
+    if any(v != v for p in vals for v in p):
+        raise ValueError("NaN in train_loss, val_acc or val_loss at epochs 1 to 3; exact equality "
+                         "is undefined")
+    return all(u == v for u, v in vals)
 
 
 def correct(rec: dict, e: dict) -> int:
@@ -111,12 +115,12 @@ def read_log(text: str) -> dict:
     return {"host": host, "driver": driver, "arms": arms}
 
 
-def load(s2: Path, root: Path, logs: Path) -> dict:
+def load(s2: Path, root: Path, logs: Path) -> tuple[dict, list[Path]]:
     want = {f"{a}/{rel(c).as_posix()}" for a in ARMS for c in CONFIGS.values()}
     extra = sorted({p.relative_to(s2).as_posix() for p in s2.glob("*/*/*.json")} - want)
     if extra:
         sys.exit(f"ABORT: run files outside the design in {s2}: {extra}")
-    out = {}
+    out, used = {}, []
     for k, cfg in CONFIGS.items():
         files = sorted(logs.glob(f"t4gap2_{k}.sbatch_*.log"))
         if len(files) != 1:
@@ -125,6 +129,7 @@ def load(s2: Path, root: Path, logs: Path) -> dict:
             log = read_log(files[0].read_text())
         except ValueError as e:
             sys.exit(f"ABORT: {files[0].name}: {e}")
+        used.append(files[0])
         recs, stopped = {}, {}
         for a in ARMS:
             p = s2 / a / rel(cfg)
@@ -148,15 +153,17 @@ def load(s2: Path, root: Path, logs: Path) -> dict:
             if (rec["model"], rec["task"], rec["pooling"], rec["seed"]) != cfg[:4]:
                 sys.exit(f"ABORT: {p} is not configuration {k}")
             recs[a] = rec
+            used.append(p)
         refs = {}
         for name, group in (("old", cfg[4]), ("rerun", cfg[5])):
             p = root / group / rel(cfg)
             if not p.is_file():
                 sys.exit(f"ABORT: {k}: no recorded {name} run {p}")
             refs[name] = json.loads(p.read_text())
+            used.append(p)
         out[k] = {"recs": recs, "stopped": stopped, "host": log["host"],
                   "driver": log["driver"], **refs}
-    return out
+    return out, used
 
 
 def readout1(runs: dict) -> tuple[list[str], bool]:
@@ -211,20 +218,24 @@ def readout2(runs: dict) -> tuple[list[str], dict]:
 def readout3(runs: dict) -> list[str]:
     L = ["## Read-out 3. Against the recorded runs (descriptive; D runs listed, not read)", "",
          "| config | run | equal to recorded run | gap to recorded run | equal to recorded rerun "
-         "| gap to recorded rerun |", "|---|---|---|---|---|---|"]
+         "| gap to recorded rerun | differs from a recorded run in |", "|---|---|---|---|---|---|---|"]
+    n = moved = 0
     for k, r in runs.items():
         for a in ARMS:
             if a not in r["recs"]:
                 continue
-            cells = []
+            rec, cells = r["recs"][a], []
             for name in ("old", "rerun"):
                 try:
-                    e, g = versus(r["recs"][a], r[name])
+                    e, g = versus(rec, r[name])
                 except ValueError as err:
                     sys.exit(f"ABORT: {k} {a} vs recorded {name}: {err}")
                 cells += ["yes" if e else "no", str(q(g))]
-            L.append(f"| {k} | {a.upper()} | {' | '.join(cells)} |")
-    return L + [""]
+            env = [f for f in ftg.ENV if any(rec.get(f) != r[x].get(f) for x in ("old", "rerun"))]
+            n, moved = n + 1, moved + bool(env)
+            L.append(f"| {k} | {a.upper()} | {' | '.join(cells)} | {', '.join(env) or 'none'} |")
+    return L + ["", f"Runs whose {', '.join(ftg.ENV)} differs from a recorded run: {moved} of {n}.",
+                ""]
 
 
 def readout4(rows: list[dict]) -> tuple[list[str], dict]:
@@ -269,12 +280,14 @@ def readout5(runs: dict) -> list[str]:
 def reading(ok: bool, r2: dict, r4: dict) -> list[str]:
     L = ["## Reading (rules fixed in the design)", ""]
     if not ok:
-        return L + ["Rule A: deterministic setting not achieved. Read-out 2 is reported as "
-                    "run-to-run variation on fixed inputs, without attributing it to the kernels "
-                    "the flags control."]
+        L.append("Rule A: deterministic setting not achieved. Read-out 2 is reported as "
+                 "run-to-run variation on fixed inputs, without attributing it to the kernels "
+                 "the flags control.")
     if not r2["unequal"]:
         return L + ["Rule D: not explained by run-to-run nondeterminism. Read-out 3 shows which "
                     "recorded run the new runs equal, read-out 4 which inputs were unchanged."]
+    if not ok:
+        return L
     if not r2["big"]:
         return L + ["Rule C: nondeterminism present and removed by the setting; whether it "
                     "accounts for the large gaps is inconclusive."]
@@ -309,7 +322,7 @@ def main(argv: list[str] | None = None) -> None:
     with tsv.open(newline="") as fh:
         rows = list(csv.DictReader(fh, delimiter="\t"))
     s2 = Path(a.s2)
-    runs = load(s2, Path(a.root), Path(a.logs) if a.logs else s2 / "logs")
+    runs, used = load(s2, Path(a.root), Path(a.logs) if a.logs else s2 / "logs")
     r1, ok = readout1(runs)
     r2, res2 = readout2(runs)
     r4, res4 = readout4(rows)
@@ -320,10 +333,14 @@ def main(argv: list[str] | None = None) -> None:
          f"epoch; gap = largest val_acc difference in validation rows over n_val; large gap above "
          f"{ftg.BIG}, strictly; collapsed = val_acc within 1e-12 of val_majority at any of epochs 1 "
          f"to {cf.OVERLAP}. A configuration needs 3 P runs and 2 D runs, or a D run whose job log "
-         "shows it stopped (rule A).",
+         "shows it stopped (rule A). Reading rule D applies whether or not the precondition "
+         f"passes, rules B and C only when it passes. Read-out 3 also lists which of "
+         f"{', '.join(ftg.ENV)} differ from a recorded run.",
          f"Inputs: {a.s2}, recorded runs under {a.root}, {tsv} {TSV_MD5}, "
-         + ", ".join(f"{f} {h}" for f, h in PINNED.items()) + ".", ""]
+         + ", ".join(f"{f} {h}" for f, h in PINNED.items()) + "; data files with md5 in the last "
+         "section.", ""]
     L += r1 + r2 + readout3(runs) + r4 + readout5(runs) + reading(ok, res2, res4)
+    L += ["", f"## Input files ({len(used)})", ""] + [f"- {p} {md5(p)}" for p in used]
     text = "\n".join(L) + "\n"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text)

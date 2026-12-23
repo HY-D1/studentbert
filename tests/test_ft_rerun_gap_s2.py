@@ -37,7 +37,8 @@ def put(path: Path, rec: dict) -> None:
 
 
 def build(tp: Path, plain: dict | None = None, dets: dict | None = None,
-          codes: dict | None = None, tsv_zero: bool = True) -> dict:
+          codes: dict | None = None, tsv_zero: bool = True, enc_zero: bool = True,
+          extra: list[dict] | None = None) -> dict:
     plain, dets, codes = plain or {}, dets or {}, codes or {}
     root, run2 = tp / "task4", tp / "task4" / "rerun_gap_s2"
     (run2 / "logs").mkdir(parents=True)
@@ -67,7 +68,9 @@ def build(tp: Path, plain: dict | None = None, dets: dict | None = None,
                         "pooling": "cls", "seed": seed, "gap_max": 0.0,
                         "loss1_diff": 0.0 if tsv_zero else 0.001})
             w.writerow({"group": group, "model": model, "task": "agnews", "pooling": "cls",
-                        "seed": 99, "gap_max": 0.0, "loss1_diff": 0.0})
+                        "seed": 99, "gap_max": 0.0, "loss1_diff": 0.0 if enc_zero else 0.002})
+        for row in extra or []:
+            w.writerow(row)
     return {"root": root, "s2": run2, "tsv": tsv}
 
 
@@ -166,6 +169,68 @@ def test_rule_b_and_one_sided_readout4() -> None:
         text = run(build(tp, plain=plain, tsv_zero=False), tp / "r.md")
         assert "| K2 | early_ft10_p3 | 0 of 2 | 1 of 2 |" in text
         assert "- K2: a change of data or encoder between the campaigns is not ruled out" in text
+    with tempfile.TemporaryDirectory() as t:
+        tp = Path(t)
+        text = run(build(tp, plain=plain, enc_zero=False), tp / "r.md")
+        assert "| K2 | early_ft10_p3 | 1 of 2 | 0 of 2 |" in text, "(a) alone does not suffice"
+        assert "- K2: a change of data or encoder between the campaigns is not ruled out" in text
+
+
+def test_readout4_filters_seed_group_task_and_seed() -> None:
+    other = [{"group": g, "model": "bert-base-uncased", "task": "rte", "pooling": "cls", "seed": s,
+              "gap_max": 0.0, "loss1_diff": 0.0}
+             for g, s in (("early_ft10", 7), ("early_ft10_p3", 8))]
+    other.append({"group": "early_ft10_p3", "model": "roberta-base", "task": "qnli",
+                  "pooling": "cls", "seed": 7, "gap_max": 0.0, "loss1_diff": 0.0})
+    with tempfile.TemporaryDirectory() as t:
+        tp = Path(t)
+        text = run(build(tp, tsv_zero=False, enc_zero=False, extra=other), tp / "r.md")
+        assert "| K2 | early_ft10_p3 | 0 of 2 | 1 of 3 |" in text, "other group, seed or task"
+        assert "| K4 | early_ft10 | 0 of 2 | 0 of 4 |" in text
+
+
+def test_precondition_needs_same_fingerprint() -> None:
+    with tempfile.TemporaryDirectory() as t:
+        tp = Path(t)
+        paths = build(tp)
+        put(paths["s2"] / "d2" / s2.rel(CFG), record(CFG, [10, 11, 12], det=True,
+                                                    train_fingerprint="other"))
+        text = run(paths, tp / "r.md")
+        assert "| K1 | yes | no | none |" in text and "Precondition: fails." in text
+        assert "Rule A" in text and "Rule D: not explained" in text, "rule D needs no precondition"
+
+
+def test_env_column_and_nan() -> None:
+    with tempfile.TemporaryDirectory() as t:
+        tp = Path(t)
+        paths = build(tp)
+        put(paths["s2"] / "p2" / s2.rel(CFG), record(CFG, [10, 11, 12], torch="2.6.0",
+                                                    gpu="NVIDIA A100"))
+        text = run(paths, tp / "r.md")
+        assert "| K1 | P2 | yes | 0.0000 | no | 0.0500 | torch, gpu |" in text
+        assert "| K1 | P1 | yes | 0.0000 | no | 0.0500 | none |" in text
+        assert "Runs whose torch, transformers, gpu differs from a recorded run: 1 of 20." in text
+    a, b = record(CFG, [10, 11, 12]), record(CFG, [10, 11, 12])
+    a["epochs"][2]["val_loss"] = b["epochs"][2]["val_loss"] = float("nan")
+    try:
+        s2.same(a, b)
+    except ValueError as e:
+        assert "NaN" in str(e)
+    else:
+        raise AssertionError("NaN compared as a value")
+
+
+def test_input_files_listed_with_md5() -> None:
+    with tempfile.TemporaryDirectory() as t:
+        tp = Path(t)
+        paths = build(tp)
+        text = run(paths, tp / "r.md")
+        part = text.split("## Input files (32)\n\n", 1)[1].splitlines()
+        assert len(part) == 32 and all(ln.startswith("- ") for ln in part)
+        p = paths["s2"] / "d1" / s2.rel(CFG)
+        assert f"- {p} {hashlib.md5(p.read_bytes()).hexdigest()}" in part
+        log = paths["s2"] / "logs" / "t4gap2_K1.sbatch_1001.log"
+        assert any(ln.startswith(f"- {log} ") for ln in part)
 
 
 def test_rule_c_small_gaps() -> None:
@@ -187,8 +252,14 @@ def test_rule_a_and_collapse() -> None:
         assert "| 3 of 3 | 0 of 2 |" in text, "K3 plain runs sit at val_majority 0.25"
     with tempfile.TemporaryDirectory() as t:
         tp = Path(t)
+        text = run(build(tp, plain={("K2", "p2"): [10, 13, 12]}, dets=dets), tp / "r.md")
+        assert "Rule A: deterministic" in text
+        assert "Rule B:" not in text and "Rule C:" not in text and "Rule D:" not in text
+    with tempfile.TemporaryDirectory() as t:
+        tp = Path(t)
         text = run(build(tp, codes={("K2", "d1"): 1, ("K2", "d2"): 1}), tp / "r.md")
         assert "| K2 | n/a | n/a | d1, d2 |" in text and "Rule A" in text
+        assert "Rule D: not explained" in text, "all plain pairs equal, so rule D is read too"
         assert "- K2 D1 stopped: RuntimeError: no deterministic implementation" in text
         assert "| K2 | 10.0 | n/a | n/a | 1000 | n/a |" in text
 

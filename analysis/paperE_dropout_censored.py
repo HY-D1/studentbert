@@ -13,11 +13,18 @@ from analysis.paperE_leakage_check import load_dataset
 
 PINNED = {"analysis/intervals.py": "967f98569941d0c66223244dd6698543",
           "analysis/paperE_dropout_det.py": "ab37637a65812a0a25e8ac907dfa756c",
-          "analysis/paperE_leakage_check.py": "be4b8a3c569d2670399bb4aa6043cc08"}
+          "analysis/paperE_leakage_check.py": "be4b8a3c569d2670399bb4aa6043cc08",
+          "scripts/downstream_edubert.py": "c0c5e229037a045ae1e056510f204923",
+          "scripts/downstream_edubert_det.py": "a3590ea0f75a23b797d81b51b6ba4f37"}
 INPUTS = {"sequences.npz": "0006239d1f187ebaccfee00f6329ae2e",
           "splits.json": "9868cd385233334a521209428434c105",
           "dropout_labels.json": "818fb85ca429e396c065d30bace9f7b7"}
+ENCODERS = {"edubert_assist2017_pretrain_full_encoder.pt": "e44d549fe95b71a49607f77808796286",
+            "edubert_ednet_pretrain_full_encoder.pt": "aa1f3f581b7a37c689f742fc9cc99e44",
+            "edubert_junyi_pretrain_full_encoder.pt": "df122098183e4ab48963872d9b2a1a54"}
 ELIGIBLE = {"train": 1366, "val": 170, "test": 172}
+BELOW = {20: {"train": (3, 3), "val": (0, 0), "test": (0, 0)},
+         50: {"train": (10, 10), "val": (0, 0), "test": (1, 1)}}
 SPLITS = ("train", "val", "test")
 BOOTS = 20000
 COLLAPSE = Decimal("0.5200")
@@ -39,7 +46,7 @@ def md5(path: Path) -> str:
     return hashlib.md5(path.read_bytes()).hexdigest()
 
 
-def check_pins(root: Path, data_dir: Path) -> None:
+def check_pins(root: Path, data_dir: Path, ckpt: Path) -> None:
     for rel, want in PINNED.items():
         got = md5(root / rel)
         if got != want:
@@ -48,6 +55,10 @@ def check_pins(root: Path, data_dir: Path) -> None:
         got = md5(data_dir / name)
         if got != want:
             sys.exit(f"ABORT: {data_dir / name} md5 {got}, pinned {want} (15.15 inputs)")
+    for name, want in ENCODERS.items():
+        got = md5(ckpt / name)
+        if got != want:
+            sys.exit(f"ABORT: {ckpt / name} md5 {got}, pinned {want} (design encoders)")
 
 
 def rt(cond: str, k: int, s: str) -> str:
@@ -219,6 +230,7 @@ def main(argv: list[str] | None = None) -> None:
                                  "(docs/paperE_dropout_censored_design.md)")
     ap.add_argument("--logs", default="dropcens_logs")
     ap.add_argument("--data", default="../processed/assist2017")
+    ap.add_argument("--checkpoints", default="../checkpoints")
     ap.add_argument("--results", default="RESULTS.md")
     ap.add_argument("--out", default="benchmark_final/paperE_dropout_censored/paperE_dropout_censored.md")
     ap.add_argument("--code_root", default=".")
@@ -227,13 +239,16 @@ def main(argv: list[str] | None = None) -> None:
     if out.exists():
         sys.exit(f"ABORT: {out} exists; write to a new --out")
     data_dir = Path(a.data)
-    check_pins(Path(a.code_root), data_dir)
+    check_pins(Path(a.code_root), data_dir, Path(a.checkpoints))
     data = load_dataset(data_dir)
     counts = {k: censor_counts(data, k) for k in KS}
     for k in KS:
         got = {s: counts[k][s]["eligible"] for s in SPLITS}
         if got != ELIGIBLE:
             sys.exit(f"ABORT: eligible split sizes {got}, 15.15 L1 has {ELIGIBLE}")
+        got_b = {s: (counts[k][s]["below"], counts[k][s]["below_l1"]) for s in SPLITS}
+        if got_b != BELOW[k]:
+            sys.exit(f"ABORT: K={k}: (below K, of them label 1) {got_b}, 15.15 L1 has {BELOW[k]}")
     unc = uncensored(Path(a.results))
     cen = read_logs(Path(a.logs), expected(), counts)
     lines = [TITLE, "",
@@ -245,7 +260,9 @@ def main(argv: list[str] | None = None) -> None:
              f"metric test AUC; {BOOTS} bootstrap resamples, seed 0; collapse at or below {COLLAPSE}. "
              f"Inputs: RESULTS.md {md5(Path(a.results))}, "
              + ", ".join(f"{k} {v}" for k, v in INPUTS.items()) + ", "
-             + ", ".join(f"{k} {v}" for k, v in PINNED.items()) + ".", ""]
+             + ", ".join(f"{k} {v}" for k, v in ENCODERS.items()) + ", "
+             + ", ".join(f"{k} {v}" for k, v in PINNED.items()) + ". Eligible split sizes and the "
+             "below-K counts (all and label 1) equal 15.15 L1 at both K.", ""]
     lines += outcome1(counts) + per_seed(cen) + outcome2(cen, unc) + outcome3(cen, unc) + outcome4(cen)
     text = "\n".join(lines)
     out.parent.mkdir(parents=True, exist_ok=True)
