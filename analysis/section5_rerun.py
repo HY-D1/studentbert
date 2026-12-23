@@ -26,8 +26,10 @@ PINNED = {"analysis/intervals.py": "967f98569941d0c66223244dd6698543",
 INPUTS = {"sequences.npz": "0006239d1f187ebaccfee00f6329ae2e",
           "splits.json": "9868cd385233334a521209428434c105"}
 ENCODERS = {"full": ("edubert_ednet_pretrain_full_encoder.pt", "aa1f3f581b7a37c689f742fc9cc99e44"),
-            "skill_only": ("edubert_ednet_pretrain_ednet_skill_only_encoder.pt", "UNPINNED"),
-            "correct_only": ("edubert_ednet_pretrain_ednet_correct_only_encoder.pt", "UNPINNED")}
+            "skill_only": ("edubert_ednet_pretrain_ednet_skill_only_encoder.pt",
+                           "94fd45c0d67f3a3793736c754930a908"),
+            "correct_only": ("edubert_ednet_pretrain_ednet_correct_only_encoder.pt",
+                             "9ddc8cde9969645329410b3e6493c5c2")}
 CONDS = ("full", "skill_only", "correct_only", "scratch")
 SEEDS = ("42", "1", "2", "3", "4", "5")
 KS = (10, 20, 40, 80, 160, 320, 512)
