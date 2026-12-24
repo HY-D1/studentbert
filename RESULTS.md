@@ -10589,3 +10589,558 @@ pairs with a full-data match, the informed variant costs more, with an interval 
 11.76, recorded 9.30). Selective trust still follows almost no Quick-Tune decision (0 to 3 of 90 at
 t = 0). These are changes of point values and of intervals read one at a time; no interval was
 computed for the difference between the two forms._
+
+### 15.21 Section 5 truncation rerun with the pretrained positional table kept (5, 9, 15.11)
+
+Task: RESULTS.md 15.11 found that the 18 pretrained cells below K = 512 in section 5 dropped the
+encoder's pretrained positional table at load, and named the missing test: the same cells with
+--model_max_len 512. Harry decided on 2026-12-23 to run it. Design:
+docs/section5_truncation_rerun_design.md (commit da06606, 2026-12-23), committed before the wrapper,
+the generator, the analysis and their tests (commit c1bb744); commit 189876a then filled in the md5s
+of the skill_only and correct_only encoders, before any run. The tests use synthetic logs. Evidence
+class: pre-specified (outcome 6 and the difference rows of outcome 5 descriptive); the section 5
+values were known when the rules were written. Runs: 218 GPU runs in 40 jobs (4 pilot jobs, 12856598
+to 12856601, and 36 jobs of one condition and size each), started 2026-12-23, one v100-sxm2 per job;
+each run's log ends with run_exit=0. The report was written in CPU job 12887639, 2026-12-24,
+COMPLETED 0:0 in sacct.
+
+Files (md5): docs/section5_truncation_rerun_design.md 6c00fd60f28eef9726544b971180bbc6,
+analysis/section5_rerun.py d8f5812405770915c1bfc90806d3376f, tests/test_section5_rerun.py
+28f6427c1da24c8b096d2bb050dcb18f, scripts/finetune_edubert_det.py 87d4d09036e5c0727002756d3dbbdfbf,
+tests/test_finetune_edubert_det.py 5ec5a864a3b72583711ad46c3eb47b96, scripts/finetune_edubert.py
+6e2f70315b430e873c2e94f032309aed, slurm/generators/gen_section5_rerun.sh
+8938b92160a78ffe0f1aaa0ce61f1d73, analysis/intervals.py 967f98569941d0c66223244dd6698543, report
+section5_rerun.md 77b8b14ad01a51c2734da7f3196eaa15.
+
+Recorded lines this concerns, quoted (section in brackets):
+
+- (5) "truncating ASSIST2017 sequence length while holding skill count (102) and #students (1708) FIXED flips the regime"
+- (5) "A generic data-quantity explanation is therefore ruled out"
+- (5) "the sign change is bracketed between pps 3.14 and 4.32, NOT near 1.5"
+- (9) "the causal claim rests on the single ASSIST2017 truncation manipulation."
+- (15.11) "confounded with the table and are not supported by these runs as stated"
+
+Report by analysis/section5_rerun.py, headings lowered, the title to ####:
+
+#### Section 5 truncation rerun with the pretrained positional table kept
+
+Stage all. Logs s5r_*_<job>.log in section5_logs: 218 runs, one finished log each. Every completed log has the line `deterministic=True cublas=:4096:8`, a V100-SXM2 GPU, the pinned encoder md5 and exactly the arguments of the design, and no shared tensor was dropped at load.
+
+Settings: metric test AUC (4 dp log banners); seeds 42, 1, 2, 3, 4, 5; 20000 bootstrap resamples over seeds, seed 0, equal-tail 95%. Inputs: RESULTS.md 242867eaefbeb209a092d580666848d1, analysis/intervals.py 967f98569941d0c66223244dd6698543, analysis/paperE_dropout_det.py ab37637a65812a0a25e8ac907dfa756c, scripts/finetune_edubert.py 6e2f70315b430e873c2e94f032309aed, scripts/finetune_edubert_det.py 87d4d09036e5c0727002756d3dbbdfbf, src/data/dataset.py 5ce5e5f6bf3b95a7c0cd6f3d12ea7daa, src/models/edubert.py 3c3f4ea6f150a642f3d4557499585b3b, src/eval/metrics.py 96cb03f51327c33d2afb8965c8f714bd, src/estimators/features.py a3f9c3d09388dee858712e5b93605484, src/utils.py 3b844382de8b06fd4d4c7fa006b37f82, sequences.npz 0006239d1f187ebaccfee00f6329ae2e, splits.json 9868cd385233334a521209428434c105, edubert_ednet_pretrain_full_encoder.pt aa1f3f581b7a37c689f742fc9cc99e44, edubert_ednet_pretrain_ednet_skill_only_encoder.pt 94fd45c0d67f3a3793736c754930a908, edubert_ednet_pretrain_ednet_correct_only_encoder.pt 9ddc8cde9969645329410b3e6493c5c2.
+
+GPU time of the completed runs: 21630 seconds.
+
+No failed or killed run.
+
+#### Outcome 1: determinism (pilot)
+
+| cell | run 1 test AUC | run 2 test AUC | epoch lines identical (train_loss and val_AUC) | seconds | result |
+|---|---|---|---|---|---|
+| full K=10 seed 42 | 0.6428 | 0.6428 | 30 of 30 | 31, 66 | identical |
+| skill_only K=512 seed 42 | 0.6956 | 0.6956 | 30 of 30 | 172, 172 | identical |
+
+- Outcome 1: pass, both pairs identical.
+
+#### Outcome 2: flip (primary), D = correct_only minus skill_only by seed
+
+| quantity | mean | 95% interval | seeds positive | interval |
+|---|---|---|---|---|
+| D(K = 10) | +0.0159 | [+0.0098, +0.0216] | 6 of 6 | wholly above zero |
+| D(K = 512) | -0.0270 | [-0.0291, -0.0252] | 0 of 6 | wholly below zero |
+| D(10) - D(512) | +0.0428 | [+0.0353, +0.0503] | 6 of 6 | wholly above zero |
+
+- Outcome 2: Holds with the table kept.
+
+#### Outcome 3: location of the sign change
+
+| K | D mean | 95% interval | seeds positive | interval |
+|---|---|---|---|---|
+| 10 | +0.0159 | [+0.0098, +0.0216] | 6 of 6 | wholly above zero |
+| 20 | +0.0053 | [-0.0003, +0.0131] | 5 of 6 | spans zero (inconclusive) |
+| 40 | -0.0001 | [-0.0032, +0.0032] | 3 of 6 | spans zero (inconclusive) |
+| 80 | +0.0017 | [-0.0008, +0.0040] | 5 of 6 | spans zero (inconclusive) |
+| 160 | -0.0108 | [-0.0133, -0.0086] | 0 of 6 | wholly below zero |
+| 320 | -0.0220 | [-0.0241, -0.0206] | 0 of 6 | wholly below zero |
+| 512 | -0.0270 | [-0.0291, -0.0252] | 0 of 6 | wholly below zero |
+
+- Outcome 3: the recorded bracket (between K = 320 and 512) does not hold; the sign change lies between K = 10 and 160.
+
+#### Outcome 4: gain from K = 320 to 512, encoder minus scratch by seed
+
+| encoder | gain minus scratch gain | 95% interval | seeds positive | interval | recorded reading |
+|---|---|---|---|---|---|
+| full | +0.0033 | [+0.0015, +0.0052] | 6 of 6 | wholly above zero | holds |
+| skill_only | +0.0030 | [+0.0019, +0.0044] | 6 of 6 | wholly above zero | holds |
+
+#### Outcome 5: training quantity at the full window (Part B)
+
+| learners | D mean | 95% interval | seeds positive | interval | Part A cell | reading |
+|---|---|---|---|---|---|---|
+| 36 | +0.0480 | [+0.0428, +0.0529] | 6 of 6 | wholly above zero | K = 10: wholly above zero | this reduction also gives the correctness-driven order; the order at K = 10 cannot be credited to sequence length alone |
+| 144 | +0.0163 | [+0.0126, +0.0198] | 6 of 6 | wholly above zero | K = 40: spans zero (inconclusive) | no reading (Part A's D at K = 40 is not wholly above zero) |
+
+Descriptive, no reading: D at each size minus D at K = 512 with all 1366 learners (same test sequences).
+
+| learners | difference | 95% interval | seeds positive |
+|---|---|---|---|
+| 36 | +0.0749 | [+0.0693, +0.0804] | 6 of 6 |
+| 144 | +0.0433 | [+0.0386, +0.0486] | 6 of 6 |
+
+#### Outcome 6: descriptive
+
+Part A, mean test AUC:
+
+| K | full | skill_only | correct_only | scratch |
+|---|---|---|---|---|
+| 10 | 0.6438 | 0.6374 | 0.6533 | 0.6429 |
+| 20 | 0.6533 | 0.6481 | 0.6534 | 0.6406 |
+| 40 | 0.6505 | 0.6478 | 0.6477 | 0.6427 |
+| 80 | 0.6619 | 0.6555 | 0.6573 | 0.6506 |
+| 160 | 0.6770 | 0.6720 | 0.6612 | 0.6593 |
+| 320 | 0.6843 | 0.6824 | 0.6604 | 0.6613 |
+| 512 | 0.6943 | 0.6922 | 0.6653 | 0.6680 |
+
+Part B, mean test AUC (512-step test sequences, not comparable in level with K < 512):
+
+| learners | full | skill_only | correct_only | scratch |
+|---|---|---|---|---|
+| 36 | 0.6004 | 0.5744 | 0.6224 | 0.6074 |
+| 144 | 0.6436 | 0.6283 | 0.6446 | 0.6320 |
+
+Each encoder minus scratch, by seed:
+
+| K | encoder | mean | 95% interval | seeds positive |
+|---|---|---|---|---|
+| 10 | full | +0.0009 | [-0.0129, +0.0139] | 3 of 6 |
+| 10 | skill_only | -0.0055 | [-0.0154, +0.0039] | 4 of 6 |
+| 10 | correct_only | +0.0104 | [+0.0020, +0.0194] | 5 of 6 |
+| 20 | full | +0.0127 | [+0.0072, +0.0181] | 6 of 6 |
+| 20 | skill_only | +0.0075 | [+0.0026, +0.0121] | 5 of 6 |
+| 20 | correct_only | +0.0128 | [+0.0095, +0.0166] | 6 of 6 |
+| 40 | full | +0.0078 | [+0.0024, +0.0137] | 5 of 6 |
+| 40 | skill_only | +0.0051 | [-0.0003, +0.0121] | 4 of 6 |
+| 40 | correct_only | +0.0050 | [-0.0001, +0.0105] | 5 of 6 |
+| 80 | full | +0.0113 | [+0.0095, +0.0132] | 6 of 6 |
+| 80 | skill_only | +0.0049 | [+0.0001, +0.0090] | 5 of 6 |
+| 80 | correct_only | +0.0067 | [+0.0035, +0.0094] | 6 of 6 |
+| 160 | full | +0.0177 | [+0.0157, +0.0199] | 6 of 6 |
+| 160 | skill_only | +0.0127 | [+0.0116, +0.0140] | 6 of 6 |
+| 160 | correct_only | +0.0019 | [+0.0005, +0.0034] | 5 of 6 |
+| 320 | full | +0.0231 | [+0.0206, +0.0256] | 6 of 6 |
+| 320 | skill_only | +0.0212 | [+0.0184, +0.0244] | 6 of 6 |
+| 320 | correct_only | -0.0009 | [-0.0028, +0.0008] | 2 of 6 |
+| 512 | full | +0.0263 | [+0.0250, +0.0286] | 6 of 6 |
+| 512 | skill_only | +0.0242 | [+0.0218, +0.0271] | 6 of 6 |
+| 512 | correct_only | -0.0027 | [-0.0039, -0.0017] | 0 of 6 |
+
+New mean minus the recorded section 5 mean (below 512 this mixes the table, the deterministic kernels, the GPU type and the random stream):
+
+| K | full | skill_only | correct_only | scratch |
+|---|---|---|---|---|
+| 10 | +0.0081 | +0.0012 | +0.0050 | +0.0082 |
+| 20 | +0.0123 | +0.0082 | +0.0107 | -0.0070 |
+| 40 | +0.0068 | +0.0063 | -0.0026 | +0.0004 |
+| 80 | +0.0122 | +0.0105 | +0.0064 | -0.0017 |
+| 160 | +0.0161 | +0.0161 | +0.0007 | +0.0007 |
+| 320 | +0.0229 | +0.0235 | +0.0005 | +0.0016 |
+| 512 | +0.0002 | +0.0002 | -0.0003 | +0.0005 |
+
+Training interactions:
+
+| Part A, K | 10 | 20 | 40 | 80 | 160 | 320 | 512 |
+|---|---|---|---|---|---|---|---|
+| all learners | 13660 | 27303 | 54528 | 108463 | 210048 | 376117 | 518536 |
+
+| Part B, learners | s42 | s1 | s2 | s3 | s4 | s5 | mean | Part A target |
+|---|---|---|---|---|---|---|---|---|
+| 36 | 13676 | 13426 | 14943 | 13454 | 13048 | 13711 | 13709.7 | 13660 (K = 10) |
+| 144 | 54685 | 52627 | 53495 | 53841 | 52489 | 52996 | 53355.5 | 54528 (K = 40) |
+
+#### Per-seed test AUC
+
+| cell | condition | s42 | s1 | s2 | s3 | s4 | s5 | mean |
+|---|---|---|---|---|---|---|---|---|
+| K = 10 | full | 0.6428 | 0.6408 | 0.6478 | 0.6305 | 0.6489 | 0.6518 | 0.6438 |
+| K = 10 | skill_only | 0.6303 | 0.6454 | 0.6340 | 0.6327 | 0.6500 | 0.6319 | 0.6374 |
+| K = 10 | correct_only | 0.6558 | 0.6535 | 0.6552 | 0.6518 | 0.6541 | 0.6491 | 0.6533 |
+| K = 10 | scratch | 0.6513 | 0.6437 | 0.6263 | 0.6577 | 0.6470 | 0.6311 | 0.6429 |
+| K = 20 | full | 0.6513 | 0.6624 | 0.6572 | 0.6468 | 0.6535 | 0.6488 | 0.6533 |
+| K = 20 | skill_only | 0.6454 | 0.6513 | 0.6493 | 0.6576 | 0.6279 | 0.6571 | 0.6481 |
+| K = 20 | correct_only | 0.6486 | 0.6518 | 0.6566 | 0.6544 | 0.6514 | 0.6576 | 0.6534 |
+| K = 20 | scratch | 0.6390 | 0.6434 | 0.6439 | 0.6455 | 0.6311 | 0.6408 | 0.6406 |
+| K = 40 | full | 0.6543 | 0.6535 | 0.6562 | 0.6514 | 0.6425 | 0.6452 | 0.6505 |
+| K = 40 | skill_only | 0.6446 | 0.6449 | 0.6485 | 0.6526 | 0.6486 | 0.6475 | 0.6478 |
+| K = 40 | correct_only | 0.6498 | 0.6416 | 0.6470 | 0.6468 | 0.6492 | 0.6518 | 0.6477 |
+| K = 40 | scratch | 0.6469 | 0.6470 | 0.6449 | 0.6311 | 0.6453 | 0.6412 | 0.6427 |
+| K = 80 | full | 0.6668 | 0.6666 | 0.6606 | 0.6634 | 0.6566 | 0.6575 | 0.6619 |
+| K = 80 | skill_only | 0.6496 | 0.6535 | 0.6552 | 0.6569 | 0.6565 | 0.6615 | 0.6555 |
+| K = 80 | correct_only | 0.6554 | 0.6548 | 0.6587 | 0.6596 | 0.6576 | 0.6574 | 0.6573 |
+| K = 80 | scratch | 0.6552 | 0.6512 | 0.6506 | 0.6507 | 0.6462 | 0.6497 | 0.6506 |
+| K = 160 | full | 0.6820 | 0.6759 | 0.6788 | 0.6728 | 0.6763 | 0.6760 | 0.6770 |
+| K = 160 | skill_only | 0.6763 | 0.6721 | 0.6687 | 0.6710 | 0.6717 | 0.6722 | 0.6720 |
+| K = 160 | correct_only | 0.6601 | 0.6606 | 0.6614 | 0.6626 | 0.6621 | 0.6604 | 0.6612 |
+| K = 160 | scratch | 0.6608 | 0.6585 | 0.6574 | 0.6582 | 0.6606 | 0.6601 | 0.6593 |
+| K = 320 | full | 0.6874 | 0.6837 | 0.6843 | 0.6828 | 0.6851 | 0.6825 | 0.6843 |
+| K = 320 | skill_only | 0.6868 | 0.6816 | 0.6808 | 0.6830 | 0.6829 | 0.6795 | 0.6824 |
+| K = 320 | correct_only | 0.6601 | 0.6615 | 0.6601 | 0.6607 | 0.6611 | 0.6589 | 0.6604 |
+| K = 320 | scratch | 0.6589 | 0.6603 | 0.6603 | 0.6629 | 0.6611 | 0.6640 | 0.6613 |
+| K = 512 | full | 0.6971 | 0.6941 | 0.6930 | 0.6929 | 0.6932 | 0.6956 | 0.6943 |
+| K = 512 | skill_only | 0.6956 | 0.6918 | 0.6912 | 0.6940 | 0.6911 | 0.6895 | 0.6922 |
+| K = 512 | correct_only | 0.6641 | 0.6663 | 0.6641 | 0.6658 | 0.6662 | 0.6650 | 0.6653 |
+| K = 512 | scratch | 0.6654 | 0.6685 | 0.6685 | 0.6678 | 0.6678 | 0.6699 | 0.6680 |
+| 36 learners | full | 0.6062 | 0.5800 | 0.6127 | 0.6066 | 0.5922 | 0.6047 | 0.6004 |
+| 36 learners | skill_only | 0.5681 | 0.5628 | 0.5859 | 0.5787 | 0.5646 | 0.5861 | 0.5744 |
+| 36 learners | correct_only | 0.6201 | 0.6195 | 0.6247 | 0.6244 | 0.6178 | 0.6276 | 0.6224 |
+| 36 learners | scratch | 0.6080 | 0.6011 | 0.6156 | 0.6076 | 0.5981 | 0.6137 | 0.6074 |
+| 144 learners | full | 0.6459 | 0.6424 | 0.6403 | 0.6472 | 0.6438 | 0.6421 | 0.6436 |
+| 144 learners | skill_only | 0.6199 | 0.6337 | 0.6316 | 0.6317 | 0.6246 | 0.6283 | 0.6283 |
+| 144 learners | correct_only | 0.6427 | 0.6422 | 0.6467 | 0.6458 | 0.6447 | 0.6456 | 0.6446 |
+| 144 learners | scratch | 0.6270 | 0.6304 | 0.6338 | 0.6342 | 0.6314 | 0.6349 | 0.6320 |
+
+Definitions. D is the test AUC of correct_only minus skill_only at the same seed. Every model has a
+512-row positional table (--model_max_len 512), so each pretrained cell loads the encoder's whole
+table; the report stops on any log that lists a skipped shared tensor (analysis/section5_rerun.py
+lines 156 to 162). Interval: analysis/intervals.py boot_ci over the six seeds. What each quoted line
+of section 5 becomes. The flip between K = 10 and 512 is found again with the table kept. The
+bracket is not: in the practice-per-skill units of section 5 (K / 102) the new bracket runs from
+about 0.10 to 1.57, and no K between 10 and 160 has an interval that excludes zero, so the runs do
+not place the change more closely. By the same rule the recorded runs bracket the change only
+between K = 40 and 512 (design); the recorded 320 to 512 rests on means. The gains from K = 320 to
+512 of full and skill_only still exceed that of scratch, but they are smaller than recorded: section
+5 gives +0.0327, +0.0331 and +0.0078 (scratch), while the new means rise from 0.6843 to 0.6943,
+0.6824 to 0.6922 and 0.6613 to 0.6680. At K = 320 the new means are above the recorded ones by
++0.0229 (full), +0.0235 (skill_only), +0.0005 (correct_only) and +0.0016 (scratch); at K = 512,
+where no table was lost, all four conditions are within 0.0005. These differences are descriptive
+and are not a measurement of the table: below 512 they also mix the deterministic kernels, the GPU
+type and the random stream, correct_only regained its table too and hardly moved at K = 320, and
+scratch, which never had one, moved by +0.0082 at K = 10 and -0.0070 at K = 20. The line that a
+data-quantity explanation is ruled out rests on the scratch curve; Part B tests quantity on D
+itself, and with 36 learners at the full window the order is correct_only above skill_only, as at K
+= 10, so for that order these runs do not support ruling out training quantity. The causal claim
+quoted from section 9 rests on the truncation; these runs do not isolate sequence length as the
+cause. Part B does not shorten sequences below the 512-step window. It matches the optimizer steps
+(660) but changes the number of learners, the passes over the data (660 and 220 epochs against 30),
+the validation checks from which the best checkpoint is kept (as many as the epochs) and the tokens
+per step together with the training interactions, so it does not show which of these produces the
+order. The design records that 1,000 learners at the full window (about 380,000 interactions,
+section 4 runs) keep the skill-driven order, D = -0.0240 [-0.0262, -0.0222], 0 of 6, so the
+36-learner result does not extend to that size. Its test sequences are the full-window ones, so its
+AUC levels are not comparable with K < 512; only the sign of D is read across. Limits (design): one
+target, one source, one model size; at K = 10 the test set gives 1,548 predictions; the intervals
+cover seeds and, in Part B, the draw of learners, not test learners; six seeds make a percentile
+interval narrow; no multiplicity correction. Truncation still lowers horizon, skill composition and
+evaluation length together. Sections 5 and 9 are not edited. Claims and framing are Prof. Hazra's.
+
+_Read: with the pretrained positional table kept in every cell, the order of the two
+single-objective encoders still changes with K (outcome 2 holds): correct_only minus skill_only is
++0.0159 [+0.0098, +0.0216] at K = 10 (6 of 6 seeds positive) and -0.0270 [-0.0291, -0.0252] at K =
+512 (0 of 6). The recorded place of the change does not hold: the difference is already wholly below
+zero at K = 160 (-0.0108 [-0.0133, -0.0086]) and K = 320 (-0.0220 [-0.0241, -0.0206]) and spans zero
+at K = 20, 40 and 80, so the change lies between K = 10 and 160, not between 320 and 512. The order
+at K = 10 cannot be credited to sequence length alone: 36 learners at the full window, with about as
+many training interactions as all learners at K = 10 (13709.7 on average against 13660), also give
+correct_only above skill_only, +0.0480 [+0.0428, +0.0529], 6 of 6. With 144 learners the difference
+is +0.0163 [+0.0126, +0.0198], 6 of 6, but by the design it gets no reading, because the difference
+at K = 40 spans zero. From K = 320 to 512 full and skill_only gain more than scratch by +0.0033
+[+0.0015, +0.0052] and +0.0030 [+0.0019, +0.0044], 6 of 6 each, so that recorded reading holds in
+sign, with smaller gains than recorded. One target, one source and six seeds._
+
+### 15.22 Paper E: matched dropout grid and cross-task consistency (2.1, 2.2, 8, 15.13)
+
+Task: Paper E asks whether pretraining transfers across educational prediction tasks. Knowledge
+tracing (2.1) and next-skill (2.2) are recorded on three targets with six seeds; dropout was not,
+and no section compared the three tasks. Harry decided on 2026-12-23 to complete the dropout grid.
+Design: docs/paperE_dropout_matched_design.md (commit da06606, 2026-12-23), committed before the
+generator, the analysis and the tests (commit e943b3e), which came before any run. The run logs in
+the tests are synthetic. Evidence class: pre-specified for outcomes 1 to 3, descriptive for outcomes
+4 to 6, retrospective for outcome 7, whose runs were finished before the design. The design lists
+what was known: the reused values, most EdNet values and three Junyi seeds. While the code was
+checked, before its commit, the outcome 7 contrasts of 6 of the 9 pairs were printed; no rule was
+changed after that. Runs: 106 GPU runs in 34 jobs (2 reuse checks and 104 new runs), 2026-12-23 to
+2026-12-24, one v100-sxm2 per job; each run's log ends with run_exit=0. The reuse check passed
+before the grid was submitted. The report was written in CPU job 12887681, 2026-12-24, COMPLETED 0:0
+in sacct.
+
+Files (md5): docs/paperE_dropout_matched_design.md d0f0bfa76f787014fc18d79af4971bd3,
+analysis/paperE_cross_task.py 52254a17cb8aeca8c0b2d37900a42ec6, tests/test_paperE_cross_task.py
+d2952a7baa204789e419c799a336f7fc, slurm/generators/gen_paperE_dropout_grid.sh
+e42b9955b28d1b6aaf6bfcaa9a17da6d, scripts/downstream_edubert_det.py
+a3590ea0f75a23b797d81b51b6ba4f37, scripts/downstream_edubert.py c0c5e229037a045ae1e056510f204923,
+analysis/paperE_dropout_det.py ab37637a65812a0a25e8ac907dfa756c, analysis/section5_rerun.py
+d8f5812405770915c1bfc90806d3376f, analysis/intervals.py 967f98569941d0c66223244dd6698543, report
+paperE_cross_task.md 8e9ccb559bb7cb1d9196611e25c8e336.
+
+Recorded lines this concerns, quoted (section in brackets):
+
+- (8) "ASSIST2017 in-domain pretraining is WORSE than scratch at every clean K, not merely unhelpful."
+- (8) "Junyi is clean with in-domain best: +0.0371 [+0.0335,+0.0440] at K=5 and +0.0389 [+0.0326,+0.0428] at K=10, both 3/3."
+- (8) "EdNet is mostly inconclusive at 8 seeds; only two of six cells clear"
+- (8.2) "indomain k10 (n=7 paired): mean +0.0750, per-seed range -0.094 to +0.201 - high variance, NO claim."
+- (2.2) "THE SCALE ORDERING OF 2.1 DOES NOT CARRY TO THIS TASK."
+
+Report by analysis/paperE_cross_task.py, headings lowered, the title to ####:
+
+#### Paper E: matched dropout grid and cross-task consistency
+
+Stage all. New runs: 106 in dropgrid_logs, one finished log each, with the line `deterministic=True cublas=:4096:8`, a V100-SXM2 GPU and exactly the arguments of the design. Reused runs: 56 in dropdet_logs, test AUCs equal to the per-seed tables of RESULTS.md 15.13.
+
+Settings: metric test AUC (4 dp log banners); primary seeds 42, 1, 2, 3, 4, 5, EdNet also 6, 7; 20000 bootstrap resamples over seeds, seed 0, equal-tail 95%. Inputs: RESULTS.md 242867eaefbeb209a092d580666848d1, analysis/intervals.py 967f98569941d0c66223244dd6698543, analysis/paperE_dropout_det.py ab37637a65812a0a25e8ac907dfa756c, analysis/section5_rerun.py d8f5812405770915c1bfc90806d3376f, scripts/downstream_edubert.py c0c5e229037a045ae1e056510f204923, scripts/downstream_edubert_det.py a3590ea0f75a23b797d81b51b6ba4f37, src/models/edubert.py 3c3f4ea6f150a642f3d4557499585b3b, src/data/dataset.py 5ce5e5f6bf3b95a7c0cd6f3d12ea7daa, src/eval/metrics.py 96cb03f51327c33d2afb8965c8f714bd, src/estimators/features.py a3f9c3d09388dee858712e5b93605484, src/utils.py 3b844382de8b06fd4d4c7fa006b37f82, assist2017/sequences.npz 0006239d1f187ebaccfee00f6329ae2e, assist2017/splits.json 9868cd385233334a521209428434c105, assist2017/dropout_labels.json 818fb85ca429e396c065d30bace9f7b7, ednet/sequences.npz 8940a5e000c447179f4c73d4e9069dd6, ednet/splits.json f6f76ac0cc6e05b57318d6947707b8bb, ednet/dropout_labels.json 0edf72be3f86bcb8f87bdbf0c27429d6, junyi/sequences.npz e9024e20c1885f5fed75aaabb0d311ab, junyi/splits.json 53f5374a399eb9369af2350acff7779a, junyi/dropout_labels.json 62e6bc5b93a033fd5f551570accb5240, edubert_assist2017_pretrain_full_encoder.pt e44d549fe95b71a49607f77808796286, edubert_ednet_pretrain_full_encoder.pt aa1f3f581b7a37c689f742fc9cc99e44, edubert_junyi_pretrain_full_encoder.pt df122098183e4ab48963872d9b2a1a54.
+
+GPU time of the completed new runs: 217278 seconds.
+
+No failed or killed run.
+
+#### Reuse check
+
+| run | new test AUC | 15.13 test AUC | val_AUC lines identical | seconds | result |
+|---|---|---|---|---|---|
+| det_indomain_dropout_k5_seed42 | 0.6520 | 0.6520 | 30 of 30 | 75 | identical |
+| det_drop_ednet_fromjunyi_k10_n3000_seed2 | 0.7214 | 0.7214 | 15 of 15 | 4203 | identical |
+
+- Reuse check: pass, both runs identical; the 15.13 runs are reused.
+
+#### Outcome 1: dropout gain, condition minus scratch by seed (primary, 6 seeds)
+
+| pair | K | mean | 95% interval | seeds positive | reading |
+|---|---|---|---|---|---|
+| ednet to assist2017 | 5 | -0.0251 | [-0.0615, +0.0109] | 2 of 6 | spans zero (inconclusive) |
+| ednet to assist2017 | 10 | -0.0100 | [-0.0303, +0.0069] | 3 of 6 | spans zero (inconclusive) |
+| junyi to assist2017 | 5 | -0.0082 | [-0.0227, +0.0068] | 2 of 6 | spans zero (inconclusive) |
+| junyi to assist2017 | 10 | -0.0345 | [-0.0548, -0.0203] | 0 of 6 | wholly below zero |
+| assist2017 to assist2017 (in-domain) | 5 | -0.0333 | [-0.0430, -0.0243] | 0 of 6 | wholly below zero |
+| assist2017 to assist2017 (in-domain) | 10 | -0.0264 | [-0.0455, -0.0048] | 1 of 6 | wholly below zero |
+| ednet to ednet (in-domain) | 5 | +0.0568 | [-0.0104, +0.1265] | 3 of 6 | spans zero (inconclusive) |
+| ednet to ednet (in-domain) | 10 | +0.1367 | [+0.0569, +0.1985] | 5 of 6 | wholly above zero |
+| junyi to ednet | 5 | -0.0066 | [-0.0965, +0.0865] | 3 of 6 | spans zero (inconclusive) |
+| junyi to ednet | 10 | +0.1052 | [+0.0547, +0.1496] | 6 of 6 | wholly above zero |
+| assist2017 to ednet | 5 | -0.0605 | [-0.1322, +0.0114] | 1 of 6 | spans zero (inconclusive) |
+| assist2017 to ednet | 10 | +0.0579 | [-0.0090, +0.1347] | 4 of 6 | spans zero (inconclusive) |
+| ednet to junyi | 5 | -0.0016 | [-0.0159, +0.0108] | 3 of 6 | spans zero (inconclusive) |
+| ednet to junyi | 10 | +0.0115 | [+0.0050, +0.0181] | 5 of 6 | wholly above zero |
+| junyi to junyi (in-domain) | 5 | +0.0345 | [+0.0309, +0.0387] | 6 of 6 | wholly above zero |
+| junyi to junyi (in-domain) | 10 | +0.0398 | [+0.0343, +0.0448] | 6 of 6 | wholly above zero |
+| assist2017 to junyi | 5 | +0.0019 | [-0.0018, +0.0046] | 5 of 6 | spans zero (inconclusive) |
+| assist2017 to junyi | 10 | +0.0093 | [+0.0059, +0.0125] | 6 of 6 | wholly above zero |
+
+- Outcome 1: of 18 contrasts, 6 wholly above zero, 3 wholly below, 9 inconclusive, 0 not read.
+- Strict count (interval excludes zero and all seeds share the sign): 6 of 18.
+
+Secondary, EdNet on its eight seeds:
+
+| pair | K | mean | 95% interval | seeds positive | reading |
+|---|---|---|---|---|---|
+| ednet to ednet (in-domain) | 5 | +0.0898 | [+0.0215, +0.1593] | 5 of 8 | wholly above zero |
+| ednet to ednet (in-domain) | 10 | +0.0796 | [-0.0115, +0.1645] | 5 of 8 | spans zero (inconclusive) |
+| junyi to ednet | 5 | +0.0157 | [-0.0621, +0.0936] | 5 of 8 | spans zero (inconclusive) |
+| junyi to ednet | 10 | +0.0952 | [+0.0570, +0.1315] | 8 of 8 | wholly above zero |
+| assist2017 to ednet | 5 | -0.0440 | [-0.1043, +0.0114] | 2 of 8 | spans zero (inconclusive) |
+| assist2017 to ednet | 10 | +0.0243 | [-0.0409, +0.0978] | 4 of 8 | spans zero (inconclusive) |
+
+#### Outcome 2: cross-task consistency
+
+| pair | KT | next-skill (macro-OVR AUC) | dropout K = 5 | dropout K = 10 | dropout | reading |
+|---|---|---|---|---|---|---|
+| ednet to assist2017 | + | + | 0 | 0 | 0 | not settled |
+| junyi to assist2017 | + | + | 0 | - | 0 | not settled |
+| assist2017 to assist2017 (in-domain) | + | + | - | - | - | opposite |
+| ednet to ednet (in-domain) | + | + | 0 | + | 0 | not settled |
+| junyi to ednet | + | + | 0 | + | 0 | not settled |
+| assist2017 to ednet | 0 | + | 0 | 0 | 0 | not settled |
+| ednet to junyi | + | + | 0 | + | 0 | not settled |
+| junyi to junyi (in-domain) | + | + | + | + | + | same direction |
+| assist2017 to junyi | - | + | 0 | + | 0 | opposite |
+
+- Of 9 pairs: 1 same direction, 2 opposite, 6 not settled.
+
+#### Outcome 3: source scale on dropout, larger minus smaller foreign source by seed
+
+| target | larger - smaller | K | mean | 95% interval | seeds positive | KT order |
+|---|---|---|---|---|---|---|
+| assist2017 | ednet - junyi | 5 | -0.0170 | [-0.0399, +0.0048] | 2 of 6 | inconclusive |
+| assist2017 | ednet - junyi | 10 | +0.0245 | [-0.0021, +0.0541] | 4 of 6 | inconclusive |
+| ednet | junyi - assist2017 | 5 | +0.0540 | [+0.0013, +0.1072] | 4 of 6 | carries |
+| ednet | junyi - assist2017 | 10 | +0.0472 | [-0.0552, +0.1345] | 4 of 6 | inconclusive |
+| junyi | ednet - assist2017 | 5 | -0.0035 | [-0.0173, +0.0075] | 2 of 6 | inconclusive |
+| junyi | ednet - assist2017 | 10 | +0.0023 | [-0.0036, +0.0084] | 3 of 6 | inconclusive |
+
+#### Outcome 4: source order by mean gain (descriptive)
+
+| target | KT | next-skill | dropout K = 5 | dropout K = 10 |
+|---|---|---|---|---|
+| assist2017 | ednet > assist2017 > junyi | junyi > assist2017 > ednet | junyi > ednet > assist2017 | ednet > assist2017 > junyi |
+| ednet | ednet > junyi > assist2017 | ednet > junyi > assist2017 | ednet > junyi > assist2017 | ednet > junyi > assist2017 |
+| junyi | ednet > junyi > assist2017 | junyi > assist2017 > ednet | junyi > assist2017 > ednet | junyi > ednet > assist2017 |
+
+Source pairs (of 3) ordered the same way by two columns (a tie counts as not the same):
+
+| target | KT / next-skill | KT / dropout K = 5 | KT / dropout K = 10 | next-skill / dropout K = 5 | next-skill / dropout K = 10 | dropout K = 5 / dropout K = 10 |
+|---|---|---|---|---|---|---|
+| assist2017 | 0 | 1 | 3 | 2 | 0 | 1 |
+| ednet | 3 | 3 | 3 | 3 | 3 | 3 |
+| junyi | 1 | 1 | 2 | 3 | 2 | 2 |
+
+#### Outcome 5: failed training (at or below 0.5200; descriptive, runs stay in every outcome)
+
+| target | K | condition | test AUC | best validation AUC | runs |
+|---|---|---|---|---|---|
+| assist2017 | 5 | scratch | 0 | 0 | 6 |
+| assist2017 | 5 | ednet | 0 | 0 | 6 |
+| assist2017 | 5 | junyi | 0 | 0 | 6 |
+| assist2017 | 5 | indomain | 0 | 0 | 6 |
+| assist2017 | 10 | scratch | 0 | 0 | 6 |
+| assist2017 | 10 | ednet | 0 | 0 | 6 |
+| assist2017 | 10 | junyi | 0 | 0 | 6 |
+| assist2017 | 10 | indomain | 0 | 0 | 6 |
+| ednet | 5 | scratch | 2 (seed 6, 7) | 2 (seed 6, 7) | 8 |
+| ednet | 5 | indomain | 1 (seed 4) | 1 (seed 4) | 8 |
+| ednet | 5 | fromjunyi | 2 (seed 1, 3) | 3 (seed 1, 3, 6) | 8 |
+| ednet | 5 | fromassist | 4 (seed 42, 1, 5, 7) | 2 (seed 42, 5) | 8 |
+| ednet | 10 | scratch | 2 (seed 1, 3) | 1 (seed 1) | 8 |
+| ednet | 10 | indomain | 0 | 0 | 8 |
+| ednet | 10 | fromjunyi | 0 | 0 | 8 |
+| ednet | 10 | fromassist | 2 (seed 3, 7) | 2 (seed 3, 7) | 8 |
+| junyi | 5 | scratch | 0 | 0 | 6 |
+| junyi | 5 | fromednet | 0 | 0 | 6 |
+| junyi | 5 | indomain | 0 | 0 | 6 |
+| junyi | 5 | fromassist | 0 | 0 | 6 |
+| junyi | 10 | scratch | 0 | 0 | 6 |
+| junyi | 10 | fromednet | 0 | 0 | 6 |
+| junyi | 10 | indomain | 0 | 0 | 6 |
+| junyi | 10 | fromassist | 0 | 0 | 6 |
+
+#### Outcome 6: Junyi, new minus recorded test AUC at the same seed (descriptive)
+
+| K | condition | s42 | s1 | s2 |
+|---|---|---|---|---|
+| 5 | scratch | +0.0000 | +0.0000 | +0.0000 |
+| 5 | fromednet | +0.0000 | +0.0000 | +0.0000 |
+| 5 | indomain | +0.0000 | +0.0000 | +0.0000 |
+| 5 | fromassist | +0.0000 | +0.0000 | +0.0000 |
+| 10 | scratch | +0.0000 | +0.0000 | +0.0000 |
+| 10 | fromednet | +0.0000 | +0.0000 | +0.0000 |
+| 10 | indomain | +0.0000 | +0.0000 | +0.0000 |
+| 10 | fromassist | +0.0000 | +0.0000 | +0.0000 |
+
+- Equal at 4 dp: 24 of 24; largest absolute difference 0.0000.
+
+#### Outcome 7: next-skill at N = 3000 on top-1 and macro-top-1 (retrospective, existing runs)
+
+| metric | pair | mean | 95% interval | seeds positive | reading |
+|---|---|---|---|---|---|
+| top-1 | ednet to assist2017 | +0.0104 | [+0.0098, +0.0111] | 6 of 6 | wholly above zero |
+| top-1 | junyi to assist2017 | +0.0119 | [+0.0113, +0.0126] | 6 of 6 | wholly above zero |
+| top-1 | assist2017 to assist2017 (in-domain) | +0.0101 | [+0.0095, +0.0107] | 6 of 6 | wholly above zero |
+| top-1 | ednet to ednet (in-domain) | +0.0192 | [+0.0187, +0.0196] | 6 of 6 | wholly above zero |
+| top-1 | junyi to ednet | +0.0053 | [+0.0046, +0.0060] | 6 of 6 | wholly above zero |
+| top-1 | assist2017 to ednet | +0.0022 | [+0.0017, +0.0028] | 6 of 6 | wholly above zero |
+| top-1 | ednet to junyi | -0.0083 | [-0.0099, -0.0072] | 0 of 6 | wholly below zero |
+| top-1 | junyi to junyi (in-domain) | -0.0013 | [-0.0021, -0.0003] | 1 of 6 | wholly below zero |
+| top-1 | assist2017 to junyi | -0.0063 | [-0.0085, -0.0048] | 0 of 6 | wholly below zero |
+| macro-top-1 | ednet to assist2017 | +0.0141 | [+0.0093, +0.0208] | 6 of 6 | wholly above zero |
+| macro-top-1 | junyi to assist2017 | +0.0253 | [+0.0211, +0.0301] | 6 of 6 | wholly above zero |
+| macro-top-1 | assist2017 to assist2017 (in-domain) | +0.0182 | [+0.0156, +0.0218] | 6 of 6 | wholly above zero |
+| macro-top-1 | ednet to ednet (in-domain) | +0.0151 | [+0.0141, +0.0161] | 6 of 6 | wholly above zero |
+| macro-top-1 | junyi to ednet | +0.0031 | [+0.0010, +0.0051] | 5 of 6 | wholly above zero |
+| macro-top-1 | assist2017 to ednet | -0.0005 | [-0.0017, +0.0014] | 1 of 6 | spans zero (inconclusive) |
+| macro-top-1 | ednet to junyi | +0.0001 | [-0.0041, +0.0056] | 2 of 6 | spans zero (inconclusive) |
+| macro-top-1 | junyi to junyi (in-domain) | +0.0090 | [+0.0035, +0.0140] | 5 of 6 | wholly above zero |
+| macro-top-1 | assist2017 to junyi | +0.0039 | [-0.0009, +0.0087] | 4 of 6 | spans zero (inconclusive) |
+
+#### Outcome 7, cross-task consistency with next-skill read on macro-top-1
+
+| pair | KT | next-skill (macro-top-1) | dropout K = 5 | dropout K = 10 | dropout | reading |
+|---|---|---|---|---|---|---|
+| ednet to assist2017 | + | + | 0 | 0 | 0 | not settled |
+| junyi to assist2017 | + | + | 0 | - | 0 | not settled |
+| assist2017 to assist2017 (in-domain) | + | + | - | - | - | opposite |
+| ednet to ednet (in-domain) | + | + | 0 | + | 0 | not settled |
+| junyi to ednet | + | + | 0 | + | 0 | not settled |
+| assist2017 to ednet | 0 | 0 | 0 | 0 | 0 | not settled |
+| ednet to junyi | + | 0 | 0 | + | 0 | not settled |
+| junyi to junyi (in-domain) | + | + | + | + | + | same direction |
+| assist2017 to junyi | - | 0 | 0 | + | 0 | not settled |
+
+- Of 9 pairs: 1 same direction, 1 opposite, 7 not settled.
+
+#### Per-seed test AUC
+
+Values marked * are reused from 15.13.
+
+| target | K | condition | s42 | s1 | s2 | s3 | s4 | s5 | s6 | s7 | mean of 6 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| assist2017 | 5 | scratch | 0.6784* | 0.7164* | 0.7407* | 0.7341 | 0.6683 | 0.7231 | n/a | n/a | 0.7102 |
+| assist2017 | 5 | ednet | 0.7064* | 0.6373* | 0.6975* | 0.6539 | 0.6972 | 0.7179 | n/a | n/a | 0.6850 |
+| assist2017 | 5 | junyi | 0.6939* | 0.6874* | 0.7159* | 0.7108 | 0.6862 | 0.7179 | n/a | n/a | 0.7020 |
+| assist2017 | 5 | indomain | 0.6520* | 0.6841* | 0.6866* | 0.6990 | 0.6530 | 0.6864 | n/a | n/a | 0.6769 |
+| assist2017 | 10 | scratch | 0.7256* | 0.7241* | 0.7133* | 0.7118 | 0.6898 | 0.7261 | n/a | n/a | 0.7151 |
+| assist2017 | 10 | ednet | 0.7002* | 0.7174* | 0.7257* | 0.6577 | 0.7007 | 0.7289 | n/a | n/a | 0.7051 |
+| assist2017 | 10 | junyi | 0.7080* | 0.7034* | 0.6970* | 0.6774 | 0.6090 | 0.6889 | n/a | n/a | 0.6806 |
+| assist2017 | 10 | indomain | 0.6834* | 0.6644* | 0.6783* | 0.7297 | 0.6557 | 0.7211 | n/a | n/a | 0.6888 |
+| ednet | 5 | scratch | 0.7029* | 0.6623* | 0.5238* | 0.6342* | 0.5285* | 0.5275* | 0.5185* | 0.5196* | 0.5965 |
+| ednet | 5 | indomain | 0.6834* | 0.6949* | 0.6970* | 0.6118* | 0.5172* | 0.7156* | 0.7110* | 0.7047* | 0.6533 |
+| ednet | 5 | fromjunyi | 0.6666 | 0.5077 | 0.7025 | 0.5128 | 0.6132 | 0.5371 | 0.5230 | 0.6797 | 0.5900 |
+| ednet | 5 | fromassist | 0.5122 | 0.5164 | 0.6053 | 0.5480 | 0.5218 | 0.5123 | 0.5364 | 0.5130 | 0.5360 |
+| ednet | 10 | scratch | 0.5378* | 0.5124* | 0.7183* | 0.5180* | 0.5977* | 0.5264* | 0.6752* | 0.6348* | 0.5684 |
+| ednet | 10 | indomain | 0.7261 | 0.7368 | 0.6735 | 0.6817 | 0.6852 | 0.7273 | 0.5861 | 0.5405 | 0.7051 |
+| ednet | 10 | fromjunyi | 0.6867* | 0.6459* | 0.7214* | 0.6846* | 0.7311* | 0.5719* | 0.7302* | 0.7106* | 0.6736 |
+| ednet | 10 | fromassist | 0.5463 | 0.5229 | 0.6912 | 0.5043 | 0.7460 | 0.7475 | 0.6456 | 0.5114 | 0.6264 |
+| junyi | 5 | scratch | 0.5788 | 0.5661 | 0.5676 | 0.5750 | 0.5911 | 0.5755 | n/a | n/a | 0.5757 |
+| junyi | 5 | fromednet | 0.5461 | 0.5795 | 0.5862 | 0.5686 | 0.5838 | 0.5802 | n/a | n/a | 0.5741 |
+| junyi | 5 | indomain | 0.6228 | 0.5998 | 0.6011 | 0.6116 | 0.6204 | 0.6051 | n/a | n/a | 0.6101 |
+| junyi | 5 | fromassist | 0.5813 | 0.5692 | 0.5734 | 0.5764 | 0.5842 | 0.5808 | n/a | n/a | 0.5776 |
+| junyi | 10 | scratch | 0.5933 | 0.5674 | 0.5812 | 0.5732 | 0.5809 | 0.5925 | n/a | n/a | 0.5814 |
+| junyi | 10 | fromednet | 0.5998 | 0.5922 | 0.5886 | 0.5904 | 0.5948 | 0.5919 | n/a | n/a | 0.5930 |
+| junyi | 10 | indomain | 0.6259 | 0.6087 | 0.6240 | 0.6170 | 0.6293 | 0.6222 | n/a | n/a | 0.6212 |
+| junyi | 10 | fromassist | 0.5999 | 0.5770 | 0.5833 | 0.5867 | 0.5952 | 0.6020 | n/a | n/a | 0.5907 |
+
+Definitions. A gain is the test AUC of the pretrained condition minus scratch at the same seed. The
+sign of a pair on dropout is + or - only when K = 5 and K = 10 both have it, else 0; KT and
+next-skill signs are read from the intervals printed in 2.1 and 2.2. "Same direction" needs three +
+or three -, "opposite" needs one + and one -, the rest is "not settled" (design, outcome 2).
+Interval: analysis/intervals.py boot_ci over seeds. Against section 8. In-domain pretraining stays
+below scratch on ASSIST2017 at K = 5 and 10 with six seeds (0 of 6 and 1 of 6 positive; 15.13 had 0
+of 3 at both). The in-domain gain on Junyi stays above zero at both K with six seeds. On EdNet the
+in-domain reading depends on the seeds: on the six primary seeds it spans zero at K = 5 and is above
+zero at K = 10, on all eight it is above zero at K = 5 and spans zero at K = 10; on eight seeds the
+two cells that clear are the two of section 8. The outcome 5 table counts 13 of the 64 EdNet runs
+with test AUC at or below 0.5200 and none on the other two targets. By best validation AUC it counts
+11. A failed scratch run inflates the gain at its seed: at K = 10 these are seeds 1 and 3, inside
+the primary six, and at K = 5 seeds 6 and 7, the only two seeds added when the in-domain interval
+moves from spanning zero to above zero. In the one outcome 3 cell where the KT order carries, 5 of
+the 12 pretrained runs are at or below 0.5200. Outcome 6 repeats 24 recorded Junyi runs that had no
+determinism flags, and all are equal at 4 dp. Post hoc, not a design outcome: of the 31 values that
+the 8.2 table holds for the four EdNet cells rerun here, 25 are equal; the other six are fromassist
+K = 5 seeds 3 and 5, fromassist K = 10 seeds 4, 5 and 7, and indomain K = 10 seed 1, with absolute
+differences from 0.0093 to 0.1630; five of the six (all but fromassist K = 5 seed 3) are not among
+the disagreeing copies listed in 8.2. Known in advance (design): two of the 18 contrasts (EdNet
+in-domain K = 5 and Junyi to EdNet K = 10, reused runs) and the readings of two of the 9 pairs
+(ASSIST2017 to Junyi, opposite; EdNet in-domain, not settled) were fixed by recorded values before
+the runs and are not new evidence. Also post hoc: with next-skill read on top-1, which the design
+does not do, the rule of outcome 2 gives 0 pairs in the same direction, 3 opposite and 6 not
+settled. Limits (design): 18 intervals without a multiplicity correction on six seeds, hence the
+strict count. The nine pairs share targets and sources, so no test is run on the counts. Needing two
+intervals makes a 0 more likely on dropout than on the other tasks. The cohorts differ: dropout
+trains on the full training split, KT and next-skill on 3,000 learners on EdNet and Junyi.
+Attention, input length, batch size, epochs, the checkpoint rule and determinism differ as well, so
+a sign difference cannot be assigned to the task itself. The dropout label is the bottom quartile of
+total interactions (15.15). Nothing here explains a negative gain or a failed run. Four other
+datasets have no dropout or next-skill runs. Sections 2 and 8 are not edited. Claims and framing for
+Paper E are Prof. Hazra's.
+
+_Read: on six matched seeds, 6 of 18 dropout gains are wholly above zero, 3 wholly below and 9
+inconclusive; in 6 of 18 the interval excludes zero and all seeds agree in sign. In-domain
+pretraining raises dropout AUC on Junyi (+0.0345 [+0.0309, +0.0387] at K = 5 and +0.0398 [+0.0343,
++0.0448] at K = 10, 6 of 6 each) and lowers it on ASSIST2017 (-0.0333 [-0.0430, -0.0243], 0 of 6,
+and -0.0264 [-0.0455, -0.0048], 1 of 6). By the design's rule the three tasks agree in direction for
+1 of 9 target and source pairs (Junyi in-domain), are opposite for 2 and are not settled for 6. The
+two opposite pairs are ASSIST2017 in-domain, above zero on KT and next-skill and below zero on
+dropout, and ASSIST2017 to Junyi, below zero on KT and above zero on next-skill; the second becomes
+not settled when next-skill is read on macro-top-1 (1 opposite, 7 not settled). The one agreement
+holds on macro-OVR AUC and macro-top-1 but not on top-1, where the Junyi in-domain next-skill gain
+is wholly below zero (-0.0013 [-0.0021, -0.0003], 1 of 6). The readings of ASSIST2017 to Junyi and
+of EdNet in-domain were fixed by recorded values before the runs. In all 6 pairs that are not
+settled the dropout sign is 0. The KT source order carries to dropout in 1 of 6 cells (EdNet target,
+K = 5, +0.0540 [+0.0013, +0.1072], 4 of 6), is reversed in 0 and is inconclusive in 5. Runs with
+test AUC at or below 0.5200 occur on EdNet only, in 6 of its 8 cells, so the EdNet gains are read
+with the outcome 5 table beside them. The tasks also differ in cohort and settings, so a difference
+in sign is not evidence about the task alone._

@@ -1,6 +1,6 @@
 # Paper C: trajectories, compute, Quick-Tune, multi-fidelity and selective trust
 
-Generated from RESULTS.md (md5 242867eaefbeb209a092d580666848d1) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 d03aed0c0ff86e96aa0145d94fd483ee) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 12.22: 6392724f81af44ab39099997ca3282d3
 - 12.23: 93b91e8062ad824a3ccfde33ef9b5980
@@ -15,7 +15,7 @@ Generated from RESULTS.md (md5 242867eaefbeb209a092d580666848d1) by tools/split_
 - 12.34: 3a4b5108ff64cfd8a2e98bcdf2432173
 - 15.2: 790b4223bcb977a1dc097691ce348e27
 - 15.7: 1976822dc878fc4fb0450d5c7f7495ec
-- 15.20: 2a97a7a7e6f9936dfedc394190c700f0
+- 15.20: e49852849dc32077d2cfeb119038d98c
 
 ---
 
@@ -2407,3 +2407,4 @@ pairs with a full-data match, the informed variant costs more, with an interval 
 11.76, recorded 9.30). Selective trust still follows almost no Quick-Tune decision (0 to 3 of 90 at
 t = 0). These are changes of point values and of intervals read one at a time; no interval was
 computed for the difference between the two forms._
+
