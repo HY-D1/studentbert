@@ -1,6 +1,6 @@
 # Paper B: reliable transfer guidance (estimators, warning signal, fresh-seed validation)
 
-Generated from RESULTS.md (md5 d03aed0c0ff86e96aa0145d94fd483ee) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 f30868177a764569a96700339315328b) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 12.3: a990d4030a606f0669466ec1b8ceb3c4
 - 12.4: 9c1bf912b795dbb1c64da6500d423ae1
@@ -49,6 +49,7 @@ Generated from RESULTS.md (md5 d03aed0c0ff86e96aa0145d94fd483ee) by tools/split_
 - 14.22: 933e270e20cb394fc3aad9c80dfee431
 - 14.23: d4afe7e69e36c6342a13f9978a87431f
 - 14.24: 75fd609f656a96ed5508f087835bfed3
+- 14.25: cc1598550a4cb2e253ffa1fe7ee2ab33
 - 15.1: ef8cf9fcf91f18ccd8c98c3287b171fc
 - 15.6: bb52bb11ca7377b51f9a6b4f0bee0f77
 - 15.9: d1055ddbc255603b793d6b41cafb3f08
@@ -5111,6 +5112,343 @@ E1 design nor amendment 3 names it, and 14.23 does not label it. Its diagnostics
 Part A2 report and its review were read are post hoc. The table checks quotes, not commit order:
 each pre-specified and post hoc class rests on the commit order its section states, and the
 descriptive row rests on the E1 design and amendment 3, which do not name the count._
+
+### 14.25 C4. Learning-rate sweep on the NLP benchmark (run-based fine-tuned gold)
+
+Task: Prof. Hazra (task list of 2026-11-30, Paper B, C4): a learning-rate sweep for all
+source-target pairs with 3 learning rates, and whether the fine-tuned gold ranking changes. 14.11
+covers knowledge tracing only; this section covers the NLP benchmark. Harry decided on 2026-12-23 to
+run it. Design: docs/paperB_b9_c4_nlp_design.md (commit da06606, 2026-12-23), committed before the
+pilot gate, the generator, the analysis and their tests (commit e943b3e, 2026-12-23). Evidence
+class: pre-specified; the references built from the 12.29 runs are descriptive. The published NLP
+gold cannot be rerun, so the golds here are our own deterministic fine-tunes at 1.5e-5, 5e-5 and
+1.5e-4: 7 encoders, 5 tasks, 2 inputs, seeds 42, 1, 2, and seeds 3, 4, 5 at 5e-5 as the seed-noise
+reference (840 runs). The 21 pilot runs passed the gate (pilot_gate.md); the gate prints no accuracy
+and no ranking. Amendment 1 (docs/paperB_b9_c4_nlp_amendment1.md, commit 0d3c157, 2026-12-25),
+committed after the campaign had started and before any of its results was read, lets a run that
+stopped on a storage error before training be resubmitted once. Runs: 840 GPU runs in 303 jobs (301
+planned and 2 resubmitted), 2026-12-23 to 2026-12-25, one v100-sxm2 per job, every job COMPLETED in
+sacct; no run is a listed failure. 2 runs stopped once in load_dataset() with OSError: [Errno 116]
+Stale file handle, before the first epoch, and were resubmitted once under Amendment 1, before the
+report was written; both finished. They are twitter-roberta-base on rte mean at 1.5e-5, seed 42 (job
+12900972, then 12919316), found before the amendment, and biobert-v1.1 on rte cls at 5e-5, seed 2
+(job 12921274, then 12922070), found after it. Report: job 12923053.
+
+Files (md5): docs/paperB_b9_c4_nlp_design.md 35ca007b1b544d3b98ec78fb042f857d,
+docs/paperB_b9_c4_nlp_amendment1.md 7a6ee0ff17ec81f325da75fcd0402f2f,
+analysis/paperB_b9_pilot_gate.py 75177c820d9771bd72544721280d6895,
+tests/test_paperB_b9_pilot_gate.py 1376930c36d51c5540d2b4b1f9d1d2da,
+analysis/paperB_b9_nlp_lr_sweep.py d121f2228f6481774051c6a1d8ab4819,
+tests/test_paperB_b9_nlp_lr_sweep.py f8798b477d928912f5e5010c3822f01d,
+slurm/generators/gen_b9_nlp_lr_jobs.sh 9475e745965abe4546eb10ab0c2c7ec7, tools/run_finish_all.sh
+6acc6567cba53a2b9599fdd2684d1ca7, scripts/task4_early_ft.py 9c87a401c955fc90aca772e5c17cbf08,
+scripts/task4_early_ft_det.py 9a6487a5ec294ea2b50b77b6d471fa73, analysis/task4_evaluate.py
+bcb74e0ded1b80212dba8e2a3b9d71b5, analysis/paperB_c4_lr_sweep.py 9ad747fb86114845430d3eaa5eac25e7,
+analysis/intervals.py 967f98569941d0c66223244dd6698543, analysis/paperB_stats.py
+ac3eefdebfc1b37130fc8a3374f6fe49, pilot_gate.md 52b3b627878cba47f3f0af17d4e453ed,
+nlp_lr_sweep_values.tsv 5378abdb25a8c498b45492f9e25b5e51, report nlp_lr_sweep.md
+94cf8aa4151b62a0ab2e3b68c755cc4b.
+
+Recorded lines this concerns, quoted (section in brackets):
+
+- (14.2) "| NLP | hscore | gap_frozen_minus_tuned |  | +0.4583 [+0.2429, +0.6655]; +0.3720 to +0.5551 | 5 | 30 |"
+- (14.2) "| NLP | logme | gap_frozen_minus_tuned |  | +0.4440 [+0.2524, +0.5643]; +0.4092 to +0.5372 | 5 | 30 |"
+- (14.11) "(label()). Limits: knowledge tracing only (NLP is out of the design's scope); the tuned gold is a"
+
+Report by analysis/paperB_b9_nlp_lr_sweep.py, headings lowered, the title to ####:
+
+#### Paper B B9: C4 learning-rate sweep on the NLP benchmark (docs/paperB_b9_c4_nlp_design.md)
+
+840 runs, value: validation accuracy after epoch 10 in points. Intervals: 20000 resamples of the 5 tasks, random.Random(0), equal-tail 95%.
+
+Inputs and code (md5): task4_scores.jsonl 9dfe5d930681ec04d79cb52c149bbc4e, bassignana2022_table2.tsv 62dee49cdd471e280430885e28d6dd9d, 12.29 manifest b9301dfc082b1e045459546c26521f56, docs/paperB_b9_c4_nlp_design.md 35ca007b1b544d3b98ec78fb042f857d, scripts/task4_early_ft.py 9c87a401c955fc90aca772e5c17cbf08, scripts/task4_early_ft_det.py 9a6487a5ec294ea2b50b77b6d471fa73, scripts/task4_extract.py ba2d74375ac4e58924838e11bb457b4e, src/rounding.py e1e87995288c37c6fe896e7fc2b28085, tools/compare_ft_epochs.py 16fbc8a6b27de3bec529729e1dec032e, tools/ft_rerun_gap.py efcf95e7f1350328ae1edbc62eeb0f94, tools/ft_rerun_gap_s2.py a4ab591f3c8549dfcf6e22d87967adaf, analysis/build_transfer_benchmark.py ca042b4d9df9b9c5ea73bb787ec95314, analysis/evaluate_estimators.py 932d47edb25ee618c9af0b241e77eb22, analysis/finetune_trajectories.py 07ecf82208ecfe8296952b8fd186b8e2, analysis/intervals.py 967f98569941d0c66223244dd6698543, analysis/inventory_runs.py f8db80af74487c9aafe8890bdf2149fc, analysis/lodo_regime.py 0ad19e0fe300e5abf29e205df9d529bf, analysis/nlp_budget_extension.py 39d08a0959e4f99f5c01510912b2b840, analysis/paired_bootstrap_objective.py c5949e51867c7a6f0450bc52f46a1338, analysis/paperB_b9_pilot_gate.py 75177c820d9771bd72544721280d6895, analysis/paperB_c1_skill_table.py 8d97cfa3f70ff8be48a2cb68b0410224, analysis/paperB_c4_lr_sweep.py 9ad747fb86114845430d3eaa5eac25e7, analysis/paperB_stats.py ac3eefdebfc1b37130fc8a3374f6fe49, analysis/regret_compute.py fd4288700ffd9af74fe92911371935ae, analysis/reversal_table.py 6f56ff64bd2bc6b86637c4a8eb464b51, analysis/selective_trust.py 561f9d471f9df4686c35bf6f5c7129a0, analysis/task4_ceiling.py b6c823404ae81070a38f398e326753ca, analysis/task4_evaluate.py bcb74e0ded1b80212dba8e2a3b9d71b5, analysis/warning_metrics.py fb52474862374e4eadc13f2890ac21cb.
+
+Checks passed: the published gold reproduces the 16 NLP H-score and LogME rows of RESULTS.md 14.2; the 12.29 runs have the pinned manifest; every finished run has its rate, the determinism settings, the GPU type, library versions, 10 epochs and the data md5s of its 12.29 run.
+
+#### Outcome 1: rankings at each rate against 5e-5 (three-seed means, seeds 42, 1, 2)
+
+| setting | gold | top-1 | top-1 at 5e-5 | Kendall tau-b | Spearman | same top-1 | seed-noise tau-b | ranking changes |
+|---|---|---|---|---|---|---|---|---|
+| agnews cls | 1.5e-5 | roberta-base | roberta-base | +0.9048 | +0.9643 | yes | +0.7143 | no |
+| agnews mean | 1.5e-5 | twitter-roberta-base | twitter-roberta-base | +0.9048 | +0.9643 | yes | +0.6190 | no |
+| mnli cls | 1.5e-5 | roberta-base | roberta-base | +1.0000 | +1.0000 | yes | -0.0476 | no |
+| mnli mean | 1.5e-5 | roberta-base | roberta-base | +0.9048 | +0.9643 | yes | +0.8095 | no |
+| qnli cls | 1.5e-5 | roberta-base | twitter-roberta-base | +0.8095 | +0.8929 | no | +0.7143 | yes |
+| qnli mean | 1.5e-5 | roberta-base | roberta-base | +0.8095 | +0.8929 | yes | +0.8095 | no |
+| rte cls | 1.5e-5 | roberta-base | bert-base-uncased | -0.0476 | -0.1429 | no | +0.4286 | yes |
+| rte mean | 1.5e-5 | roberta-base | roberta-base | +0.4286 | +0.5357 | yes | +0.2381 | no |
+| airline cls | 1.5e-5 | twitter-roberta-base | twitter-roberta-base | +0.9048 | +0.9643 | yes | +0.7143 | no |
+| airline mean | 1.5e-5 | twitter-roberta-base | twitter-roberta-base | +0.8095 | +0.9286 | yes | +0.8095 | no |
+| agnews cls | 1.5e-4 | distilbert-base-uncased | roberta-base | +0.3904 | +0.5766 | no | +0.7143 | yes |
+| agnews mean | 1.5e-4 | distilbert-base-uncased | twitter-roberta-base | -0.1502 | -0.2182 | no | +0.6190 | yes |
+| mnli cls | 1.5e-4 | bert-base-uncased | roberta-base | -0.2928 | -0.4144 | no | -0.0476 | yes |
+| mnli mean | 1.5e-4 | bert-base-uncased | roberta-base | -0.2381 | -0.3214 | no | +0.8095 | yes |
+| qnli cls | 1.5e-4 | distilbert-base-uncased | twitter-roberta-base | -0.6831 | -0.7568 | no | +0.7143 | yes |
+| qnli mean | 1.5e-4 | distilbert-base-uncased | roberta-base | -0.5143 | -0.5930 | no | +0.8095 | yes |
+| rte cls | 1.5e-4 | biobert-v1.1 | bert-base-uncased | +0.6172 | +0.7783 | no | +0.4286 | yes |
+| rte mean | 1.5e-4 | biobert-v1.1 | roberta-base | -0.0976 | -0.1802 | no | +0.2381 | yes |
+| airline cls | 1.5e-4 | distilbert-base-uncased | twitter-roberta-base | +0.3944 | +0.5714 | no | +0.7143 | yes |
+| airline mean | 1.5e-4 | distilbert-base-uncased | twitter-roberta-base | -0.0563 | -0.0197 | no | +0.8095 | yes |
+
+- Ranking changes at 1.5e-5: 2 of 10 settings (qnli cls, rte cls); undetermined: none; not computed: none. By task: agnews 0 of 2, mnli 0 of 2, qnli 1 of 2, rte 1 of 2, airline 0 of 2. The two halves of the seed-noise reference have a different top-1 in 4 of 10 settings.
+- Ranking changes at 1.5e-4: 10 of 10 settings (agnews cls, agnews mean, mnli cls, mnli mean, qnli cls, qnli mean, rte cls, rte mean, airline cls, airline mean); undetermined: none; not computed: none. By task: agnews 2 of 2, mnli 2 of 2, qnli 2 of 2, rte 2 of 2, airline 2 of 2. The two halves of the seed-noise reference have a different top-1 in 4 of 10 settings.
+
+References at 5e-5. Seed noise: seeds 42, 1, 2 against 3, 4, 5. The two 12.29 columns are descriptive; the last compares seeds 42, 1, 2 of 12.29 with those of this campaign.
+
+| setting | seed noise: tau-b | Spearman | same top-1 | 12.29 seed noise: tau-b | Spearman | same top-1 | 12.29 against this campaign: tau-b | Spearman | same top-1 |
+|---|---|---|---|---|---|---|---|---|---|
+| agnews cls | +0.7143 | +0.8571 | yes | +0.8783 | +0.9550 | no | +0.8095 | +0.8929 | yes |
+| agnews mean | +0.6190 | +0.7500 | no | +0.6190 | +0.7857 | no | +0.9048 | +0.9643 | yes |
+| mnli cls | -0.0476 | -0.2857 | no | +0.3333 | +0.2143 | no | +1.0000 | +1.0000 | yes |
+| mnli mean | +0.8095 | +0.9286 | yes | +0.4286 | +0.2500 | no | +1.0000 | +1.0000 | yes |
+| qnli cls | +0.7143 | +0.8571 | no | +0.6190 | +0.8214 | yes | +0.5238 | +0.6786 | no |
+| qnli mean | +0.8095 | +0.9286 | yes | +0.6190 | +0.8214 | yes | +0.9048 | +0.9643 | yes |
+| rte cls | +0.4286 | +0.4286 | yes | +0.3333 | +0.4286 | yes | +0.9048 | +0.9643 | yes |
+| rte mean | +0.2381 | +0.3929 | no | +0.6190 | +0.7857 | yes | +0.8095 | +0.8929 | yes |
+| airline cls | +0.7143 | +0.8571 | yes | +0.8095 | +0.8929 | yes | +0.9048 | +0.9643 | yes |
+| airline mean | +0.8095 | +0.9286 | yes | +0.4286 | +0.4286 | yes | +0.6190 | +0.6429 | yes |
+
+#### Outcome 2: tuned gold (rate chosen leave-one-seed-out) against 5e-5, seeds 42, 1, 2
+
+| setting | gold | top-1 | top-1 at 5e-5 | Kendall tau-b | Spearman | same top-1 | seed-noise tau-b | ranking changes |
+|---|---|---|---|---|---|---|---|---|
+| agnews cls | tuned | roberta-base | roberta-base | +0.8095 | +0.9286 | yes | +0.7143 | no |
+| agnews mean | tuned | twitter-roberta-base | twitter-roberta-base | +0.8095 | +0.8929 | yes | +0.6190 | no |
+| mnli cls | tuned | roberta-base | roberta-base | +1.0000 | +1.0000 | yes | -0.0476 | no |
+| mnli mean | tuned | roberta-base | roberta-base | +0.9048 | +0.9643 | yes | +0.8095 | no |
+| qnli cls | tuned | roberta-base | twitter-roberta-base | +0.8095 | +0.8929 | no | +0.7143 | yes |
+| qnli mean | tuned | roberta-base | roberta-base | +0.9048 | +0.9643 | yes | +0.8095 | no |
+| rte cls | tuned | roberta-base | bert-base-uncased | +0.1429 | +0.0357 | no | +0.4286 | yes |
+| rte mean | tuned | roberta-base | roberta-base | +0.5238 | +0.6786 | yes | +0.2381 | no |
+| airline cls | tuned | twitter-roberta-base | twitter-roberta-base | +0.9048 | +0.9643 | yes | +0.7143 | no |
+| airline mean | tuned | twitter-roberta-base | twitter-roberta-base | +0.8095 | +0.9286 | yes | +0.8095 | no |
+
+- Ranking changes for the tuned gold: 2 of 10 settings (qnli cls, rte cls); undetermined: none; not computed: none. By task: agnews 0 of 2, mnli 0 of 2, qnli 1 of 2, rte 1 of 2, airline 0 of 2. The two halves of the seed-noise reference have a different top-1 in 4 of 10 settings.
+- Leave-one-seed-out choices: 1.5e-5 178, 5e-5 32, 1.5e-4 0 (of 210).
+- In-sample choices (highest three-seed mean): 1.5e-5 61, 5e-5 9, 1.5e-4 0 (of 70).
+
+Means in points. The choices are for held-out seeds 42, 1, 2. On rte and airline every seed scores the same validation rows, so there the choice is in-sample with respect to rows.
+
+| setting | encoder | 1.5e-5 | 5e-5 | 1.5e-4 | 5e-5, seeds 3, 4, 5 | tuned | choices | in-sample choice | choice rows |
+|---|---|---|---|---|---|---|---|---|---|
+| agnews cls | bert-base-uncased | 91.7500 | 91.6833 | 25.1500 | 91.7833 | 91.4167 | 5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| agnews cls | roberta-base | 92.4167 | 91.8667 | 32.3667 | 91.8000 | 92.4167 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| agnews cls | distilbert-base-uncased | 91.8500 | 91.7500 | 88.2333 | 91.0000 | 91.6833 | 1.5e-5, 5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| agnews cls | Bio_ClinicalBERT | 89.9833 | 89.5500 | 25.2000 | 89.2333 | 88.9667 | 1.5e-5, 5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| agnews cls | biobert-v1.1 | 91.1167 | 91.0833 | 25.2000 | 90.0667 | 90.7833 | 5e-5, 5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| agnews cls | twitter-roberta-base | 92.1500 | 91.7333 | 25.5833 | 91.5167 | 92.1500 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| agnews cls | scibert_scivocab_uncased | 91.0667 | 90.0333 | 29.6333 | 89.8833 | 91.0667 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| agnews mean | bert-base-uncased | 92.2833 | 91.5333 | 25.5833 | 91.7500 | 92.2833 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| agnews mean | roberta-base | 92.2333 | 91.3667 | 25.2500 | 92.2667 | 92.2333 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| agnews mean | distilbert-base-uncased | 91.5333 | 91.1667 | 89.1333 | 91.3167 | 91.0000 | 1.5e-5, 5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| agnews mean | Bio_ClinicalBERT | 89.5000 | 89.7000 | 25.5833 | 88.9333 | 89.3500 | 5e-5, 1.5e-5, 5e-5 | 5e-5 | drawn per seed |
+| agnews mean | biobert-v1.1 | 90.6167 | 90.3333 | 25.2000 | 90.5500 | 90.6167 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| agnews mean | twitter-roberta-base | 92.3667 | 92.0333 | 25.1500 | 91.2667 | 92.3667 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| agnews mean | scibert_scivocab_uncased | 91.4167 | 89.8000 | 25.2000 | 89.3500 | 91.4167 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| mnli cls | bert-base-uncased | 73.2667 | 71.9500 | 62.8167 | 71.3833 | 73.2667 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| mnli cls | roberta-base | 80.8667 | 78.8167 | 34.1000 | 62.6000 | 80.8667 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| mnli cls | distilbert-base-uncased | 66.1833 | 66.3500 | 56.4500 | 65.1833 | 65.7833 | 1.5e-5, 5e-5, 1.5e-5 | 5e-5 | drawn per seed |
+| mnli cls | Bio_ClinicalBERT | 68.3667 | 67.4667 | 50.5167 | 68.3500 | 68.3667 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| mnli cls | biobert-v1.1 | 72.5667 | 71.2500 | 61.9000 | 70.2667 | 72.5667 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| mnli cls | twitter-roberta-base | 78.3500 | 77.2833 | 34.1000 | 61.7000 | 78.3500 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| mnli cls | scibert_scivocab_uncased | 69.8667 | 68.8667 | 41.6167 | 67.4000 | 69.8667 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| mnli mean | bert-base-uncased | 71.1167 | 70.5167 | 61.6833 | 70.8500 | 71.1167 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| mnli mean | roberta-base | 80.8167 | 77.6167 | 34.9833 | 77.4500 | 80.8167 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| mnli mean | distilbert-base-uncased | 66.2167 | 65.7333 | 60.1333 | 66.4000 | 66.2167 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| mnli mean | Bio_ClinicalBERT | 67.7000 | 67.4167 | 43.5000 | 68.2167 | 67.2667 | 1.5e-5, 5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| mnli mean | biobert-v1.1 | 72.7333 | 70.1667 | 41.7667 | 71.1000 | 72.7333 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| mnli mean | twitter-roberta-base | 78.5500 | 77.5167 | 34.1167 | 76.8167 | 78.5500 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| mnli mean | scibert_scivocab_uncased | 70.2167 | 68.2333 | 32.8333 | 68.0833 | 70.2167 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| qnli cls | bert-base-uncased | 85.8167 | 84.8667 | 66.0333 | 85.9833 | 85.8167 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| qnli cls | roberta-base | 88.2667 | 84.0333 | 49.4000 | 86.6000 | 88.2667 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| qnli cls | distilbert-base-uncased | 80.8833 | 80.2333 | 73.8000 | 81.1667 | 79.9000 | 1.5e-5, 1.5e-5, 5e-5 | 1.5e-5 | drawn per seed |
+| qnli cls | Bio_ClinicalBERT | 82.3167 | 81.5500 | 66.1500 | 82.2333 | 82.3167 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| qnli cls | biobert-v1.1 | 85.7333 | 83.5333 | 49.4333 | 84.5833 | 85.7333 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| qnli cls | twitter-roberta-base | 86.2000 | 85.4833 | 49.4000 | 85.5000 | 86.2000 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| qnli cls | scibert_scivocab_uncased | 83.5833 | 82.3833 | 50.1000 | 82.9333 | 83.5833 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| qnli mean | bert-base-uncased | 85.6833 | 83.7000 | 58.5667 | 85.2333 | 85.6833 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| qnli mean | roberta-base | 88.0667 | 85.7833 | 49.4000 | 87.2833 | 88.0667 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| qnli mean | distilbert-base-uncased | 81.3667 | 79.8000 | 64.0667 | 80.8167 | 81.3667 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| qnli mean | Bio_ClinicalBERT | 81.1000 | 81.5833 | 58.6667 | 81.5000 | 81.5833 | 5e-5, 5e-5, 5e-5 | 5e-5 | drawn per seed |
+| qnli mean | biobert-v1.1 | 85.4000 | 82.6333 | 50.1000 | 83.4667 | 85.4000 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| qnli mean | twitter-roberta-base | 87.5000 | 85.4833 | 49.4000 | 84.9333 | 87.5000 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | drawn per seed |
+| qnli mean | scibert_scivocab_uncased | 82.1167 | 81.0500 | 49.4000 | 82.3667 | 80.8500 | 1.5e-5, 1.5e-5, 5e-5 | 1.5e-5 | drawn per seed |
+| rte cls | bert-base-uncased | 64.5006 | 69.4344 | 57.2804 | 67.1480 | 69.4344 | 5e-5, 5e-5, 5e-5 | 5e-5 | in-sample |
+| rte cls | roberta-base | 76.7750 | 56.3177 | 52.7076 | 66.9073 | 76.7750 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | in-sample |
+| rte cls | distilbert-base-uncased | 61.2515 | 58.6041 | 52.5872 | 60.2888 | 61.2515 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | in-sample |
+| rte cls | Bio_ClinicalBERT | 62.3345 | 62.8159 | 54.2720 | 61.8532 | 61.7329 | 5e-5, 1.5e-5, 5e-5 | 5e-5 | in-sample |
+| rte cls | biobert-v1.1 | 64.3803 | 64.7413 | 58.9651 | 65.8243 | 64.0193 | 5e-5, 1.5e-5, 5e-5 | 5e-5 | in-sample |
+| rte cls | twitter-roberta-base | 67.1480 | 60.7702 | 52.7076 | 59.5668 | 67.1480 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | in-sample |
+| rte cls | scibert_scivocab_uncased | 61.4922 | 63.2972 | 52.7076 | 64.1396 | 63.2972 | 5e-5, 5e-5, 5e-5 | 5e-5 | in-sample |
+| rte mean | bert-base-uncased | 61.3718 | 63.0566 | 53.7906 | 62.5752 | 63.0566 | 5e-5, 5e-5, 5e-5 | 5e-5 | in-sample |
+| rte mean | roberta-base | 75.4513 | 68.7124 | 52.7076 | 62.4549 | 75.4513 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | in-sample |
+| rte mean | distilbert-base-uncased | 60.8905 | 60.7702 | 52.3466 | 58.8448 | 59.8075 | 5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | in-sample |
+| rte mean | Bio_ClinicalBERT | 61.7329 | 60.4091 | 54.1516 | 59.8075 | 61.7329 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | in-sample |
+| rte mean | biobert-v1.1 | 63.4176 | 62.2142 | 57.6414 | 62.9362 | 61.6125 | 1.5e-5, 1.5e-5, 5e-5 | 1.5e-5 | in-sample |
+| rte mean | twitter-roberta-base | 68.2310 | 62.3345 | 52.7076 | 58.7244 | 68.2310 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | in-sample |
+| rte mean | scibert_scivocab_uncased | 64.8616 | 61.4922 | 55.3550 | 61.4922 | 64.8616 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | in-sample |
+| airline cls | bert-base-uncased | 85.0182 | 84.4490 | 68.6931 | 83.5383 | 85.0182 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | in-sample |
+| airline cls | roberta-base | 84.8588 | 84.3124 | 62.5000 | 83.6521 | 84.8588 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | in-sample |
+| airline cls | distilbert-base-uncased | 84.5628 | 83.7659 | 80.0091 | 82.5820 | 84.5628 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | in-sample |
+| airline cls | Bio_ClinicalBERT | 82.8324 | 81.8761 | 62.5000 | 80.9426 | 82.8324 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | in-sample |
+| airline cls | biobert-v1.1 | 81.3980 | 81.4435 | 62.5000 | 81.9444 | 80.9426 | 5e-5, 1.5e-5, 1.5e-5 | 5e-5 | in-sample |
+| airline cls | twitter-roberta-base | 86.0428 | 84.6767 | 68.0100 | 84.9044 | 86.0428 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | in-sample |
+| airline cls | scibert_scivocab_uncased | 81.9444 | 81.2842 | 62.5000 | 81.5801 | 81.9444 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | in-sample |
+| airline mean | bert-base-uncased | 84.1985 | 84.0164 | 66.5756 | 83.8115 | 84.1985 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | in-sample |
+| airline mean | roberta-base | 85.4736 | 83.7659 | 62.5000 | 84.5856 | 85.4736 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | in-sample |
+| airline mean | distilbert-base-uncased | 83.9936 | 83.3333 | 80.3962 | 83.2423 | 83.9936 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | in-sample |
+| airline mean | Bio_ClinicalBERT | 83.1967 | 82.8097 | 62.5000 | 82.1949 | 82.5820 | 5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | in-sample |
+| airline mean | biobert-v1.1 | 81.7851 | 81.1931 | 62.5000 | 80.7377 | 81.7851 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | in-sample |
+| airline mean | twitter-roberta-base | 85.8379 | 84.4035 | 62.5000 | 84.6767 | 85.8379 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | in-sample |
+| airline mean | scibert_scivocab_uncased | 81.8534 | 80.9654 | 63.4335 | 81.4663 | 81.8534 | 1.5e-5, 1.5e-5, 1.5e-5 | 1.5e-5 | in-sample |
+
+#### Outcome 3: Paper B NLP headline numbers with the gold replaced
+
+Each cell: value [95% equal-tail cluster-bootstrap interval over tasks]; leave-one-task-out range. Regret in points. (c) against (b) isolates the rate; (b) against (a) is the protocol difference (sample size, epochs, schedule, validation rows, seeds), not the rate.
+
+| gold | estimator | quantity | count | value | interval | settings | rankings |
+|---|---|---|---|---|---|---|---|
+| (a) published | hscore | rho_tuned |  | +0.3429 [+0.1655, +0.6286]; +0.2098 to +0.3973 | excludes zero | 10 of 10 | 30 of 30 |
+| (a) published | hscore | top1 | 10/30 | 0.3333 [0.0333, 0.7000]; 0.1667 to 0.4167 |  | 10 of 10 | 30 of 30 |
+| (a) published | hscore | regret |  | 2.70 [1.04, 4.15]; 2.16 to 3.37 |  | 10 of 10 | 30 of 30 |
+| (a) published | hscore | gap_frozen_minus_tuned |  | +0.4583 [+0.2429, +0.6655]; +0.3720 to +0.5551 | excludes zero | 10 of 10 | 30 of 30 |
+| (a) published | logme | rho_tuned |  | +0.3405 [+0.1643, +0.6083]; +0.2068 to +0.3988 | excludes zero | 10 of 10 | 30 of 30 |
+| (a) published | logme | top1 | 13/30 | 0.4333 [0.1000, 0.7667]; 0.2917 to 0.5417 |  | 10 of 10 | 30 of 30 |
+| (a) published | logme | regret |  | 2.46 [0.68, 4.37]; 1.63 to 3.07 |  | 10 of 10 | 30 of 30 |
+| (a) published | logme | gap_frozen_minus_tuned |  | +0.4440 [+0.2524, +0.5643]; +0.4092 to +0.5372 | excludes zero | 10 of 10 | 30 of 30 |
+| (b) 5e-5 | hscore | rho_tuned |  | +0.5024 [+0.2774, +0.7274]; +0.4271 to +0.5848 | excludes zero | 10 of 10 | 30 of 30 |
+| (b) 5e-5 | hscore | top1 | 7/30 | 0.2333 [0.0000, 0.6333]; 0.0417 to 0.2917 |  | 10 of 10 | 30 of 30 |
+| (b) 5e-5 | hscore | regret |  | 3.72 [0.67, 6.89]; 2.30 to 4.65 |  | 10 of 10 | 30 of 30 |
+| (b) 5e-5 | hscore | gap_frozen_minus_tuned |  | +0.2988 [+0.1774, +0.4262]; +0.2381 to +0.3378 | excludes zero | 10 of 10 | 30 of 30 |
+| (b) 5e-5 | logme | rho_tuned |  | +0.5345 [+0.2690, +0.7595]; +0.4673 to +0.6488 | excludes zero | 10 of 10 | 30 of 30 |
+| (b) 5e-5 | logme | top1 | 9/30 | 0.3000 [0.0000, 0.7000]; 0.1250 to 0.3750 |  | 10 of 10 | 30 of 30 |
+| (b) 5e-5 | logme | regret |  | 2.57 [0.60, 5.10]; 1.33 to 3.21 |  | 10 of 10 | 30 of 30 |
+| (b) 5e-5 | logme | gap_frozen_minus_tuned |  | +0.2500 [+0.0714, +0.4667]; +0.1592 to +0.3125 | excludes zero | 10 of 10 | 30 of 30 |
+| (c) tuned | hscore | rho_tuned |  | +0.5012 [+0.2321, +0.7702]; +0.4077 to +0.6071 | excludes zero | 10 of 10 | 30 of 30 |
+| (c) tuned | hscore | top1 | 10/30 | 0.3333 [0.0333, 0.7000]; 0.1667 to 0.4167 |  | 10 of 10 | 30 of 30 |
+| (c) tuned | hscore | regret |  | 3.17 [0.60, 5.74]; 2.25 to 3.96 |  | 10 of 10 | 30 of 30 |
+| (c) tuned | hscore | gap_frozen_minus_tuned |  | +0.3000 [+0.1369, +0.4726]; +0.2158 to +0.3571 | excludes zero | 10 of 10 | 30 of 30 |
+| (c) tuned | logme | rho_tuned |  | +0.4774 [+0.2143, +0.7321]; +0.3780 to +0.6027 | excludes zero | 10 of 10 | 30 of 30 |
+| (c) tuned | logme | top1 | 9/30 | 0.3000 [0.0000, 0.7000]; 0.1250 to 0.3750 |  | 10 of 10 | 30 of 30 |
+| (c) tuned | logme | regret |  | 3.56 [0.78, 6.35]; 2.40 to 4.45 |  | 10 of 10 | 30 of 30 |
+| (c) tuned | logme | gap_frozen_minus_tuned |  | +0.3071 [+0.1417, +0.5131]; +0.2054 to +0.3661 | excludes zero | 10 of 10 | 30 of 30 |
+
+Gap rule, over the settings complete under both (b) and (c). Difference: (c) minus (b) per ranking.
+
+| estimator | settings | gap (b) | interval | gap (c) | interval | (c) minus (b) | interval |
+|---|---|---|---|---|---|---|---|
+| hscore | 10 of 10 | +0.2988 [+0.1774, +0.4262]; +0.2381 to +0.3378 | excludes zero | +0.3000 [+0.1369, +0.4726]; +0.2158 to +0.3571 | excludes zero | +0.0012 [-0.0464, +0.0500]; -0.0223 to +0.0193 | spans zero: inconclusive |
+| logme | 10 of 10 | +0.2500 [+0.0714, +0.4667]; +0.1592 to +0.3125 | excludes zero | +0.3071 [+0.1417, +0.5131]; +0.2054 to +0.3661 | excludes zero | +0.0571 [-0.0310, +0.1524]; +0.0134 to +0.0893 | spans zero: inconclusive |
+
+- Gap rule (H-score): the gap holds on our fine-tunes at the fixed and at the tuned rate. The published gold's own recipe stays untested.
+
+- Exact ties at the top of (b) (judge() breaks them by model name): none.
+- Exact ties at the top of (c) (judge() breaks them by model name): none.
+
+Bridge: run-based rankings against the published fine-tuned ranking.
+
+| setting | (b): tau-b | Spearman | same top-1 | (c): tau-b | Spearman | same top-1 |
+|---|---|---|---|---|---|---|
+| agnews cls | +0.2381 | +0.2857 | no | +0.0476 | +0.0357 | no |
+| agnews mean | +0.2381 | +0.3929 | no | +0.0476 | +0.1429 | no |
+| mnli cls | +0.8095 | +0.8929 | yes | +0.8095 | +0.8929 | yes |
+| mnli mean | +0.9048 | +0.9643 | yes | +0.8095 | +0.9286 | yes |
+| qnli cls | +0.6190 | +0.7857 | no | +0.8095 | +0.9286 | yes |
+| qnli mean | +0.7143 | +0.8571 | yes | +0.6190 | +0.8214 | yes |
+| rte cls | -0.2381 | -0.2500 | no | +0.4286 | +0.6429 | yes |
+| rte mean | +0.6190 | +0.7857 | yes | +0.9048 | +0.9643 | yes |
+| airline cls | +0.8095 | +0.9286 | yes | +0.9048 | +0.9643 | yes |
+| airline mean | +0.9048 | +0.9643 | yes | +0.9048 | +0.9643 | yes |
+
+#### Outcome 4: run health
+
+Collapsed runs (validation accuracy after epoch 10 at or below val_majority) of the finished runs. They stay in every outcome.
+
+| setting | 1.5e-5, seeds 42, 1, 2 | 5e-5, seeds 42, 1, 2 | 1.5e-4, seeds 42, 1, 2 | 5e-5, seeds 3, 4, 5 |
+|---|---|---|---|---|
+| agnews cls | 0 of 21 | 0 of 21 | 16 of 21 | 0 of 21 |
+| agnews mean | 0 of 21 | 0 of 21 | 18 of 21 | 0 of 21 |
+| mnli cls | 0 of 21 | 0 of 21 | 9 of 21 | 2 of 21 |
+| mnli mean | 0 of 21 | 0 of 21 | 13 of 21 | 0 of 21 |
+| qnli cls | 0 of 21 | 0 of 21 | 14 of 21 | 0 of 21 |
+| qnli mean | 0 of 21 | 0 of 21 | 17 of 21 | 0 of 21 |
+| rte cls | 0 of 21 | 2 of 21 | 13 of 21 | 2 of 21 |
+| rte mean | 0 of 21 | 0 of 21 | 12 of 21 | 2 of 21 |
+| airline cls | 0 of 21 | 0 of 21 | 16 of 21 | 0 of 21 |
+| airline mean | 0 of 21 | 0 of 21 | 16 of 21 | 0 of 21 |
+| all | 0 of 210 | 2 of 210 | 144 of 210 | 6 of 210 |
+
+- Failed runs at 1.5e-5: 0.
+- Failed runs at 5e-5: 0.
+- Failed runs at 1.5e-4: 0.
+- Finished runs with an earlier script error: b9_lr1.5e-5/rte/cardiffnlp__twitter-roberta-base_mean_s42.json (b9_lr1.5e-5_rte_cardiffnlp__twitter-roberta-base_mean_s42-1-2.sbatch_12900972.log: OSError: [Errno 116] Stale file handle); b9_lr5e-5/rte/dmis-lab__biobert-v1.1_cls_s2.json (b9_lr5e-5_rte_dmis-lab__biobert-v1.1_cls_s42-1-2.sbatch_12921274.log: OSError: [Errno 116] Stale file handle).
+- GPU time of the finished runs: 103.65 hours.
+
+Files: nlp_lr_sweep_values.tsv 5378abdb25a8c498b45492f9e25b5e51
+
+Definitions in analysis/paperB_b9_nlp_lr_sweep.py: the value of a run is its validation accuracy
+after epoch 10 in points, an exact fraction of its validation rows (value(), line 78); a ranking
+changes when the top-1 set differs from the 5e-5 one or Kendall tau-b falls below the setting's
+seed-noise tau-b (change(), line 152; changes(), analysis/paperB_c4_lr_sweep.py line 163); the tuned
+rate of a seed is the best on the other two seeds, ties to 5e-5, then 1.5e-5 (tune(), line 167;
+choose(), line 162); the gap rule is gap_reading(), line 331; a run is collapsed at or below its
+majority-class accuracy (collapsed(), line 85) and stays in every outcome. Limits: a run-based gold
+(10,000-example sample, all 2,490 examples on rte, 10 epochs, a constant rate, no warmup, 3 seeds),
+not the published one, whose own recipe stays untested; validation rows only, and on rte and airline
+every seed scores the same rows, so there the rate choice is in-sample with respect to rows, while
+on the other tasks the validation draws of the seeds overlap in part; the seed-noise reference
+changes samples and validation rows that the rate comparison shares (rte keeps its sample, rte and
+airline their rows), which makes 'no change' easier, and the top-1 part of the rule has no noise
+allowance, which makes 'change' easier; the fine-tunes and the estimator scores share training
+samples at seeds 42, 1, 2; one grid and one optimizer; 5 task clusters. How the result enters Paper
+B is Prof. Hazra's decision.
+
+E3 rows (columns and quote rule of 14.24: each quote is one line, once in RESULTS.md outside the E3
+tables and inside its section) for this section and for the two Paper B follow-ups recorded since
+14.24:
+
+| section | part | class | pre-specified | evidence in RESULTS.md |
+|---|---|---|---|---|
+| 14.25 | outcomes 1 to 4 on the new runs | pre-specified (amendment 1 after the campaign started, before any of its results was read) | yes | "class: pre-specified; the references built from the 12.29 runs are descriptive." |
+| 14.25 | references built from the 12.29 runs | descriptive | no | "class: pre-specified; the references built from the 12.29 runs are descriptive." |
+| 15.18 | O1 and O2 | pre-specified | yes | "Evidence class: pre-specified (O3 to O5 descriptive)." |
+| 15.18 | O3 to O5 | descriptive | no | "#### O3 (descriptive): paired difference on the other view and gold" |
+| 15.19 | recomputed numbers and the reading per table | pre-specified (read-outs descriptive) | yes | "##### Against 12.3 (pretrained and practical views)" |
+| 15.19 | order change per ranking | descriptive | no | "The top candidate is the same in 21" |
+
+_Read: by the design's rule the fine-tuned ranking changes on 2 of 10 settings at 1.5e-5 (qnli cls,
+rte cls), on 10 of 10 at 1.5e-4, and on the same 2 of 10 when each encoder's rate is tuned. In both
+of those settings the top-1 encoder changes. On qnli cls only the top-1 part of the rule fires
+(tau-b +0.8095 at 1.5e-5 and tuned, against +0.7143 for the seed reference), and the two halves of
+the 5e-5 runs differ in top-1 there too, as they do in 4 of 10 settings; so by top-1 and tau-b this
+change is no larger than the one between the two halves, which also differ in training sample and
+validation rows. On rte cls both parts fire (tau-b -0.0476 at 1.5e-5 and +0.1429 tuned, against
++0.4286). roberta-base is last there at 5e-5 (56.3177 points; its seeds 42 and 1 are the 2 collapsed
+runs of the 5e-5 column, by the collapsed column of the values file) and first at 1.5e-5 (76.7750);
+this describes one encoder, not the whole change. The seed reference makes 'no change' easy to
+reach: seeds 3, 4, 5 hold 6 more collapsed runs, 2 each on mnli cls, rte cls and rte mean, the three
+settings with the lowest references (-0.0476, +0.4286, +0.2381). On mnli cls the ranking is
+identical at 1.5e-5 and tuned (+1.0000), so nothing rests on the reference there; on rte mean
+(+0.4286 at 1.5e-5, +0.5238 tuned) no change is weak evidence. At 1.5e-4, 144 of 210 runs end at or
+below their majority-class accuracy, against 0 of 210 at 1.5e-5 and 2 of 210 at 5e-5 on the same
+seeds, so the rankings at 1.5e-4 reflect in large part which encoders still train at that rate. The
+leave-one-seed-out choice is 1.5e-5 in 178 of 210 cases, 5e-5 in 32 and 1.5e-4 in 0; the lower edge
+of the grid is chosen most, so the best rate may lie below it. On rte and airline, rte cls included,
+that choice is in-sample with respect to rows. The H-score gap (frozen minus fine-tuned rank
+correlation) is +0.2988 [+0.1774, +0.4262] on our 5e-5 runs and +0.3000 [+0.1369, +0.4726] at the
+tuned rate. Both intervals exclude zero, so by the gap rule the gap holds on our fine-tunes at the
+fixed and at the tuned rate. Tuned minus fixed is +0.0012 [-0.0464, +0.0500]: the interval spans
+zero, inconclusive, which is not evidence that the rate has no effect. For LogME, which the gap rule
+does not cover, the gaps are +0.2500 [+0.0714, +0.4667] and +0.3071 [+0.1417, +0.5131], and the
+difference is +0.0571 [-0.0310, +0.1524], also inconclusive. The best encoder is picked in 7/30
+rankings at 5e-5 and 10/30 tuned by H-score and in 9/30 and 9/30 by LogME; regret is 3.72 [0.67,
+6.89] and 3.17 [0.60, 5.74] points for H-score and 2.57 [0.60, 5.10] and 3.56 [0.78, 6.35] for
+LogME; no interval was computed for these differences. Both H-score gaps are below the +0.4583
+[+0.2429, +0.6655] on the published gold in value. The 5e-5 runs differ from that gold in protocol
+(sample size, epochs, schedule, validation rows, seeds) and the tuned gold in protocol and rate; no
+interval was computed for either difference. Descriptively, the top-1 encoder is the published one
+in 6 of 10 settings at 5e-5 and in all but 2 of 10 (agnews cls, agnews mean) when tuned. The
+published gold's own recipe stays untested._
 
 ### 15.1 Paper B corrections (sections 12.3 to 12.21, 13, 14)
 
