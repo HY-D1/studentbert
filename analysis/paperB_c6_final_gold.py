@@ -122,6 +122,13 @@ def cut(text: list[str], start: str, stop: str = "\0") -> list[str]:
     return [f"#{x}" if x.startswith("#") else x for x in lines[a:b]]
 
 
+def posthoc(frozen: dict, gold: dict) -> list[str]:
+    refs = {(z, t, m): frozen[(z, t)][m]["ref"] for z, t, m in gold}
+    ties = {k: {**g, "mean": 2 * refs[k] - g["mean"]} for k, g in gold.items() if 0 < refs[k] - g["mean"] <= TOL}
+    plain, exact = ph.report(frozen, gold, {}), ph.report(frozen, {**gold, **ties}, {})
+    return [*cut(plain, "## 1.", "## 3."), *cut(exact, "## 3.", "## 4."), *cut(plain, "## 4.")]
+
+
 def verdict(res6: dict, name: str) -> str:
     word, ns, ng, no = cv.reading(cv.comparisons(res6)[name])
     return f"{word} (shift {ns}/4, gap {ng}/8, opposite shift {no}/4)"
@@ -165,7 +172,7 @@ def report(old: dict, new: dict, gold: dict, frozen: dict, taus: tuple, scores: 
           "", "Outcome 5 on the recorded gold: " + "; ".join(
               f"{r['target']} {q(r['tau_b'], 4, True)}" for r in taus[0]) + ".",
           "", "### Post-hoc diagnostics of 14.14 (not pre-specified there)", "",
-          *(f"#{x}" if x.startswith("#") else x for x in cut(ph.report(frozen, gold, {}), "## 1."))]
+          *(f"#{x}" if x.startswith("#") else x for x in posthoc(frozen, gold))]
     L += ["", "## 14.15 on the final gold", "",
           "Published weighted tau, seconds and the LEAD diagnostics do not use the gold and stay.", "",
           "| estimator | recorded gold: cells with gap > 0 | final gold: cells with gap > 0 |", "|---|---|---|"]

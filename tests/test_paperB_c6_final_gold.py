@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from analysis import paperB_c6_final_gold as fg
+from analysis import paperB_c6_posthoc as ph
 from analysis import paperB_c6_vision as cv
 from analysis import paperB_c7_estimators as c7
 from analysis import paperB_e1_partb as e1
@@ -128,6 +129,63 @@ def test_both_golds_equal_the_recorded_scripts() -> None:
                 assert fg.same(got[("14.19", f"2 pets {v}", "value")][col], repr(want)), (v, col)
         assert text.count(f"- {fg.SCALED} against ") == len({r["paper"] for r in c7.tsv(
             cv.REPO / e1.PUBLISHED_TAUW[0]) if r["estimator"] == "parc"})
+
+
+def table_lines(text: str) -> list[str]:
+    return [x for x in text.splitlines() if x.startswith("|")]
+
+
+def test_the_14_14_tables_equal_the_recorded_scripts_line_by_line() -> None:
+    with tempfile.TemporaryDirectory() as td:
+        d = Path(td)
+        argv = world(d)[0]
+        text = run(argv, d / "out")
+        part = text.split("## 14.14 on the final gold")[1].split("\n## 14.15")[0]
+        main_part, post_part = part.split("### Post-hoc diagnostics")
+        frozen, g = cv.load_frozen(d / "frozen", False), c7.load_gold(d / "new_gold.tsv", False)
+        res = {(z, t, s): cv.outcomes(frozen[(z, t)], c7.gold_of(g, z, t, s), "x")
+               for z in cv.ZOOS for t in cv.TARGETS for s in cv.GOLDS}
+        rates = {k: {**v, "lr": 1e-4, "edge": False} for k, v in g.items()}
+        pub = cv.published_tau(cv.load_published(d / "repo" / c7.PUBLISHED_ACC, False), g)
+        want = "\n".join(cv.report({}, frozen, rates, res, cv.comparisons(res), pub, {}))
+        want = table_lines("## Outcome 1." + want.split("## Outcome 1.")[1])
+        assert len(want) > 60 and table_lines(main_part.split("### Outcome 1.")[1]) == want
+        rows = c7.tsv(d / "new_gold.tsv")
+        for r in rows:
+            r["gold_mean"] = repr(sum(float(r[f"gold_seed{s}"]) for s in cv.SEEDS) / 3)
+        t7.write_tsv(d / "ph_gold.tsv", rows)
+        quiet(ph.main, ["--gold", str(d / "ph_gold.tsv"), "--frozen", str(d / "frozen"), "--out",
+                        str(d / "ph.md"), "--no-pin"])
+        want = [x.lstrip("#") for x in (d / "ph.md").read_text().split("## 1.")[1].splitlines()]
+        got = [x.lstrip("#") for x in post_part.split("## 1.")[1].rstrip().splitlines()]
+        assert got == want and any(x.startswith("Models below their frozen") for x in got)
+        z, t, m = next(iter(MOVED))
+        ref = frozen[(z, t)][m]["ref"]
+        edit(d / "final.tsv", lambda rows: next(r for r in rows if (r["zoo"], r["target"], r["model"]) == (
+            z, t, m)).update({"gold_mean": repr(ref - 1e-13), **{f"gold_seed{s}": repr(ref) for s in cv.SEEDS}}))
+        text = run(argv, d / "tie").split("3. Fine-tuned gold below")[1]
+        assert f"| {z} | {t} | none |" in text.split("4. Estimation part")[0]
+
+
+def test_an_exact_tie_with_the_reference_is_not_below() -> None:
+    n, cell = 3669, ("standard", "pets")
+    with tempfile.TemporaryDirectory() as td:
+        d = Path(td)
+        t7.build(d)
+        frozen, gold = cv.load_frozen(d / "frozen", False), c7.load_gold(d / "gold.tsv", False)
+        for i, less in ((2, 100 / (3 * n)), (3, 1e-13), (4, 0.0)):
+            ref = 100.0 * (3300 + i) / n
+            frozen[cell][S[i]]["ref"] = ref
+            gold[(*cell, S[i])] = {"mean": ref - less, **dict.fromkeys(cv.SEEDS, ref)}
+            assert (ref - less < ref) == (i < 4)
+
+        def row(lines: list[str]) -> str:
+            return next(x for x in "\n".join(lines).split("3. Fine-tuned")[1].splitlines()
+                        if x.startswith("| standard | pets |"))
+
+        old, new = row(ph.report(frozen, gold, {})), row(fg.posthoc(frozen, gold))
+        assert [f"{S[i]} " in old for i in (2, 3, 4)] == [True, True, False]
+        assert [f"{S[i]} " in new for i in (2, 3, 4)] == [True, False, False]
 
 
 def test_count_based_means_are_accepted() -> None:

@@ -86,6 +86,15 @@ def check_1418(res: dict, table: Path) -> None:
         sys.exit(f"ABORT: {len(bad)} values of 14.18 are not reproduced, first {bad[:1]}")
 
 
+def check_references(path: Path, frozen: dict) -> None:
+    for r in pb.read_tsv(str(path)):
+        ref = frozen[(r["zoo"], r["target"])][r["model"]]["ref"]
+        below = ref - float(r["gold_mean"]) > TOL
+        if abs(float(r["ref_test"]) - ref) > TOL or below != (r["below_ref"] == "1"):
+            sys.exit(f"ABORT: {path} {r['target']} {r['model']} has reference {r['ref_test']}, below_ref "
+                     f"{r['below_ref']}; the frozen table has {ref!r}")
+
+
 def lpft_check(cases: list[tuple], final: dict, frozen: dict, runs: dict) -> list[dict]:
     out = []
     for part, source, _, t, m, lr, _ in cases:
@@ -169,6 +178,7 @@ def main(argv: list[str] | None = None) -> None:
     new = [t for t in fx.TARGETS["new"] if any(k[0] == t for k in final)]
     frozen = cv.load_frozen(Path(a.c6_frozen), not a.no_pin)
     frozen |= {(z, t): ve.new_frozen(Path(a.frozen), z, t) for z in cv.ZOOS for t in new}
+    check_references(Path(a.final_gold), frozen)
     log = Path(a.c5_readouts) / "readout_log.jsonl"
     if not a.no_pin:
         c5.check_md5(log, ad.READOUTS_MD5)

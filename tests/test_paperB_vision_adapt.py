@@ -3,7 +3,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
-import math
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -199,6 +199,18 @@ def test_wrong_runs_and_tables_stop() -> None:
         rows_to(table, [rows[0] | {"logme_gap": repr(float(rows[0]["logme_gap"]) + 1e-6)}, *rows[1:]])
         assert "1 values of 14.18 are not reproduced" in aborts(va.main, go)
         rows_to(table, rows)
+        final = d / "final.tsv"
+        rows, text = pb.read_tsv(str(final)), final.read_text()
+        flag = str(1 - int(rows[0]["below_ref"]))
+        for change in ({"ref_test": repr(float(rows[0]["ref_test"]) + 1)}, {"below_ref": flag}):
+            rows_to(final, [rows[0] | change, *rows[1:]])
+            assert "the frozen table has" in aborts(va.main, go), change
+        final.write_text(text)
+        fz = d / "fz" / f"c6x_frozen_hetero_{NEW}.tsv"
+        text, rows = fz.read_text(), pb.read_tsv(str(fz))
+        rows_to(fz, [rows[0] | {"ref_test_acc_pts": "1"}, *rows[1:]])
+        assert "the frozen table has" in aborts(va.main, go)
+        fz.write_text(text)
         assert not list(d.glob("bad*"))
         first.write_text(json.dumps(rec | {"nonfinite_losses": 77}))
         text = run(argv, d / "bad")
@@ -206,10 +218,27 @@ def test_wrong_runs_and_tables_stop() -> None:
         assert "exists" in aborts(va.main, go)
 
 
-def test_no_case_is_reported_as_none() -> None:
-    text = "\n".join(va.report_3a([], []))
-    assert "reference: 0; with LP-FT runs: 0; beyond the cap, not run: 0." in text
-    assert math.isnan(va.replaced_gaps([], {}, {}) or math.nan)
+def test_a_final_gold_without_cases_gives_a_full_report() -> None:
+    with tempfile.TemporaryDirectory() as td:
+        d = Path(td)
+        argv = world(d)
+        shutil.rmtree(d / "adapt")
+        rates = {(r["target"], r["model"]): r["lr"] for r in pb.read_tsv(str(d / "rec_gold.tsv"))}
+        rows = pb.read_tsv(str(d / "final.tsv"))
+        for r in rows:
+            r["lr"] = rates.get((r["target"], r["model"]), r["lr"])
+            if float(r["gold_mean"]) < float(r["ref_test"]):
+                r |= {k: r["ref_test"] for k in r if k.startswith("gold_")} | {"below_ref": "0"}
+                r["gold_mean"] = repr(float(r["ref_test"]) - 1e-13)
+        rows_to(d / "final.tsv", rows)
+        text = run(argv, d / "out")
+        assert "reference: 0; with LP-FT runs: 0; beyond the cap, not run: 0." in text
+        assert "with a changed rate: 0. F is" in text and "New runs: 0, with a non-finite loss: 0; " in text
+        assert "runs of 14.18 read: 144, kept at an unchanged rate: 144." in text
+        assert pb.read_tsv(str(d / "out_3a.tsv")) == []
+        was, now = (pb.read_tsv(str(d / x)) for x in ("table.tsv", "out_3b.tsv"))
+        assert len(was) == len(now) and [r["rho_ref"] for r in now if r["regime"] != "full"] == [
+            r["rho_ref"] for r in was if r["regime"] != "full"]
 
 
 def test_pins_match_the_files() -> None:
