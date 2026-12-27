@@ -2,7 +2,7 @@
 
 BERT-style pretrained foundation model for student learning sequences.
 
-A transformer is pretrained on student interaction sequences, `(skill, correctness, response_time_bin)` tuples, with masked-interaction modeling, then fine-tuned for downstream educational tasks: knowledge tracing (next-step correctness), early-dropout prediction, and next-skill prediction. The research contribution is a systematic transferability study: what governs cross-dataset educational pretraining transfer, where the gains live (low-resource targets), where they vanish (full target scale), and a mechanistic account via masked-skill probing and objective ablation. The repository also holds the transferability-estimation experiments: frozen-feature scores (LogME, H-score, NLEEP, PARC and others) compared with fine-tuned rankings on knowledge tracing, NLP (Task 4) and image models, and their use in compute-limited model selection (RESULTS.md sections 12 to 14; corrections in section 15).
+A transformer is pretrained on student interaction sequences, `(skill, correctness, response_time_bin)` tuples, with masked-interaction modeling, then fine-tuned for downstream educational tasks: knowledge tracing (next-step correctness), early-dropout prediction, and next-skill prediction. The research contribution is a systematic transferability study: what governs cross-dataset educational pretraining transfer, where the gains live (low-resource targets), where they vanish (full target scale), and a mechanistic account via masked-skill probing and objective ablation. The repository also holds the transferability-estimation experiments: frozen-feature scores (LogME, H-score, NLEEP, PARC and others) compared with fine-tuned rankings on knowledge tracing, NLP (Task 4) and image models, and their use in compute-limited model selection (RESULTS.md sections 12 to 14; corrections and follow-ups in section 15).
 
 **All headline numbers, per experiment, live in [`RESULTS.md`](RESULTS.md)**. Its base sections came from `analysis/collect_all_results.py`; every later section was added by an audited patch in `tools/patches/` (`patch_results_*.py`; sections 3.2 and 3.3 by `add_paired_seed_section.py` and `add_macrotop1_section.py`), and the collector refuses to overwrite those. Experiment index (week 6 only): [`EXPERIMENTS.md`](EXPERIMENTS.md).
 
@@ -26,13 +26,15 @@ Raw data is **never committed**. All data, checkpoints, and logs live on the Nor
 studentbert/
 ├── src/
 │   ├── data/               # dataset classes
-│   ├── models/             # edubert, dkt, akt, saint_plus
+│   ├── models/             # edubert, dkt, akt, saint_plus, saint_plus_shifted (time-leakage check)
 │   ├── training/           # masking
 │   ├── eval/               # AUC, ECE
 │   ├── estimators/         # transferability estimators: LogME (with intercept, see
 │   │                       #   docs/logme_intercept_note.md), H-score (plain, shrunk and
-│   │                       #   regularized), NLEEP, PARC, causal KT features, target-sample protocol
+│   │                       #   regularized), NLEEP, PARC, TransRate, GBC, LEAD, causal KT features,
+│   │                       #   target-sample protocol
 │   ├── rounding.py         # round_half_up: one Decimal rounding, ties away from zero
+│   ├── decimal_mean.py     # exact Decimal mean of recorded values
 │   └── utils.py            # device and seed helpers
 ├── scripts/                # preprocess_*.py, pretrain/finetune/downstream entry points,
 │                           #   probe_edubert_v2.py, estimator scoring, Task 4 (NLP), checks,
@@ -68,7 +70,7 @@ pre-commit install
 
 GPU runs require CUDA 12.1 builds of PyTorch (`torch 2.5.1+cu121`); cu130 wheels fall back to CPU on the cluster.
 
-On the cluster, jobs do not use the `studentbert` env name: they call the absolute env `/projects/algl/<user>/envs/sb`, the scripts that load Hugging Face models (`scripts/task4_extract.py`, `task4_early_ft.py`, `task4_early_ft_det.py`, `c3_layer_mean_nlp_extract.py`; they need `transformers` and `datasets`) run in a separate env, `/projects/algl/<user>/envs/t4`, and the vision scripts (`scripts/c6_*.py`, `analysis/qt_*.py`; they need `timm`, `torchvision` and Pillow) run in `/projects/algl/<user>/envs/qt`. `task4_score.py` and `task4_score_parc.py` need only the base env.
+On the cluster, jobs do not use the `studentbert` env name: they call the absolute env `/projects/algl/<user>/envs/sb`, the scripts that load Hugging Face models (`scripts/task4_extract.py`, `task4_early_ft.py`, `task4_early_ft_det.py`, `c3_layer_mean_nlp_extract.py`; they need `transformers` and `datasets`) run in a separate env, `/projects/algl/<user>/envs/t4`, and the vision scripts (`scripts/c6_*.py`, `scripts/c5_vision.py`, `analysis/qt_*.py`; they need `timm`, `torchvision` and Pillow) run in `/projects/algl/<user>/envs/qt`. `task4_score.py` and `task4_score_parc.py` need only the base env.
 
 ## Reproducing the pipeline
 
