@@ -15,6 +15,7 @@ RUNS="$BASE/c6x_runs"
 FEATS="$BASE/c6x_features"
 FROZEN="$BASE/c6x_frozen"
 REFITS="$BASE/c6x_refits"
+ADAPT="$BASE/c6x_adapt_runs"
 SPLITS="$BASE/c6x_setup/c6x_splits.tsv"
 B=benchmark_final
 O=$B/paperB_additional
@@ -23,7 +24,7 @@ GOLD=$B/paperB_c6_vision_gold.tsv
 OLD="cifar100 pets eurosat bloodmnist"
 NEW="dermamnist_c aircraft dtd"
 STEPS="kt_readout parc tie_correction refit_standard refit_hetero extract_standard extract_hetero
-  score_standard score_hetero outcomes noise_vision checks_vision resample"
+  score_standard score_hetero outcomes noise_vision checks_vision resample adapt_cases"
 
 say() { echo "$(date '+%F %T') $*"; }
 
@@ -140,6 +141,7 @@ status() {
   for T in $OLD $NEW; do
     echo "$T: $(find "$RUNS/$T" -name 'lr*_seed*.json' ! -name '*.part.json' 2>/dev/null | wc -l | tr -d ' ') new runs finished"
   done
+  echo "Experiment 3: $(find "$ADAPT" -name 'seed*.json' ! -name '*.part.json' 2>/dev/null | wc -l | tr -d ' ') runs finished"
   for T in $NEW; do
     echo "pilot gate $T: $(grep -h '^GATE' "$C/pilot_gate_$T.md" 2>/dev/null || echo not run)"
   done
@@ -225,6 +227,25 @@ job noise_vision cpu 4 "$PY analysis/paperB_seed_noise.py vision $FINAL $C6 --fi
 job checks_vision cpu 4 "$PY analysis/paperB_vision_checks.py vision $FINAL $C6 --imagenet $C/imagenet_top1.tsv --out $O/4ab_vision"
 done_step refit_standard && done_step refit_hetero \
   && job resample cpu 8 "$PY analysis/paperB_vision_resample.py resample $FINAL --refits $REFITS --c6-runs $BASE/c6_runs --runs $RUNS --out $O/5e_resample"
+
+say "Experiment 3, LP-FT check and adaptation runs"
+RATES="--final-gold ${X}_gold.tsv --gold $GOLD"
+job adapt_cases cpu 1 "$PY scripts/c6x_adapt.py cases $RATES --out $O/adapt_cases.tsv"
+wait_jobs '^c6x_adapt_cases\.sbatch$'
+JOBS=""
+if done_step adapt_cases; then
+  while IFS=$'\t' read -r -u 3 _ FROM G T M _; do
+    [ "$FROM" = new ] || continue
+    case " $OLD " in
+      *" $T "*) DATA="$BASE/c6_data --splits $B/c6_setup_splits.tsv" ;;
+      *) DATA="$BASE/c6x_data --splits $SPLITS" ;;
+    esac
+    job "adapt_${G}_${T}_$M" gpu 4 "$PY scripts/c6x_adapt.py train $RATES --regime $G --target $T --model $M --root $DATA --c6-frozen $B --frozen $FROZEN --c5-readouts $BASE/c5v_readouts --refits $REFITS --out $ADAPT --workers 8"
+    JOBS="$JOBS adapt_${G}_${T}_$M"
+  done 3< "$O/adapt_cases.tsv"
+fi
+wait_jobs '^c6x_adapt_'
+for S in $JOBS; do done_step "$S"; done
 wait_jobs '^c6x_(noise_vision|checks_vision|resample|kt_readout|parc|tie_correction)\.sbatch$'
 for S in kt_readout parc tie_correction noise_vision checks_vision; do done_step "$S"; done
 [ ! -e "$L/resample.job" ] || done_step resample

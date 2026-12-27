@@ -105,6 +105,15 @@ elif script == "c6x_finetune":
         p = record(values("--out")[0], t, lr, s)
         p.parent.mkdir(parents=True, exist_ok=True)
         p.touch()
+elif script == "c6x_adapt" and step == "cases":
+    rows = ["part runs_from regime target model lr below_ref_pts",
+            "3a new lpft pets resnet34 0.0001 1.0", "3a 14.18 lpft cifar100 vit 0.0001 1.0",
+            "3a new lpft dtd resnet34 0.0001 1.0", "3b new block cifar100 vit 0.0003 -1.0"]
+    Path(values("--out")[0]).write_text("".join(r.replace(" ", "\\t") + "\\n" for r in rows))
+elif script == "c6x_adapt":
+    p = Path(values("--out")[0], values("--regime")[0], values("--target")[0], values("--model")[0])
+    p.mkdir(parents=True, exist_ok=True)
+    (p / "seed42.json").touch()
 elif script == "paperB_c6x_gates":
     t = values("--target")[0]
     ok = not (state / f"gate_fail_{t}").exists()
@@ -176,12 +185,19 @@ def test_everything_runs_once_in_the_order_of_the_design() -> None:
         assert at["campaign_5_dermamnist_c_resnet34_lr0.003"] < first[1]
         for z in ("standard", "hetero"):
             assert at[f"extract_{z}"] < at[f"score_{z}"] < at["outcomes"]
-        assert calls[-4:] == ["outcomes", "noise_vision", "checks_vision", "resample"], calls
+        assert calls[-8:] == ["outcomes", "noise_vision", "checks_vision", "resample", "adapt_cases",
+                              "adapt_lpft_pets_resnet34", "adapt_lpft_dtd_resnet34",
+                              "adapt_block_cifar100_vit"], calls
+        for c in lines(env, "commands"):
+            if "c6x_adapt.py train" in c:
+                old = "--target dtd" not in c
+                assert (f"--root {td}/c6_data --splits benchmark_final/c6_setup_splits.tsv" in c) == old
+                assert (f"--root {td}/c6x_data --splits {td}/c6x_setup/c6x_splits.tsv" in c) != old
         for t in (*OLD, *NEW):
             assert len(records(Path(td), t)) == (6 if t in OLD else 12), t
         before = len(calls)
         again = run(env)
-        assert len(jobs(env)) == before and again.count("done before") == 16, again
+        assert len(jobs(env)) == before and again.count("done before") == 20, again
 
 
 def test_a_failed_job_is_sent_twice_and_then_stops_the_outcomes() -> None:
@@ -231,7 +247,7 @@ def test_a_job_lost_once_is_sent_again() -> None:
         list(pool.map(lose_once, (
             "c6x_cases", "c6x_frozenextract", "c6x_frozenscore", "paperB_c6x_gatespilot",
             "paperB_c6_tie_correction", "paperB_vision_extension",
-            "paperB_vision_resampleresample")))
+            "paperB_vision_resampleresample", "c6x_adapttrain")))
 
 
 def test_a_restart_repairs_a_step_lost_twice() -> None:
@@ -261,7 +277,7 @@ def test_queued_jobs_are_waited_for_and_survive_a_killed_runner() -> None:
         depth = [int(x) for x in lines(env, "depth")]
         assert max(depth) == 7, depth
         starts = [x for x in events if x.startswith("start ") and "cases" not in x]
-        assert len(set(starts)) == len(starts) == 42, (len(starts), len(set(starts)))
+        assert len(set(starts)) == len(starts) == 45, (len(starts), len(set(starts)))
         at = {x: i for i, x in enumerate(events)}
         for z in ("standard", "hetero"):
             assert at[f"end c6x_extract_{z}.sbatch"] < at[f"start c6x_score_{z}.sbatch"]
@@ -289,12 +305,13 @@ def test_status_reads_only() -> None:
     with tempfile.TemporaryDirectory() as td:
         env = setup(Path(td))
         out = run(env, "status")
-        assert "dtd: 0 new runs finished" in out and out.count("not done, logs: 0") == 13, out
+        assert "dtd: 0 new runs finished" in out and out.count("not done, logs: 0") == 14, out
         assert "pilot gate dtd: not run" in out and not (Path(td) / "c6x_steps").exists()
         run(env)
         out = run(env, "status")
-        assert "dtd: 12 new runs finished" in out and out.count(": done") == 13, out
+        assert "dtd: 12 new runs finished" in out and out.count(": done") == 14, out
         assert "pilot gate dtd: GATE PASS: pilot dtd" in out
+        assert "Experiment 3: 3 runs finished" in out
 
 
 def test_every_command_uses_options_its_script_knows() -> None:
@@ -313,7 +330,7 @@ def test_every_command_uses_options_its_script_knows() -> None:
             if not rest[0].startswith("--"):
                 assert f'"{rest[0]}"' in text, c
             seen.add((script, rest[0] if not rest[0].startswith("--") else ""))
-        assert len(seen) == 13, sorted(seen)
+        assert len(seen) == 15, sorted(seen)
 
 
 def main() -> None:
