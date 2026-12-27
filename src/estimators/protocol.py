@@ -14,6 +14,8 @@ from __future__ import annotations
 import argparse
 import re
 
+from src.aio import run_serial
+
 # The splits an estimator may read. The test split holds the gold, so no scorer may touch it.
 SCORABLE_SPLITS = ("train", "val")
 TAG = re.compile(r"^[a-z0-9_]+$")
@@ -61,3 +63,7 @@ def resolve_protocol(a: argparse.Namespace) -> tuple[str, int | None, dict]:
         n = matched_n(a.target_dir, a.n_students, a.match_split)
         extra["matched_to_split"] = a.match_split
     return a.split, n, extra
+
+
+async def resolve_protocol_async(a: argparse.Namespace) -> tuple[str, int | None, dict]:
+    return await run_serial(resolve_protocol, a)

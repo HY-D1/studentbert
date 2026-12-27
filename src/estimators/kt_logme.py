@@ -14,9 +14,16 @@ from pathlib import Path
 
 import torch
 
+from src.aio import run_serial
 from src.estimators.base import EstimatorResult, rank_candidates
-from src.estimators.features import (build_backbone, cap_positions, kt_features, load_candidate,
-                                     sample_target, target_num_skills)
+from src.estimators.features import (
+    build_backbone,
+    cap_positions,
+    kt_features,
+    load_candidate,
+    sample_target,
+    target_num_skills,
+)
 from src.estimators.logme import logme, logme_per_group
 
 PLAIN = "logme_kt_causal"
@@ -79,6 +86,11 @@ def score_kt_logme(candidate: str | None, target_dir: str | Path, *, seed: int,
                                    if k not in ("alpha", "beta", "gamma", "iterations",
                                                 "converged")}}))
     return out
+
+
+async def score_kt_logme_async(candidate: str | None, target_dir: str | Path,
+                               **kwargs) -> list[EstimatorResult]:
+    return await run_serial(score_kt_logme, candidate, target_dir, **kwargs)
 
 
 def ranks_by_seed(results: list[EstimatorResult]) -> dict:
