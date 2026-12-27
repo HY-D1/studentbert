@@ -18,7 +18,7 @@ cat "$STATE/running" 2>/dev/null
 exit 0
 """
 FLOCK = """#!/bin/sh
-echo "$@" >> "$STATE/flock_calls"
+printf "%s\\n" "$*" >> "$STATE/flock_calls"
 [ ! -e "$STATE/locked" ]
 """
 ROWS = (("campaign", 1, "cifar100", "resnet34", "3e-05", "42 1 2"),
