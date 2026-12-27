@@ -10,7 +10,7 @@ from scripts import c6x_setup_data as c6x
 CODE = {**ft.CODE, **c6x.CODE, "scripts/c6_finetune.py": "fb6e5c78eaef09be8754e08b8274d887",
         "scripts/c6x_setup_data.py": "83ec06b755d9b49a86b4c8b6fb999ab0",
         "docs/paperB_vision_extension_amendment1.md": "41d69a735d3b86f02c1aa14f9e315c2b"}
-SPLITS_MD5 = {"old": ex.SPLITS_MD5, "new": "SPLITS_MD5_PENDING"}
+SPLITS_MD5 = {"old": ex.SPLITS_MD5, "new": "2ac593dacfbf82b1e2f1c61d06d05a79"}
 TARGETS = {"old": ex.TARGETS, "new": c6x.TARGETS}
 GRIDS = {"old": ft.LRS,
          "new": {"standard": (3e-5, 1e-4, 3e-4, 1e-3), "hetero": (1e-5, 3e-5, 1e-4, 3e-4)}}
