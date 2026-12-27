@@ -1,6 +1,6 @@
 # Paper B: reliable transfer guidance (estimators, warning signal, fresh-seed validation)
 
-Generated from RESULTS.md (md5 ff57939864657386b0a81a6fde8d6e38) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 8322ed9a195ea0aaa01f6075903bf327) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 12.3: a990d4030a606f0669466ec1b8ceb3c4
 - 12.4: 9c1bf912b795dbb1c64da6500d423ae1
@@ -52,6 +52,7 @@ Generated from RESULTS.md (md5 ff57939864657386b0a81a6fde8d6e38) by tools/split_
 - 14.25: cc1598550a4cb2e253ffa1fe7ee2ab33
 - 14.26: 7952e44772acde9d9c0270e48959e10d
 - 14.27: 7ea123e6b4a4fc4f8134d5f31703ddda
+- 14.28: fb20563cffda1087b2d50ff083c5f025
 - 15.1: ef8cf9fcf91f18ccd8c98c3287b171fc
 - 15.6: bb52bb11ca7377b51f9a6b4f0bee0f77
 - 15.9: d1055ddbc255603b793d6b41cafb3f08
@@ -6232,6 +6233,266 @@ airline mean tie in both. The largest regrets are on rte, 12.39 points (H-score,
 7.65) and 12.76 (LogME, rte cls, ratio 9.68), the same values as on the tuned gold of 14.26. No run
 at 5e-6 ends at or below its majority class (0 of 210). The published gold's own recipe stays
 untested._
+
+### 14.28 Seed noise. Is the gap larger than seed noise alone would give? Knowledge tracing and NLP
+
+Task: Prof. Hazra (additional Paper B experiments of 2026-12-27, Experiment 5): the fine-tuned
+ranking changes with the seed, and this alone can create a gap, so test whether the gap between
+frozen and fine-tuned rankings is larger than seed noise alone would give. This section holds the
+reliability of each fine-tuned ranking (5a), the test (5b) and the corrected gap for an appendix
+(5c) on knowledge tracing and NLP, and the check of the test on simulated data (5d). They are 4 of
+the 8 main tests; the 4 on the two vision zoos wait for the final vision gold of Experiments 1 and
+2, and so does the resampling of the vision test images (5e). Design:
+docs/paperB_seed_noise_and_checks_design.md (commit 5cfe1e3, 2026-12-27), committed before the
+script and its tests (commit fd0b54a, 2026-12-27). Evidence class: pre-specified (data, formulas,
+the reliability rule and the readings fixed in the design), on golds whose gaps were already
+recorded, except the six-seed gap of our own NLP runs, which is new. The steps were tried on
+synthetic data before the design with other code, and 5d was tried with the script's own functions
+before its commit and gave the same rates, so the result of 5d was known. Before the commit the
+script's gap functions were also run on recorded data, only to reproduce recorded gaps; no R was
+read and no p-value was computed on these two benchmarks before the run below.
+
+Run: one CPU job on the cluster (13029066, 2026-12-27, code fd0b54a, COMPLETED with exit code 0:0):
+the 11 tests of the script, then 5d, whose report was saved first, then 5a to 5c, which stop unless
+they find that report. The script stops unless it reproduces the recorded mean gaps of 14.2, 14.25
+and 14.27 and the per-target gaps of 12.10; it did.
+
+Files (md5): docs/paperB_seed_noise_and_checks_design.md 9315bc2d3355d072827d152c3278a0af,
+analysis/paperB_seed_noise.py a9f254f845608d488ff4c9b55748032f, tests/test_paperB_seed_noise.py
+b55903bfe1a499fd457d44f501c4ac7e, analysis/paperB_c3_layer_mean.py 57d9c6ff99f8941d0fd286dde38c7085,
+analysis/paperB_c1_skill_table.py 8d97cfa3f70ff8be48a2cb68b0410224, analysis/paperB_stats.py
+ac3eefdebfc1b37130fc8a3374f6fe49, analysis/task4_evaluate.py bcb74e0ded1b80212dba8e2a3b9d71b5,
+analysis/evaluate_estimators.py 932d47edb25ee618c9af0b241e77eb22, simulation.md
+a39f5562d7e9decba51c78f072266e95, kt_nlp.md 1f153d00a611a1ae7a7952841c7320b0, simulation.tsv
+cadfc4c7c268504a16619eaf39dab47a, kt_nlp_reliability.tsv b86ae3c10a48f99a383fb51c5d4c66e7,
+kt_nlp_tests.tsv 4222f0a63b06efe2783ce3178eced817, kt_nlp_corrected.tsv
+336429e2282c28869d38d66d03e5dfac. The data files are listed in the second report.
+
+Recorded lines this concerns, quoted (section in brackets):
+
+- (14.25) "tuned rate. Both intervals exclude zero, so by the gap rule the gap holds on our fine-tunes at the"
+- (14.25) "reach: seeds 3, 4, 5 hold 6 more collapsed runs, 2 each on mnli cls, rte cls and rte mean, the three"
+- (14.25) "+0.4286). roberta-base is last there at 5e-5 (56.3177 points; its seeds 42 and 1 are the 2 collapsed"
+- (14.27) "+0.4262] at 5e-5. By the gap rule the gap holds on our fine-tunes at the fixed and at the tuned"
+
+Reports by analysis/paperB_seed_noise.py, verbatim, titles lowered to #### and headings to #####.
+
+#### Paper B experiment 5d: the seed-noise test on simulated data
+
+Script md5 a9f254f845608d488ff4c9b55748032f. Settings: 500 repeats, 2000 fake draws, p below 0.05.
+
+Simulated data only. The last two columns use the reliable targets of each repeat; repeats without one are left out of the share.
+
+| size | models | seeds | targets | correlation of true and frozen quality | R | p below 0.05 | repeats with a reliable target | p below 0.05, reliable targets only |
+|---|---|---|---|---|---|---|---|---|
+| knowledge tracing | 7 | 6 | 7 | 1.0 | 0.3 | 2.0% | 247 | 22.7% |
+| knowledge tracing | 7 | 6 | 7 | 1.0 | 0.6 | 0.2% | 485 | 6.2% |
+| knowledge tracing | 7 | 6 | 7 | 1.0 | 0.9 | 2.0% | 500 | 2.2% |
+| knowledge tracing | 7 | 6 | 7 | 0.8 | 0.3 | 5.2% | 264 | 29.2% |
+| knowledge tracing | 7 | 6 | 7 | 0.8 | 0.6 | 12.8% | 481 | 27.9% |
+| knowledge tracing | 7 | 6 | 7 | 0.8 | 0.9 | 50.0% | 500 | 53.6% |
+| knowledge tracing | 7 | 6 | 7 | 0.5 | 0.3 | 19.0% | 264 | 46.2% |
+| knowledge tracing | 7 | 6 | 7 | 0.5 | 0.6 | 44.6% | 477 | 58.1% |
+| knowledge tracing | 7 | 6 | 7 | 0.5 | 0.9 | 92.2% | 500 | 91.6% |
+| NLP | 7 | 5 | 5 | 1.0 | 0.3 | 2.0% | 197 | 23.9% |
+| NLP | 7 | 5 | 5 | 1.0 | 0.6 | 0.6% | 450 | 6.9% |
+| NLP | 7 | 5 | 5 | 1.0 | 0.9 | 1.6% | 500 | 2.4% |
+| NLP | 7 | 5 | 5 | 0.8 | 0.3 | 6.6% | 182 | 29.7% |
+| NLP | 7 | 5 | 5 | 0.8 | 0.6 | 11.0% | 431 | 22.0% |
+| NLP | 7 | 5 | 5 | 0.8 | 0.9 | 48.6% | 500 | 49.6% |
+| NLP | 7 | 5 | 5 | 0.5 | 0.3 | 19.2% | 196 | 44.9% |
+| NLP | 7 | 5 | 5 | 0.5 | 0.6 | 39.6% | 445 | 51.5% |
+| NLP | 7 | 5 | 5 | 0.5 | 0.9 | 87.6% | 500 | 88.4% |
+| standard zoo | 11 | 3 | 7 | 1.0 | 0.3 | 1.6% | 276 | 27.9% |
+| standard zoo | 11 | 3 | 7 | 1.0 | 0.6 | 1.0% | 491 | 9.8% |
+| standard zoo | 11 | 3 | 7 | 1.0 | 0.9 | 2.6% | 500 | 2.2% |
+| standard zoo | 11 | 3 | 7 | 0.8 | 0.3 | 8.6% | 265 | 44.9% |
+| standard zoo | 11 | 3 | 7 | 0.8 | 0.6 | 24.2% | 487 | 40.5% |
+| standard zoo | 11 | 3 | 7 | 0.8 | 0.9 | 79.2% | 500 | 79.6% |
+| standard zoo | 11 | 3 | 7 | 0.5 | 0.3 | 35.0% | 275 | 68.0% |
+| standard zoo | 11 | 3 | 7 | 0.5 | 0.6 | 75.4% | 489 | 79.1% |
+| standard zoo | 11 | 3 | 7 | 0.5 | 0.9 | 99.8% | 500 | 99.8% |
+| heterogeneous zoo | 12 | 3 | 7 | 1.0 | 0.3 | 1.0% | 281 | 25.6% |
+| heterogeneous zoo | 12 | 3 | 7 | 1.0 | 0.6 | 2.8% | 487 | 10.3% |
+| heterogeneous zoo | 12 | 3 | 7 | 1.0 | 0.9 | 2.8% | 500 | 2.4% |
+| heterogeneous zoo | 12 | 3 | 7 | 0.8 | 0.3 | 7.2% | 278 | 46.4% |
+| heterogeneous zoo | 12 | 3 | 7 | 0.8 | 0.6 | 26.6% | 491 | 46.8% |
+| heterogeneous zoo | 12 | 3 | 7 | 0.8 | 0.9 | 80.2% | 500 | 80.4% |
+| heterogeneous zoo | 12 | 3 | 7 | 0.5 | 0.3 | 37.0% | 270 | 67.0% |
+| heterogeneous zoo | 12 | 3 | 7 | 0.5 | 0.6 | 79.8% | 492 | 83.5% |
+| heterogeneous zoo | 12 | 3 | 7 | 0.5 | 0.9 | 99.8% | 500 | 100.0% |
+
+One model at 10 times the seed SD on some targets, R 0.9 for the rest (12 models, 3 seeds, 7 targets; for information, no pass rule):
+
+| targets with the noisy model | correlation | p below 0.05 | repeats with a reliable target | p below 0.05, reliable targets only |
+|---|---|---|---|---|
+| 0 | 1.0 | 3.4% | 500 | 3.4% |
+| 1 | 1.0 | 1.2% | 500 | 3.4% |
+| 2 | 1.0 | 0.8% | 500 | 3.0% |
+| 0 | 0.5 | 99.8% | 500 | 99.8% |
+| 1 | 0.5 | 97.8% | 500 | 99.4% |
+| 2 | 0.5 | 94.4% | 500 | 98.8% |
+
+Part 1 (without a shift, at most 7% in each of 12 cases): pass.
+Part 2 (correlation 0.5, R 0.9, at least 80% in each of 4 sizes): pass.
+
+Table md5 cadfc4c7c268504a16619eaf39dab47a.
+
+SIMULATION PASS
+
+#### Paper B experiments 5a to 5c: knowledge tracing and NLP
+
+Design docs/paperB_seed_noise_and_checks_design.md 9315bc2d3355d072827d152c3278a0af. Script md5 a9f254f845608d488ff4c9b55748032f. 5d: SIMULATION PASS (benchmark_final/paperB_seed_noise/simulation.md, saved before this run).
+
+Inputs: executions.tsv 92a3e5250b50727f911fe6f09d4b225b, frozen_gold_cells.tsv 46008bbac2b0e3fba6b62b7f52359d73, task4_scores.jsonl 9dfe5d930681ec04d79cb52c149bbc4e, bassignana2022_table2.tsv 62dee49cdd471e280430885e28d6dd9d, lower_edge_kt_values.tsv ecbbd013a7cfff0a9f72cb0bca6dcf5c, nlp_lr_sweep_values.tsv 5378abdb25a8c498b45492f9e25b5e51, frozen_gold_kt_algebra2005.jsonl d2b9dff9d51114b5232304cafddab7c6, frozen_gold_kt_algebra2006.jsonl c11120a2e80b69d6e030e4e5ceefd2e9, frozen_gold_kt_assist2009.jsonl 27fb1091d9a0994b938fbb1e148c9ae6, frozen_gold_kt_assist2017.jsonl 5c1d61f903a88adb7bd35aff2e997246, frozen_gold_kt_bridge2006.jsonl 01b7cd3d047132267f764a4a61a788da, frozen_gold_kt_ednet.jsonl 8e45b3dd341e4ea416532968d8fd01d5, frozen_gold_kt_junyi.jsonl 90b0fcd329daad8938041bc272c10fc3, tg1_layerdiag7_kt_algebra2005.jsonl ecbbf30f57b56f161db30f9c821d8a8f, tg1_layerdiag7_kt_algebra2006.jsonl d8cfac6ef74cdf7d0490dff70d263e94, tg1_layerdiag7_kt_assist2009.jsonl 0a61fd7bc75c508e7dceb64ba404457c, tg1_layerdiag7_kt_assist2017.jsonl 3c9c8916de6c7d903b4d4cec7cb5b668, tg1_layerdiag7_kt_bridge2006.jsonl 8cc27fea6b99bced665e313fc9515a16, tg1_layerdiag7_kt_ednet.jsonl 20320c12174d9dc7e90f707665518caf, tg1_layerdiag7_kt_junyi.jsonl 29bb71a86174307385c52fbf50bbcefd.
+
+Reproduced before the test: 14.2 KT hscore +0.2806; 14.2 NLP hscore +0.4583; 14.27 KT four-rate hscore +0.2942; 14.25 NLP 5e-5, seeds 42, 1, 2 hscore +0.2988; 14.2 KT logme +0.2806; 14.2 NLP logme +0.4440; 14.27 KT four-rate logme +0.2925; 14.25 NLP 5e-5, seeds 42, 1, 2 logme +0.2500.
+
+##### 5a. Reliability of the fine-tuned ranking
+
+Reliable: R at least 0.5 and the lower limit above 0. nan: the score is not defined on that target, which then enters 5a only.
+
+| setting | target | models | seeds | R [95% limits] | reliable | gap, H-score | gap, LogME |
+|---|---|---|---|---|---|---|---|
+| knowledge tracing | assist2017 | 7 | 6 | 0.9977 [0.9933, 0.9995] | yes | +0.6786 | +0.6786 |
+| knowledge tracing | ednet | 7 | 6 | 0.9867 [0.9619, 0.9974] | yes | +0.3810 | +0.3333 |
+| knowledge tracing | junyi | 7 | 6 | 0.9925 [0.9786, 0.9985] | yes | +0.1310 | +0.2381 |
+| knowledge tracing | algebra2005 | 7 | 6 | 0.9391 [0.8254, 0.9880] | yes | +0.2738 | +0.1310 |
+| knowledge tracing | bridge2006 | 7 | 6 | 0.9781 [0.9374, 0.9957] | yes | -0.0238 | -0.0238 |
+| knowledge tracing | assist2009 | 7 | 6 | 0.8251 [0.4985, 0.9655] | yes | +0.2976 | +0.3214 |
+| knowledge tracing | algebra2006 | 7 | 6 | 0.9858 [0.9593, 0.9972] | yes | +0.2262 | +0.2857 |
+| NLP | agnews cls | 7 | 5 | 0.8664 [0.6122, 0.9737] | yes | +0.8214 | +0.5000 |
+| NLP | agnews mean | 7 | 5 | 0.7761 [0.3500, 0.9559] | yes | +0.7857 | +0.6071 |
+| NLP | airline cls | 7 | 5 | 0.9542 [0.8669, 0.9910] | yes | +0.0714 | +0.0714 |
+| NLP | airline mean | 7 | 5 | 0.9231 [0.7769, 0.9849] | yes | +0.0714 | +0.0714 |
+| NLP | mnli cls | 7 | 5 | 0.9984 [0.9954, 0.9997] | yes | +0.9643 | +1.0714 |
+| NLP | mnli mean | 7 | 5 | 0.8352 [0.5218, 0.9676] | yes | +0.0357 | +0.0238 |
+| NLP | qnli cls | 7 | 5 | 0.9925 [0.9782, 0.9985] | yes | +0.6786 | +0.7262 |
+| NLP | qnli mean | 7 | 5 | 0.9974 [0.9925, 0.9995] | yes | +0.3690 | +0.4405 |
+| NLP | rte cls | 7 | 5 | 0.6198 [-0.1037, 0.9252] | no | +0.0714 | +0.7857 |
+| NLP | rte mean | 7 | 5 | 0.9300 [0.7967, 0.9862] | yes | +0.7143 | +0.1429 |
+| knowledge tracing, four-rate tuned gold (14.27), 3 seeds | assist2017 | 7 | 3 | 0.9977 [0.9914, 0.9996] | yes | +0.6071 | +0.6071 |
+| knowledge tracing, four-rate tuned gold (14.27), 3 seeds | ednet | 7 | 3 | 0.9886 [0.9577, 0.9979] | yes | +0.6429 | +0.6667 |
+| knowledge tracing, four-rate tuned gold (14.27), 3 seeds | junyi | 7 | 3 | 0.9947 [0.9802, 0.9990] | yes | +0.0833 | +0.2024 |
+| knowledge tracing, four-rate tuned gold (14.27), 3 seeds | algebra2005 | 7 | 3 | 0.8033 [0.2668, 0.9634] | yes | +0.3571 | +0.1429 |
+| knowledge tracing, four-rate tuned gold (14.27), 3 seeds | bridge2006 | 7 | 3 | 0.9630 [0.8622, 0.9931] | yes | -0.0238 | -0.0238 |
+| knowledge tracing, four-rate tuned gold (14.27), 3 seeds | assist2009 | 7 | 3 | 0.7907 [0.2198, 0.9610] | yes | +0.1667 | +0.1667 |
+| knowledge tracing, four-rate tuned gold (14.27), 3 seeds | algebra2006 | 7 | 3 | 0.9819 [0.9326, 0.9966] | yes | +0.2262 | +0.2857 |
+| NLP, own runs at 5e-5 (14.25), 6 seeds | agnews cls | 7 | 6 | 0.8923 [0.6913, 0.9787] | yes | +0.2381 | +0.2500 |
+| NLP, own runs at 5e-5 (14.25), 6 seeds | agnews mean | 7 | 6 | 0.9557 [0.8729, 0.9912] | yes | -0.0119 | +0.0238 |
+| NLP, own runs at 5e-5 (14.25), 6 seeds | airline cls | 7 | 6 | 0.9543 [0.8690, 0.9910] | yes | +0.0714 | +0.0714 |
+| NLP, own runs at 5e-5 (14.25), 6 seeds | airline mean | 7 | 6 | 0.9462 [0.8458, 0.9894] | yes | +0.0000 | +0.0000 |
+| NLP, own runs at 5e-5 (14.25), 6 seeds | mnli cls | 7 | 6 | -2.8471 [-10.0286, 0.2405] | no | +0.2857 | +0.2857 |
+| NLP, own runs at 5e-5 (14.25), 6 seeds | mnli mean | 7 | 6 | 0.9941 [0.9831, 0.9988] | yes | +0.0000 | -0.0119 |
+| NLP, own runs at 5e-5 (14.25), 6 seeds | qnli cls | 7 | 6 | 0.9205 [0.7720, 0.9843] | yes | +0.6071 | +0.6667 |
+| NLP, own runs at 5e-5 (14.25), 6 seeds | qnli mean | 7 | 6 | 0.9647 [0.8989, 0.9930] | yes | +0.4048 | +0.4762 |
+| NLP, own runs at 5e-5 (14.25), 6 seeds | rte cls | 7 | 6 | 0.4980 [-0.4392, 0.9009] | no | +0.0000 | -0.2857 |
+| NLP, own runs at 5e-5 (14.25), 6 seeds | rte mean | 7 | 6 | 0.1838 [-1.3397, 0.8389] | no | -0.0357 | +0.0357 |
+
+##### 5b. The gap against seed noise alone
+
+2000 fake draws. p: share of fake mean gaps at least as large as the real one. Only the rows "all targets" are the main result; the others do not replace it.
+
+| setting | version | estimator | targets | gap | mean fake gap | 95th percentile of fake gaps | p |
+|---|---|---|---|---|---|---|---|
+| knowledge tracing | all targets | hscore | 7 | +0.2806 | +0.0697 | +0.1241 | 0.0005 |
+| knowledge tracing | all targets | logme | 7 | +0.2806 | +0.0708 | +0.1293 | 0.0005 |
+| knowledge tracing | reliable targets only | hscore | 7 | +0.2806 | +0.0697 | +0.1241 | 0.0005 |
+| knowledge tracing | reliable targets only | logme | 7 | +0.2806 | +0.0708 | +0.1293 | 0.0005 |
+| NLP | all targets | hscore | 10 | +0.4583 | +0.0469 | +0.1083 | 0.0005 |
+| NLP | all targets | logme | 10 | +0.4440 | +0.0649 | +0.1345 | 0.0005 |
+| NLP | reliable targets only | hscore | 9 | +0.5013 | +0.0388 | +0.0926 | 0.0005 |
+| NLP | reliable targets only | logme | 9 | +0.4061 | +0.0446 | +0.1058 | 0.0005 |
+| NLP | without MNLI mean pooling | hscore | 9 | +0.5053 | +0.0328 | +0.0966 | 0.0005 |
+| NLP | without MNLI mean pooling | logme | 9 | +0.4907 | +0.0514 | +0.1177 | 0.0005 |
+| knowledge tracing | four-rate tuned gold (14.27), 3 seeds | hscore | 7 | +0.2942 | +0.0420 | +0.0986 | 0.0005 |
+| knowledge tracing | four-rate tuned gold (14.27), 3 seeds | logme | 7 | +0.2925 | +0.0469 | +0.1054 | 0.0005 |
+| NLP | own runs at 5e-5 (14.25), 6 seeds | hscore | 10 | +0.1560 | +0.2064 | +0.3190 | 0.7651 |
+| NLP | own runs at 5e-5 (14.25), 6 seeds | logme | 10 | +0.1512 | +0.1999 | +0.3131 | 0.7631 |
+
+Reading of the main tests:
+
+- knowledge tracing, hscore: larger than seed noise alone would give.
+- knowledge tracing, logme: larger than seed noise alone would give.
+- NLP, hscore: larger than seed noise alone would give.
+- NLP, logme: larger than seed noise alone would give.
+
+##### 5c. Corrected gap (appendix only, no test and no reading)
+
+Reliable targets. The rho_tuned of a target (mean over the estimator seeds) is divided by sqrt(R), or by the square root of the upper limit of R, and limited to between -1 and 1.
+
+| setting | estimator | targets | gap | corrected by R | corrected by the upper limit |
+|---|---|---|---|---|---|
+| knowledge tracing | hscore | 7 | +0.2806 | +0.2692 | +0.2785 |
+| knowledge tracing | logme | 7 | +0.2806 | +0.2699 | +0.2787 |
+| NLP | hscore | 9 | +0.5013 | +0.4857 | +0.4985 |
+| NLP | logme | 9 | +0.4061 | +0.3841 | +0.4021 |
+
+Tables (md5): kt_nlp_reliability.tsv b86ae3c10a48f99a383fb51c5d4c66e7, kt_nlp_tests.tsv 4222f0a63b06efe2783ce3178eced817, kt_nlp_corrected.tsv 336429e2282c28869d38d66d03e5dfac.
+
+Definitions in analysis/paperB_seed_noise.py: the gap of a target is an estimator's Spearman
+correlation with the frozen ranking minus that with the fine-tuned ranking, averaged over the 3
+estimator seeds (target(), line 74). R = 1 - MSE / MSB, where MSB is S times the variance of the
+model means and S the number of seeds, with its limits from the F distribution (reliability(), line
+54); MSE is what is left after removing model and seed means (from_seeds(), line 92), or, for the
+published NLP gold, the mean of the squared published SDs (from_sds(), line 107). A fake draw gives
+the sorted fine-tuned means to the models in frozen order, shrinks them by sqrt(R), with R below 0
+set to 0, and adds noise of SD sqrt(MSE / S) (fake_means(), line 113). p is 1 plus the number of
+fake mean gaps at least as large as the real one, over the number of draws plus 1 (noise_test(),
+line 126), so 0.0005 is the smallest value that 2000 draws can give. The corrected gap is
+corrected(), line 148, and the pass rule of 5d is sim_verdict(), line 201. An NLP target is a
+setting (task and input). Our own NLP runs are the 5e-5 runs of 14.25 with seeds 42, 1, 2, 3, 4, 5
+(own_nlp(), line 339); 14.25 and 14.27 use the first three. Limits: equal seed noise for every model
+of a target is assumed; the frozen ranking is treated as free of noise; settings that share a task
+are treated as independent in the fake draws, so the NLP p-values can be too small; four published
+SDs of MNLI with mean pooling repeat the SciERC values (section 13), hence the row without that
+setting. The test covers seed noise only, not the choice of targets (intervals in 14.2) or of test
+examples; on our own NLP runs the seeds also change the training sample (except on rte) and the
+validation rows (except on rte and airline), so there the seed noise includes these draws. The
+collapsed runs are in the values file of 14.25 (nlp_lr_sweep_values.tsv,
+5378abdb25a8c498b45492f9e25b5e51). Reliability and correlations rest on 7 models per target. How the
+result enters Paper B is Prof. Hazra's decision.
+
+E3 rows (columns and quote rule of 14.24) for this section:
+
+| section | part | class | pre-specified | evidence in RESULTS.md |
+|---|---|---|---|---|
+| 14.28 | 5a, 5b (main and side rows) and 5c on knowledge tracing and NLP | pre-specified (gaps already recorded, except the six-seed gap of our own NLP runs) | yes | "Evidence class: pre-specified (data, formulas," |
+| 14.28 | 5d, the test on simulated data | pre-specified (after trials on simulated data) | yes | "before its commit and gave the same rates, so the result of 5d was known." |
+| 14.28 | the remark on collapsed runs in our own NLP runs | post hoc | no | "They are the only 3 with collapsed runs:" |
+
+_Read: on knowledge tracing and on the published NLP gold the mean gap is larger than seed noise
+alone would give, for both estimators (four main tests; the four on vision are not run yet). The gap
+on our own NLP runs at 5e-5 (6 seeds) does not pass the same test. The test on simulated data (5d).
+Without a shift, p is below 0.05 in 0.2% to 2.8% of repeats over the 12 cases (limit 7%); with
+correlation 0.5 and R 0.9 it is in 87.6% to 99.8% (at least 80% asked). Both parts pass, so the test
+may be used. It often misses moderate shifts: at correlation 0.8 only 11.0% to 26.6% of repeats give
+p below 0.05 at R 0.6, and 48.6% to 80.2% at R 0.9. With reliable targets only, false alarms reach
+27.9% (R 0.3), so that version stays a side row. Reliability (5a). 7 of 7 knowledge tracing targets
+are reliable, R from 0.8251 to 0.9977. 9 of 10 published NLP settings are; rte cls is not (R 0.6198,
+lower limit -0.1037). Main tests (5b). The mean knowledge tracing gap is +0.2806 for both
+estimators; the fake gaps average +0.0697 (H-score) and +0.0708 (LogME), with 95th percentiles of
++0.1241 and +0.1293. The mean NLP gap is +0.4583 (H-score) and +0.4440 (LogME), against +0.0469 and
++0.0649 on average and +0.1083 and +0.1345 at the 95th percentile. p is 0.0005 in the 4 tests, the
+smallest value 2000 draws can give. It is also 0.0005 in the side rows with reliable targets only,
+without MNLI mean pooling, and on the four-rate knowledge tracing gold of 14.27 (gaps +0.2942 and
++0.2925). The side row that differs. On our own NLP runs at 5e-5 with 6 seeds the gap is +0.1560
+(H-score) and +0.1512 (LogME), below the average fake gap of +0.2064 and +0.1999; p is 0.7651 and
+0.7631. That gap could be seed noise, which is not evidence that there is no gap; no case of 5d has
+the size of this row (10 settings, 6 seeds). On the first three of these seeds, the gold of 14.25,
+the gaps are +0.2988 and +0.2500. 14.25 and 14.27 read the H-score gap as holding on our fine-tunes
+at the fixed and at the tuned rate because its interval over tasks excludes zero; that interval does
+not test for seed noise. The three-seed gold and the tuned NLP golds of 14.25 and 14.27 were not
+tested here. In the six-seed row 3 of the 10 settings are not reliable (mnli cls, R -2.8471; rte
+cls, 0.4980; rte mean, 0.1838). They are the only 3 with collapsed runs: seeds 3, 4, 5 hold 6, and
+seeds 42 and 1 hold two more on rte cls, from two encoders in each setting (post hoc, from the
+values file of 14.25). A few collapsed runs break the equal-noise assumption of the test, and in 5d
+(12 models, 3 seeds) one noisy model on 2 of 7 targets lowers the share of p below 0.05 from 99.8%
+to 94.4% at correlation 0.5; two such models on 3 of 10 settings were not simulated. The design has
+no version of this row with reliable settings only, and none was computed. Corrected gap (5c, for an
+appendix, no test). On reliable targets, dividing by sqrt(R) moves the knowledge tracing gap from
++0.2806 to +0.2692 (H-score) and +0.2699 (LogME), and the NLP gap from +0.5013 to +0.4857 and from
++0.4061 to +0.3841; by the upper limit of R the values are +0.2785, +0.2787, +0.4985 and +0.4021._
 
 ### 15.1 Paper B corrections (sections 12.3 to 12.21, 13, 14)
 
