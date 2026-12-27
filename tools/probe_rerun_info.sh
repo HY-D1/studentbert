@@ -2,12 +2,13 @@
 # =============================================================================
 # probe_rerun_info.sh
 #
-# READ ONLY. Dumps the exact invocations behind the two job sets that are still
-# parked, so the sbatch generators can be written from evidence instead of
-# guesswork:
-#   (a) in-domain probe extension to all 7 datasets  (~21 short jobs)
-#   (b) macro_top1 for the assist2017 next-skill sweep (~24 short jobs)
-# Also dumps the two vocab_stats.md files needed to fill the empty README rows.
+# READ ONLY. Dumps the exact invocations behind two job sets, so the sbatch
+# generators can be written from evidence instead of guesswork:
+#   (a) in-domain probe extension to all 7 datasets  (~21 short jobs; no run
+#       recorded, RESULTS.md section 6)
+#   (b) macro_top1 for the assist2017 next-skill sweep (~24 short jobs; run,
+#       RESULTS.md section 3.3)
+# Also dumps the two vocab_stats.md files used to fill the README dataset rows.
 #
 #   bash tools/probe_rerun_info.sh            # from the code dir
 # Output: probe_rerun_info.txt   <- upload this back

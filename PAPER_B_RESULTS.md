@@ -1,6 +1,6 @@
 # Paper B: reliable transfer guidance (estimators, warning signal, fresh-seed validation)
 
-Generated from RESULTS.md (md5 cecb878ef12150da761fb676fbf13a08) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 f3e1341cc18b2323338513360d6a301c) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 12.3: a990d4030a606f0669466ec1b8ceb3c4
 - 12.4: 9c1bf912b795dbb1c64da6500d423ae1
@@ -57,6 +57,7 @@ Generated from RESULTS.md (md5 cecb878ef12150da761fb676fbf13a08) by tools/split_
 - 15.9: d1055ddbc255603b793d6b41cafb3f08
 - 15.18: a0ee816b84b9b58fad54588b68dda73d
 - 15.19: 0c4d9b64a73ad5e1746033231c650de5
+- 15.24: 039da5657877a9aa907b63af061c5b56
 
 ---
 
@@ -6944,3 +6945,19 @@ correlation moves: +0.5238 to +0.5187 (pretrained), +0.5170 to +0.5136 (practica
 0.001202). The shrunk rows of 13, 13.1 and 14.12 are not recomputed, so for them the effect is
 unknown._
 
+### 15.24 Text corrections from a second read: section 12.18
+
+Task and evidence class as in 15.23: post hoc text corrections from the read of 2026-12-26, no run,
+no new analysis, no recorded value changed, and the section is not edited.
+
+Corrections:
+
+- (12.18) "is the only method whose difference from H-score excludes zero" True for the all-tasks
+  column of supplement A. In the column for AG News, MNLI and QNLI it is the reverse: the early
+  leader's difference excludes zero at epochs 1, 2 and 3 (-1.38 [-3.07, -0.46], -1.93 [-3.22,
+  -0.44], -2.08 [-3.26, -0.17]) and the best-average rule's does not (-1.56 [-2.61, +0.00]). That
+  column rests on three tasks; both columns were added after the results.
+
+_Read: in 12.18 the best-average rule is the only method whose difference from H-score excludes zero
+over all five tasks, but on AG News, MNLI and QNLI alone the early leader's excludes zero at all
+three epochs and the best-average rule's does not. No recorded value changes._

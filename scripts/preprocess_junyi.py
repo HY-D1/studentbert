@@ -11,7 +11,7 @@ This script is written for (A)-style columns and exposes column names as CLI arg
 so you can adapt to (B) WITHOUT editing code. ALWAYS run `head -3 <file>` first
 and map the real columns via the flags below.
 
-Output (same format as the other two scripts):
+Output (same format as the other preprocess scripts):
   sequences.npz, skill_vocab.json, splits.json, vocab_stats.md
 
 Usage (defaults match EduData 2015 schema):

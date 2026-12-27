@@ -2,17 +2,13 @@
 
 RESULTS.md stays the single record: its sections are cited by md5 and pinned by the paper asset
 scripts, so they are never moved or relabelled. This script copies each section, unchanged, into
-one of four derived files, by the explicit table below, and writes an index of what went where:
+one of four derived files, by the ASSIGN table below, and writes an index of what went where:
 
   PAPER_B_RESULTS.md  original reliable-transfer results, estimator comparisons, reversal
                       pipeline, NLP cross-check, fresh-seed validation, warning signal, PARC
-                      (12.3 to 12.21, 12.32, 13, 13.1, 14 and its subsections, 15.1, 15.6)
   PAPER_C_RESULTS.md  trajectories, compute, Quick-Tune, multi-fidelity and selective trust
-                      (12.22 to 12.31, 15.2, 15.7, and later 12.x by their entry)
   SHARED_RESULTS.md   methods, datasets and the transfer benchmark both papers rest on
-                      (0, 0.1, 12, 12.1, 12.33, 15, 15.3, 15.5)
-  OTHER_RESULTS.md    sections of the other papers (Paper A, LAK, the TLT paper; 1 to 11, 12.2,
-                      15.4, 15.8)
+  OTHER_RESULTS.md    sections of the other papers (Paper A, LAK, the TLT paper, Papers D and E)
 
 It stops if any section is unassigned or assigned twice, or if the sections do not reassemble
 RESULTS.md byte for byte, so a new section must be given a paper before the files can be rebuilt.
@@ -34,7 +30,7 @@ TITLES = {"B": "Paper B: reliable transfer guidance (estimators, warning signal,
                "validation)",
           "C": "Paper C: trajectories, compute, Quick-Tune, multi-fidelity and selective trust",
           "S": "Shared by Papers B and C: methods, datasets and the transfer benchmark",
-          "O": "Other papers (Paper A, LAK, TLT): sections outside Papers B and C"}
+          "O": "Other papers (Paper A, LAK, TLT, Papers D and E): sections outside Papers B and C"}
 # Section number (from its heading) -> paper. "head" is the text before the first heading.
 ASSIGN = {"head": "S", "0": "S", "0.1": "S",
           "1": "O", "1.1": "O", "2": "O", "2.1": "O", "2.2": "O", "3": "O", "3.1": "O",
@@ -48,7 +44,7 @@ ASSIGN = {"head": "S", "0": "S", "0.1": "S",
           "15.5": "S", "15.6": "B", "15.7": "C", "15.8": "O", "15.9": "B", "15.10": "S",
           "15.11": "O", "15.12": "O", "15.13": "O", "15.14": "O", "15.15": "O",
           "15.16": "O", "15.17": "S", "15.18": "B", "15.19": "B", "15.20": "C",
-          "15.21": "O", "15.22": "O"}
+          "15.21": "O", "15.22": "O", "15.23": "O", "15.24": "B"}
 HEADING = re.compile(r"^(#{2,3}) (\d+(?:\.\d+)?)[. ]", re.M)
 MISLEVELLED = re.compile(r"^(?:# \d|#+ \d+\.\d+[. ])")
 

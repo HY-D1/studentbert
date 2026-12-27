@@ -27,7 +27,7 @@ Space           : O(N) ints held in memory; output is packed once.
 Edge cases handled:
     - rows with missing skill / correct / startTime are dropped (logged)
     - students with < MIN_INTERACTIONS interactions are dropped (configurable)
-    - time bins are fixed, documented cutoffs so all 3 datasets can share a scheme
+    - time bins are fixed, documented cutoffs so all datasets can share a scheme
     - skill vocab is built only from the (post-filter) training portion would be
       ideal, but here we build it over all retained rows and reserve idx 0 = PAD;
       this is standard for KT and avoids unseen-skill crashes at eval. (Flagged.)

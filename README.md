@@ -2,9 +2,9 @@
 
 BERT-style pretrained foundation model for student learning sequences.
 
-A transformer is pretrained on student interaction sequences, `(skill, correctness, response_time_bin)` tuples, with masked-interaction modeling, then fine-tuned for downstream educational tasks: knowledge tracing (next-step correctness), early-dropout prediction, and next-skill prediction. The research contribution is a systematic transferability study: what governs cross-dataset educational pretraining transfer, where the gains live (low-resource targets), where they vanish (full target scale), and a mechanistic account via masked-skill probing and objective ablation. The repository also holds the transferability-estimation experiments: frozen-feature scores (LogME, H-score, NLEEP, PARC and others) compared with fine-tuned rankings on knowledge tracing, NLP (Task 4) and image models, and their use in compute-limited model selection (RESULTS.md sections 12 to 14; corrections and follow-ups in section 15).
+A transformer is pretrained on student interaction sequences, `(skill, correctness, response_time_bin)` tuples, with masked-interaction modeling, then fine-tuned for downstream educational tasks: knowledge tracing (next-step correctness), early-dropout prediction, and next-skill prediction. The research contribution is a systematic transferability study: what governs cross-dataset educational pretraining transfer, where the gains live (low-resource targets), where they vanish (full target scale), and a mechanistic account via masked-skill probing and objective ablation. The repository also holds the transferability-estimation experiments: frozen-feature scores (LogME, H-score, NLEEP, PARC and others) compared with fine-tuned rankings on knowledge tracing, NLP (Task 4) and image models, and their use in compute-limited model selection (RESULTS.md sections 12 to 14; corrections, follow-ups and later experiments in section 15).
 
-**All headline numbers, per experiment, live in [`RESULTS.md`](RESULTS.md)**. Its base sections came from `analysis/collect_all_results.py`; every later section was added by an audited patch in `tools/patches/` (`patch_results_*.py`; sections 3.2 and 3.3 by `add_paired_seed_section.py` and `add_macrotop1_section.py`), and the collector refuses to overwrite those. Experiment index (week 6 only): [`EXPERIMENTS.md`](EXPERIMENTS.md).
+**All headline numbers, per experiment, live in [`RESULTS.md`](RESULTS.md)**. Its base sections came from `analysis/collect_all_results.py`; sections 3.1, 8.1 and 10 were added by direct commits in July 2026, and every later section by an audited patch in `tools/patches/` (`patch_results_*.py`; section 0.1 by `complete_dataset_tables.py`, and 2.2, 3.2 and 3.3 by `add_nextskill_n3000_section.py`, `add_paired_seed_section.py` and `add_macrotop1_section.py`). The collector refuses to overwrite the added sections. Experiment index (week 6 only): [`EXPERIMENTS.md`](EXPERIMENTS.md).
 
 ## Datasets (7)
 
@@ -48,7 +48,7 @@ studentbert/
 │   │                       #   failed check), probe_rerun_info
 │   └── patches/            # audited one-shot patches to scripts, generators, .gitignore and
 │                           #   RESULTS.md sections (kept for provenance)
-├── configs/                # Paper B encoder recipes log, Task 4 and C6 published tables
+├── configs/                # Paper B encoder recipes log; Task 4, C6, C7 and E1 published tables
 ├── docs/                   # design files committed before each pre-specified analysis;
 │                           #   the 2026-10-20 pipeline results snapshot and its md5 manifest
 ├── tests/
@@ -70,7 +70,7 @@ pre-commit install
 
 GPU runs require CUDA 12.1 builds of PyTorch (`torch 2.5.1+cu121`); cu130 wheels fall back to CPU on the cluster.
 
-On the cluster, jobs do not use the `studentbert` env name: they call the absolute env `/projects/algl/<user>/envs/sb`, the scripts that load Hugging Face models (`scripts/task4_extract.py`, `task4_early_ft.py`, `task4_early_ft_det.py`, `c3_layer_mean_nlp_extract.py`; they need `transformers` and `datasets`) run in a separate env, `/projects/algl/<user>/envs/t4`, and the vision scripts (`scripts/c6_*.py`, `scripts/c5_vision.py`, `analysis/qt_*.py`; they need `timm`, `torchvision` and Pillow) run in `/projects/algl/<user>/envs/qt`. `task4_score.py` and `task4_score_parc.py` need only the base env.
+On the cluster, jobs do not use the `studentbert` env name: they call the absolute env `/projects/algl/<user>/envs/sb`, the scripts that load Hugging Face models (`scripts/task4_extract.py`, `task4_early_ft.py`, `task4_early_ft_det.py`, `c3_layer_mean_nlp_extract.py`; they need `transformers` and `datasets`) and `analysis/nlp_option1_supplement.py` (needs `datasets`) run in a separate env, `/projects/algl/<user>/envs/t4`, and the vision scripts (`scripts/c6_*.py`, `scripts/c5_vision.py`, `analysis/qt_*.py`; they need `timm`, `torchvision` and Pillow) run in `/projects/algl/<user>/envs/qt`. `task4_score.py` and `task4_score_parc.py` need only the base env.
 
 ## Reproducing the pipeline
 
@@ -80,7 +80,7 @@ On the cluster, jobs do not use the `studentbert` env name: they call the absolu
 4. **Probe** representations: `scripts/probe_edubert_v2.py` (masked-skill decodability; v1 is deprecated as circular).
 5. **Collect**: `analysis/collect_all_results.py` regenerates the base sections of `RESULTS.md` from logs (write to `RESULTS_generated.md` and diff; it refuses to overwrite the hand-added sections).
 
-Cluster jobs are submitted via sbatch (see `slurm/` for the exact scripts behind every reported number); large sweeps are split one condition x seed per job. All runs log to W&B project `StudentBERT`.
+Cluster jobs are submitted via sbatch (see `slurm/` for the job scripts and their generators; RESULTS.md 15.4, item PO-8, lists the values with no surviving source); large sweeps are split one condition x seed per job. The pretraining, fine-tuning, downstream, probe and baseline scripts log to W&B project `StudentBERT`; the Task 4, C5 and C6 scripts write local logs and files only.
 
 ## Evaluation conventions
 
