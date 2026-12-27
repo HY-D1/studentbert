@@ -1,6 +1,6 @@
 # Paper B: reliable transfer guidance (estimators, warning signal, fresh-seed validation)
 
-Generated from RESULTS.md (md5 f3e1341cc18b2323338513360d6a301c) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 de387c6923a4149d33fc56ab611a6074) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 12.3: a990d4030a606f0669466ec1b8ceb3c4
 - 12.4: 9c1bf912b795dbb1c64da6500d423ae1
@@ -57,7 +57,7 @@ Generated from RESULTS.md (md5 f3e1341cc18b2323338513360d6a301c) by tools/split_
 - 15.9: d1055ddbc255603b793d6b41cafb3f08
 - 15.18: a0ee816b84b9b58fad54588b68dda73d
 - 15.19: 0c4d9b64a73ad5e1746033231c650de5
-- 15.24: 039da5657877a9aa907b63af061c5b56
+- 15.24: 969fda02e1bc7564c8ec77daef0d10dd
 
 ---
 
@@ -6961,3 +6961,4 @@ Corrections:
 _Read: in 12.18 the best-average rule is the only method whose difference from H-score excludes zero
 over all five tasks, but on AG News, MNLI and QNLI alone the early leader's excludes zero at all
 three epochs and the best-average rule's does not. No recorded value changes._
+

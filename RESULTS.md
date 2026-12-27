@@ -12329,3 +12329,178 @@ Corrections:
 _Read: in 12.18 the best-average rule is the only method whose difference from H-score excludes zero
 over all five tasks, but on AG News, MNLI and QNLI alone the early leader's excludes zero at all
 three epochs and the best-average rule's does not. No recorded value changes._
+
+### 15.25 Source check for the values of 15.4, PO-8 (sections 1, 6, 7, 8.2 and 11)
+
+Task: 15.4, PO-8 marks a list of printed values as unsupported because the cross-check of 2026-12-08
+found "no log, output or pinned input" that holds them. On 2026-12-26 two files behind the section 7
+values were found on the cluster, and every other value of the list was traced again; on 2026-12-27
+the logs that hold the loss 4.5344 were read there. Evidence class: post hoc.
+analysis/po8_sources.py recomputes from recorded files and tables what can be recomputed, stops
+unless it reproduces the section 1, 2.1 and 11 values it overlaps, and changes no rule and no
+recorded value. The earlier sections are not edited. Where the record does not define a value, the
+definition is inferred from the match and marked so; a match is weaker evidence than a source.
+
+Files (md5): analysis/po8_sources.py 3e18ca39b9c6b6d68410dd20652b05ea, tests/test_po8_sources.py
+49088a44b66ac0857159ccabb90c2292, report po8_sources.md 4770f72ae3eebc3cf757473bbb5b9631, written to
+benchmark_final/ on the cluster.
+
+Corrections to 15.4, PO-8:
+
+- (7) "confound persisted r=+0.87"; (7) "raw rho=-0.68 is a vocab-size artifact"; (7) "clean
+  coherence-vs-probe-gain rho=-0.32 n.s.": Source found: the two outputs of
+  scripts/analyze_skill_embeddings.py, raw and restricted to the 100 most frequent skills, in the
+  git-ignored folders embedding_analysis/ and embedding_analysis_matched/ on the cluster. The values
+  below use their co-occurring pairs. r=+0.87 is the Pearson correlation of the top-100 coherence
+  with the number of skills, +0.8657; analysis/make_appendix_tables.py (commit dfaee1d, removed in
+  3032547) computed that quantity. rho=-0.68 and rho=-0.32 are the Spearman correlations of the raw
+  coherence with the probe accuracy, -0.6786 (exact permutation p = 0.1095), and with the probe
+  gain, -0.3214 (p = 0.4976), of section 6 (inferred). "Clean" therefore does not seem to mean the
+  top-100 file, where the two are -0.8214 (p = 0.0341) and -0.4643 (p = 0.3024); these are four
+  tests on seven datasets, without a correction. The regimes separate on the raw file and overlap on
+  the top-100 file, as section 7 says. The top-100 coherence still tracks the number of skills, so
+  these files neither confirm nor refute the reading of sections 7 and 9 that the link with probe
+  accuracy is a vocabulary-size artifact.
+- (11) "confound r -0.83 (section 5)": Section 5 records no such value. The Pearson correlation of
+  log(students) with log(pps) over the seven datasets of 0.1 is -0.8299 (inferred).
+- (11) "Spearman -0.83 on both targets": Matched, -0.8286 on both targets, by the draw-42 encoders
+  of the six sizes (inferred). This includes the 1,366 rung, which section 11 says is never a point
+  estimate; on the other five sizes it is -1.0000 on both targets.
+- (11) "with 50.6% of the total loss improvement (4.5344 to 3.6959) buying a transfer change of
+  -0.0001 to -0.0004": 50.6% is arithmetic on the losses of the ladder; the one that PO-8 marks,
+  4.5344, has a source (next item). -0.0001 and -0.0004 do not seem to be changes: they match the
+  assist2017 gains of draw 42 at 1,366 and at 15,000 students, taken as differences of means rounded
+  to 4 dp (inferred); at full precision the first is -0.00003. The change between the two sizes is
+  -0.0004 on assist2017 and -0.0003 on junyi, for draw 42 only and with the 1,366 rung in it.
+- (11) "Its loss of 4.5344 is recorded from the terminal session.": Source found:
+  scripts/pretrain_edubert.py stores the loss in the encoder checkpoint, and
+  scripts/finetune_edubert.py prints it when it loads the encoder. The logs of the 12 transfer runs
+  of this encoder (campaign S11 in executions.tsv) all print epoch 10, mlm 4.5344; they are listed
+  after the report. For this section the checkpoint was not opened, and encoder_configs.tsv, to
+  which analysis/dump_encoder_configs.py writes the stored loss of each encoder, was not read. The
+  pretraining run still has no job log and no W&B run, as section 11 says.
+- (8.2) "indomain k10 seed42 = 0.7261 recovered from the W&B run output.log": Reproduced: the new
+  run of this cell in 15.22 gives 0.7261. Of the 7 seeds that 8.2 records for the cell, 6 equal
+  their new run; seed 1 does not. The W&B output.log was not read again.
+- (1) "reproduce here to within 0.0009": Source found: the table is in the RESULTS.md of the commits
+  before bb02ac7 (2026-09-07), and its runs are in executions.tsv (campaign W8). It has 3 seeds for
+  DKT and AKT but 6 for scratch, so there are no 3-seed scratch cells to find. The largest
+  difference is 0.00085. The agreement says less than it seems to: the scratch cells are the runs of
+  section 1 themselves, and the 24 DKT and AKT runs at seeds 42, 1 and 2 give the same value in both
+  campaigns, so the differences come from the three added seeds.
+- (6) "pooled r=0.26": Not reproduced at full precision: the Pearson correlation of probe gain with
+  KT gain over the 9 pairs is +0.2540 on the 3-seed KT runs and +0.2710 on the 6-seed runs. With the
+  3-seed KT gains first rounded to 3 dp it is +0.2600, but the record does not say that this was
+  done, and it is one match among several variants tried. Section 6 already says never to report a
+  pooled r.
+- (15) "and values with no surviving source"; (15.4) "and values with no surviving source"; (15.5)
+  "and the values of 15.4, PO-8 have no surviving source": After this section, r=+0.87, the loss
+  4.5344 with the 50.6%, and the section 1 cells have a source; 0.7261 is reproduced by a new run;
+  the two rho values of section 7, both -0.83 values and the "-0.0001 to -0.0004" are only matched
+  by an inferred definition; the pooled r is not reproduced at full precision. The section 7 values
+  trace to files and the loss 4.5344 to the logs of other runs (its pretraining run has no W&B run),
+  so they stay exceptions to the W&B line of section 0.
+
+Report by analysis/po8_sources.py, its title replaced by this heading and its headings
+lowered two levels:
+
+Evidence class: post hoc recomputation from recorded files and tables; no run and no change to a recorded value.
+
+Inputs (md5): embedding_analysis/coherence_results.json 7dea204c1544e18f28cf0a03f1db949a, embedding_analysis_matched/coherence_results.json c1aacae6d589018604e4159813317439, benchmark_final/executions.tsv 92a3e5250b50727f911fe6f09d4b225b; sections of RESULTS.md: 0.1 683f04b403a1390de2f6a594fec3de79, 1 6cbefe62839a6584fd0fe22184804b29, 2.1 38b7d6c369daced45af1b841f744bac0, 6 bb604112198cb8eadabbfd72225b66e1, 8.2 217c539008c401da79848722179e2d33, 11 653fe9217873cd5723f24a6aac26f52e, 15.22 4d3f5c46cf6560d7125aec7b46366add.
+
+#### 1. Section 7, embedding geometry
+
+| dataset | regime | skills | coherence, raw | coherence, top-100 skills | probe accuracy | probe gain |
+|---|---|---|---|---|---|---|
+| assist2017 | skill | 102 | -0.0140 | -0.0136 | 0.1416 | +0.0050 |
+| ednet | corr | 142 | +0.0341 | +0.0471 | 0.1437 | +0.0143 |
+| junyi | corr | 1326 | +0.0482 | +0.1155 | 0.0209 | +0.0044 |
+| algebra2005 | skill | 109 | -0.0233 | -0.0267 | 0.1729 | +0.0282 |
+| bridge2006 | skill | 492 | +0.0055 | +0.0131 | 0.1368 | +0.0314 |
+| assist2009 | skill | 123 | -0.0133 | +0.0007 | 0.1629 | +0.0389 |
+| algebra2006 | skill | 484 | -0.0008 | +0.0497 | 0.1081 | +0.0111 |
+
+| coherence | pairs | Pearson with skills | Spearman with skills | Spearman with probe accuracy | Spearman with probe gain |
+|---|---|---|---|---|---|
+| raw | co-occurring | +0.7181 | +0.8571 | -0.6786 | -0.3214 |
+| raw | all | +0.6020 | +0.7857 | -0.4286 | -0.1071 |
+| top-100 skills | co-occurring | +0.8657 | +0.8571 | -0.8214 | -0.4643 |
+| top-100 skills | all | +0.8612 | +0.8929 | -0.7143 | -0.3571 |
+
+- Skills against probe accuracy, Spearman -0.7500; against probe gain -0.1786.
+- raw, co-occurring pairs: exact two-sided permutation p = 552/5040 = 0.1095 against probe accuracy and 2508/5040 = 0.4976 against probe gain.
+- raw: lowest correctness-driven ednet +0.0341, highest skill-driven bridge2006 +0.0055; the regimes separate.
+- top-100 skills, co-occurring pairs: exact two-sided permutation p = 172/5040 = 0.0341 against probe accuracy and 1524/5040 = 0.3024 against probe gain.
+- top-100 skills: lowest correctness-driven ednet +0.0471, highest skill-driven algebra2006 +0.0497; the regimes overlap.
+
+#### 2. Section 11, scale and pps
+
+- log(students) against log(pps), the 7 datasets of section 0.1: Pearson -0.8299, Spearman -0.8571.
+
+#### 3. Section 11, pretraining loss and transfer, draw-42 encoders
+
+| source students | loss | assist2017 gain | junyi gain |
+|---|---|---|---|
+| 1,366 | 4.5344 | -0.00003 | -0.00188 |
+| 5,000 | 4.0644 | -0.00179 | -0.00404 |
+| 15,000 | 3.6959 | -0.00040 | -0.00218 |
+| 49,153 | 3.1054 | +0.01775 | +0.00098 |
+| 150,000 | 2.9565 | +0.02337 | +0.00428 |
+| 353,597 | 2.8784 | +0.02606 | +0.00646 |
+
+- assist2017: Spearman of loss with gain -0.8286 on the six sizes, -1.0000 without 1,366; gain at 15,000 minus gain at 1,366 -0.0004. As differences of means rounded to 4 dp, the gain is -0.0001 at 1,366 and -0.0004 at 15,000.
+- junyi: Spearman of loss with gain -0.8286 on the six sizes, -1.0000 without 1,366; gain at 15,000 minus gain at 1,366 -0.0003. As differences of means rounded to 4 dp, the gain is -0.0019 at 1,366 and -0.0022 at 15,000.
+- Loss: (4.5344 - 3.6959) / (4.5344 - 2.8784) = 50.6%.
+
+#### 4. Section 6, pooled r
+
+- Probe gain over scratch against KT gain at N=3000, 9 source-target pairs: Pearson +0.2540 on the 3-seed KT runs, +0.2710 on the 6-seed runs of section 2.1. With the 3-seed KT gains first rounded to 3 dp: +0.2600.
+
+#### 5. Section 1, the earlier cross-check
+
+| dataset | model | seeds | earlier mean | section 1 mean | absolute difference |
+|---|---|---|---|---|---|
+| algebra2005 | DKT | 3 | 0.7983 | 0.7985 | 0.00017 |
+| algebra2005 | AKT | 3 | 0.7756 | 0.7756 | 0.00007 |
+| algebra2005 | scratch | 6 | 0.7806 | 0.7806 | 0.00000 |
+| bridge2006 | DKT | 3 | 0.7952 | 0.7946 | 0.00053 |
+| bridge2006 | AKT | 3 | 0.7728 | 0.7731 | 0.00026 |
+| bridge2006 | scratch | 6 | 0.7733 | 0.7733 | 0.00000 |
+| assist2009 | DKT | 3 | 0.8762 | 0.8762 | 0.00009 |
+| assist2009 | AKT | 3 | 0.8626 | 0.8625 | 0.00011 |
+| assist2009 | scratch | 6 | 0.8698 | 0.8698 | 0.00000 |
+| algebra2006 | DKT | 3 | 0.8034 | 0.8028 | 0.00059 |
+| algebra2006 | AKT | 3 | 0.7750 | 0.7741 | 0.00085 |
+| algebra2006 | scratch | 6 | 0.7867 | 0.7867 | 0.00000 |
+
+- Largest absolute difference 0.00085. The scratch rows are the runs of section 1 themselves. DKT and AKT: 24 of 24 runs at seeds 42, 1 and 2 are equal in both campaigns at full precision.
+
+#### 6. Section 8.2, EdNet in-domain K=10 seed 42
+
+- 8.2 0.7261; new run of 15.22 0.7261; equal. Of the 7 seeds that 8.2 records for this cell, 6 equal their new run.
+
+Logs read for the loss 4.5344 (md5), in the code root on the cluster; each holds this line once:
+
+`loaded 79/82 tensors from ../checkpoints/edubert_ednet_pretrain_ednet_n1366_encoder.pt (epoch 10, mlm 4.5344)`
+
+- kt_assist_fromednet_n1366_src_n3000_seed1_10351523.log 6a63fc52e771c96d8acdc537d2ec9c7e
+- kt_assist_fromednet_n1366_src_n3000_seed2_10351524.log 1f7b018de0d63e8fe73ad3acc392f363
+- kt_assist_fromednet_n1366_src_n3000_seed3_10351525.log c7b36d05a17531bca70ee507c2b41199
+- kt_assist_fromednet_n1366_src_n3000_seed4_10351527.log 0a8cbbfe91476acda9ffafc6339aeae9
+- kt_assist_fromednet_n1366_src_n3000_seed42_10351526.log 3aa013e8ae79d82e7c3c2a71d13300df
+- kt_assist_fromednet_n1366_src_n3000_seed5_10351528.log 67ad56fd53f8805ed0aa5a3298fd983c
+- kt_junyi_fromednet_n1366_src_n3000_seed1_10351825.log 2bd3091f1c109141e4fafcbf6c922590
+- kt_junyi_fromednet_n1366_src_n3000_seed2_10351826.log 585f97782cc004173ee89702269f057a
+- kt_junyi_fromednet_n1366_src_n3000_seed3_10351863.log f04a05b1eccda9ba338a5c435cfc663d
+- kt_junyi_fromednet_n1366_src_n3000_seed4_10351865.log e90182c8fa7bae99bd9c2a30c6bd6b4b
+- kt_junyi_fromednet_n1366_src_n3000_seed42_10351864.log 78d78fff77c1bdaac03ebe48a83234e9
+- kt_junyi_fromednet_n1366_src_n3000_seed5_10351879.log 3d8b49cb484810e9b943efe7ce9c8e79
+
+_Read: of the values that 15.4, PO-8 marks unsupported, r=+0.87 (section 7), the loss 4.5344
+(section 11), with it the 50.6%, and the earlier cross-check cells (section 1) now have a source,
+0.7261 (8.2) is reproduced by a new run, and rho=-0.68 and rho=-0.32 (section 7), both -0.83 values
+and the "-0.0001 to -0.0004" of section 11 are matched by an inferred definition. One stays open,
+not reproduced at full precision: the pooled r = 0.26 of section 6. The regime overlap of section 7
+is confirmed on its files; its reading as a vocabulary-size artifact is not settled by them. In
+section 11 the Spearman -0.83 depends on the 1,366 rung (-1.0000 without it), and "-0.0001 to
+-0.0004" reads as two gains, not as a change (inferred)._
