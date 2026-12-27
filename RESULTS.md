@@ -12504,3 +12504,69 @@ not reproduced at full precision: the pooled r = 0.26 of section 6. The regime o
 is confirmed on its files; its reading as a vocabulary-size artifact is not settled by them. In
 section 11 the Spearman -0.83 depends on the 1,366 rung (-1.0000 without it), and "-0.0001 to
 -0.0004" reads as two gains, not as a change (inferred)._
+
+### 15.26 The pooled r of section 6 (15.4, PO-8; 15.25)
+
+Task: 15.25 left one value of 15.4, PO-8 open, the pooled r = 0.26 of section 6, because the
+full-precision runs give another value. Here it is recomputed from the 4 dp values recorded in the
+same days of July 2026. Evidence class: post hoc. The earlier sections are not edited and no
+recorded value changes. The definition is the one of 15.25 (Pearson correlation of probe gain with
+KT gain at N=3000 over the 9 source-target pairs, on the 3-seed KT runs); it is inferred, because
+the calculation itself is not on record.
+
+Files (md5): analysis/po8_pooled_r.py 5ffada628a32e869d5575ccd8ca53a95, tests/test_po8_pooled_r.py
+eed1b38496582660f7635dc0bfe62547, report po8_pooled_r.md 8192b9a9b9ad45bd2ff23b10e81a5714, made on
+the Mac from the inputs below.
+
+Corrections to 15.4, PO-8 and 15.25:
+
+- (6) "pooled r=0.26"; (15.25) "Not reproduced at full precision: the Pearson correlation": A weak
+  match by the July values, +0.2557, which is +0.26 at 2 dp. These are the per-seed AUCs and the
+  probe means, both at 4 dp, that tools/patches/patch_results_n3000_logme.py holds (committed on
+  2026-07-30 in e099da7, the day after the r was printed in 965aa2d), with the scratch probe means
+  of the section 6 table. The match depends on details that the record does not settle. With the KT
+  gains each rounded to 4 dp, as section 2.1 first printed them, the r is +0.2546 (+0.25). It also
+  needs two probe means that section 6 has corrected since, assist2017 from ednet 0.1417 (now
+  0.1416) and junyi in-domain 0.0201 (now 0.0202): with the probe means as section 6 prints them now
+  the r is +0.2484 (+0.25). At full precision the same runs give +0.2540, as in 15.25 (+0.25).
+- (15.25) "the pooled r is not reproduced at full precision"; (15.25) "One stays open, not
+  reproduced at full precision: the pooled r = 0.26 of section 6.": Still true. The value has a weak
+  match by an inferred definition, which is not a source: 3 of the 7 combinations tried here round
+  to +0.26, and all three use the July probe means. The 3 dp variant of 15.25 is not among the 7; it
+  uses full-precision probe means.
+
+Report by analysis/po8_pooled_r.py, its title replaced by this heading:
+
+Evidence class: post hoc recomputation from recorded values; no run and no change to a recorded value.
+
+Inputs (md5): tools/patches/patch_results_n3000_logme.py 754da3f4bccef1cc74fe27e60b5eacdb, benchmark_final/executions.tsv 92a3e5250b50727f911fe6f09d4b225b, analysis/po8_sources.py 3e18ca39b9c6b6d68410dd20652b05ea; RESULTS.md section 6 bb604112198cb8eadabbfd72225b66e1.
+
+| target | source | probe gain, July values | KT gain, July values | probe gain, full precision | KT gain, full precision |
+|---|---|---|---|---|---|
+| assist2017 | indomain | +0.0092 | +0.02323 | +0.00922 | +0.02323 |
+| assist2017 | fromednet | +0.0051 | +0.02687 | +0.00503 | +0.02686 |
+| assist2017 | fromjunyi | +0.0048 | +0.01887 | +0.00480 | +0.01887 |
+| ednet | indomain | +0.0143 | +0.00763 | +0.01425 | +0.00765 |
+| ednet | fromjunyi | +0.0060 | +0.00410 | +0.00601 | +0.00410 |
+| ednet | fromassist | +0.0043 | -0.00050 | +0.00429 | -0.00050 |
+| junyi | indomain | +0.0036 | +0.00363 | +0.00364 | +0.00363 |
+| junyi | fromednet | +0.0044 | +0.00620 | +0.00440 | +0.00618 |
+| junyi | fromassist | +0.0022 | -0.00097 | +0.00219 | -0.00098 |
+
+| probe gain and KT gain from | Pearson | at 2 dp |
+|---|---|---|
+| July values | +0.2557 | +0.26 |
+| July values, gains as differences of the means printed to 4 dp | +0.2560 | +0.26 |
+| July values, each gain rounded to 4 dp, as section 2.1 first printed them | +0.2546 | +0.25 |
+| July probe means, full-precision KT gains | +0.2563 | +0.26 |
+| probe means as section 6 prints them now, July KT gains | +0.2484 | +0.25 |
+| full-precision probe means, July KT gains | +0.2534 | +0.25 |
+| full precision, the same runs | +0.2540 | +0.25 |
+
+- 3 of the 7 combinations give +0.26 at 2 dp.
+- Check of the July values: 36 of 36 per-seed AUCs equal the full-precision value rounded to 4 dp; 2 of 9 probe means do not: assist2017 fromednet 0.1417 (now 0.1416), junyi indomain 0.0201 (now 0.0202).
+
+_Read: the pooled r = 0.26 of section 6 has a weak match and no source. The values recorded in July
+2026 give +0.2557, but 4 of the 7 combinations tried, full precision among them, give +0.25 at 2 dp.
+The full-precision value is +0.2540. Section 6 already says never to report a pooled r, and that
+stands._

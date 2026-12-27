@@ -27,8 +27,8 @@ from src.estimators.transrate import transrate
 from src.eval.metrics import auc, ece
 from tests.test_estimators import _fake_encoder, _make_processed
 
-KW = {"n_students": 12, "d_model": 16, "n_layers": 2, "max_seq_len": 64, "device": "cpu",
-      "batch_size": 4}
+KW = {"n_students": 12, "d_model": 16, "n_layers": 2, "max_seq_len": 64, "batch_size": 4}
+DEVICES = ("cpu", "cuda") if torch.cuda.is_available() else ("cpu",)
 
 
 def args(target: Path, *argv: str) -> argparse.Namespace:
@@ -49,14 +49,17 @@ def test_scores_started_together_equal_the_sync_scores() -> None:
         target = _make_processed(Path(tmp), "tgtB")
         encoder = str(_fake_encoder(Path(tmp) / "enc.pt", "/x/processed/srcA", 6, seed=50))
         jobs = [(c, s) for s in range(6) for c in (None, encoder)]
-        want = [key(score_kt_logme(c, target, seed=s, **KW)) for c, s in jobs]
 
-        async def together():
-            return await asyncio.gather(
-                *(score_kt_logme_async(c, target, seed=s, **KW) for c, s in jobs))
+        async def together(device):
+            return await asyncio.gather(*(score_kt_logme_async(c, target, seed=s, device=device, **KW)
+                                          for c, s in jobs))
 
-        assert [key(r) for r in asyncio.run(together())] == want
-        assert len({k[0][3] for k in want}) == len(jobs)
+        for device in DEVICES:
+            want, again = ([key(score_kt_logme(c, target, seed=s, device=device, **KW))
+                            for c, s in jobs] for _ in range(2))
+            assert again == want, f"{device}: the sync scores do not repeat"
+            assert [key(r) for r in asyncio.run(together(device))] == want, device
+            assert len({k[0][3] for k in want}) == len(jobs)
 
 
 def test_event_loop_runs_while_a_call_waits() -> None:
@@ -151,4 +154,4 @@ if __name__ == "__main__":
     tests = [f for n, f in sorted(globals().items()) if n.startswith("test_")]
     for t in tests:
         t()
-    print(f"{len(tests)} passed, 0 failed")
+    print(f"{len(tests)} passed, 0 failed, devices {' '.join(DEVICES)}")

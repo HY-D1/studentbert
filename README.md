@@ -80,7 +80,7 @@ On the cluster, jobs do not use the `studentbert` env name: they call the absolu
 4. **Probe** representations: `scripts/probe_edubert_v2.py` (masked-skill decodability; v1 is deprecated as circular).
 5. **Collect**: `analysis/collect_all_results.py` regenerates the base sections of `RESULTS.md` from logs (write to `RESULTS_generated.md` and diff; it refuses to overwrite the hand-added sections).
 
-Cluster jobs are submitted via sbatch (see `slurm/` for the job scripts and their generators; RESULTS.md 15.4, item PO-8, and 15.25 say which values have no surviving source); large sweeps are split one condition x seed per job. The pretraining, fine-tuning, downstream, probe and baseline scripts log to W&B project `StudentBERT`; the Task 4, C5 and C6 scripts write local logs and files only.
+Cluster jobs are submitted via sbatch (see `slurm/` for the job scripts and their generators; RESULTS.md 15.4, item PO-8, lists the values for which the cross-check found no source, and 15.25 and 15.26 say which of them have a source, a new run or only a match); large sweeps are split one condition x seed per job. The pretraining, fine-tuning, downstream, probe and baseline scripts log to W&B project `StudentBERT`; the Task 4, C5 and C6 scripts write local logs and files only.
 
 ## Evaluation conventions
 
