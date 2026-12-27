@@ -33,6 +33,7 @@ studentbert/
 │   │                       #   docs/logme_intercept_note.md), H-score (plain, shrunk and
 │   │                       #   regularized), NLEEP, PARC, TransRate, GBC, LEAD, causal KT features,
 │   │                       #   target-sample protocol
+│   ├── aio.py              # run_serial: await a sync call, one at a time in one worker thread
 │   ├── rounding.py         # round_half_up: one Decimal rounding, ties away from zero
 │   ├── decimal_mean.py     # exact Decimal mean of recorded values
 │   └── utils.py            # device and seed helpers
@@ -45,7 +46,8 @@ studentbert/
 │   └── generators/         # gen_*.sh that emit one-condition-x-seed sbatch batches
 ├── tools/                  # cluster helpers: drip_submit / drip_multi, tg1_final_build,
 │   │                       #   reversal_pipeline, move_failed_logs, check_inputs (exit 1 on a
-│   │                       #   failed check), probe_rerun_info
+│   │                       #   failed check), probe_rerun_info, run_finish_all, pilot gates, NLP
+│   │                       #   rerun checks, split_results_by_paper, strip_skill_table
 │   └── patches/            # audited one-shot patches to scripts, generators, .gitignore and
 │                           #   RESULTS.md sections (kept for provenance)
 ├── configs/                # Paper B encoder recipes log; Task 4, C6, C7 and E1 published tables
@@ -74,7 +76,7 @@ On the cluster, jobs do not use the `studentbert` env name: they call the absolu
 
 ## Reproducing the pipeline
 
-1. **Preprocess** a dataset to the shared schema: `scripts/preprocess_<dataset>.py` (EdNet reads directly from `EdNet-KT1.zip`, no extraction; the KDD Cup 2010 sets, Algebra 2005, Bridge to Algebra 2006 and Algebra 2006, use `scripts/preprocess_algebra2005.py --txt <file> --out_dir <dir>`, whose stats title follows `--out_dir`).
+1. **Preprocess** a dataset to the shared schema: `scripts/preprocess_<dataset>.py` (EdNet: `scripts/preprocess_ednet_zip.py` reads directly from `EdNet-KT1.zip`, no extraction; the KDD Cup 2010 sets, Algebra 2005, Bridge to Algebra 2006 and Algebra 2006, use `scripts/preprocess_algebra2005.py --txt <file> --out_dir <dir>`, whose stats title follows `--out_dir`).
 2. **Pretrain** the encoder: `scripts/pretrain_edubert.py` (masked-interaction MLM; predicts masked skill and correctness; `--objective {full,skill_only,correct_only}` for the ablation).
 3. **Fine-tune / evaluate**: `scripts/finetune_edubert.py` (KT, causal attention mask at fine-tune) and `scripts/downstream_edubert.py` (`--task dropout|next_skill`, with `--window_censor` and `macro_top1` for leakage-safe dropout and frequency-normalized next-skill).
 4. **Probe** representations: `scripts/probe_edubert_v2.py` (masked-skill decodability; v1 is deprecated as circular).
@@ -88,4 +90,4 @@ Cluster jobs are submitted via sbatch (see `slurm/` for the job scripts and thei
 
 ## Baselines
 
-DKT (Piech et al., 2015), AKT (Ghosh et al., 2020), SAINT+ (Choi et al., 2020), implemented in `src/models/` and run through `scripts/train_baseline.py` on identical splits.
+DKT (Piech et al., 2015), AKT (Ghosh et al., 2020), SAINT+ (Shin et al., 2021, on SAINT, Choi et al., 2020), implemented in `src/models/` and run through `scripts/train_baseline.py` on identical splits.

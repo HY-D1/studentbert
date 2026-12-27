@@ -11,11 +11,11 @@ dependencies:
       # Core scientific stack
       - numpy
       - pandas
-      - pyarrow            # parquet I/O for processed sequences
+      - pyarrow
       - scipy
       - scikit-learn       # AUC, metrics, splits
       - tqdm
-      # Deep learning (MPS on M1; CUDA wheels auto-selected on cluster)
+      # Deep learning (MPS on M1; the cluster needs torch 2.5.1+cu121, see README.md)
       - torch
       - torchvision
       - torchaudio
