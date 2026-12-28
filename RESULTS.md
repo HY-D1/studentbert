@@ -12830,3 +12830,206 @@ _Read: the pooled r = 0.26 of section 6 has a weak match and no source. The valu
 2026 give +0.2557, but 4 of the 7 combinations tried, full precision among them, give +0.25 at 2 dp.
 The full-precision value is +0.2540. Section 6 already says never to report a pooled r, and that
 stands._
+
+### 15.27 Paper B: two BloodMNIST rates of the C6 gold (14.14, 14.15, 14.20)
+
+Task: correct two fine-tuned golds of the C6 vision benchmark that do not follow its own rule, found
+on 2026-12-27 while the vision extension was prepared. The rule takes the rate with the highest mean
+validation accuracy and the smaller rate on a tie; gold_cell() of analysis/paperB_c6_vision.py (line
+150) compares the means as floating-point numbers, so two rates with the same number of correct
+validation images can differ in the last digit. Evidence class: post hoc correction by the rule of
+14.14, found without test accuracies and fixed in docs/paperB_vision_extension_amendment1.md (commit
+deabe99) after 14.14 was recorded and before any run of experiments 1 and 2 of the vision extension.
+analysis/paperB_c6_tie_correction.py (commit 7d6ef9f) reruns the recorded scripts of 14.14, 14.15
+and 14.20 with the two rates chosen by the number of correct images and stops unless exactly these
+two cases of the gold table change; no model was trained. Before its commit it was tried on the Mac
+with run values rebuilt from the recorded gold table and, for the two models, their recorded
+accuracies at 1e-5 and 3e-5, and without 14.15; the values here are from the cluster run on the
+saved predictions (job 13040188), whose reports for 14.14, its post-hoc part and 14.20 equal those
+of the trial, apart from the command line that the 14.14 report prints. The earlier sections are not
+edited. 14.18 (CIFAR-100 and EuroSAT only) and 14.19 (standard zoo only) do not use the two golds.
+In experiment 1 of the vision extension, 'before' is the gold by this rule.
+
+Files (md5): docs/paperB_vision_extension_amendment1.md 41d69a735d3b86f02c1aa14f9e315c2b,
+analysis/paperB_c6_tie_correction.py 5398d49f81bc8abdd5f9214e91e48af2,
+tests/test_paperB_c6_tie_correction.py 09d7ac43c86c25d02aa18bc1e867066b,
+analysis/paperB_c6_vision.py 78e40705383c134c0124ff3aef0dcf02, analysis/paperB_c6_posthoc.py
+d258ffae6ac0d66e91ee71e32465dc2e, analysis/paperB_c7_estimators.py 929c4aebe7ba7121c994350821a6ae82,
+analysis/paperB_stats_new.py 996127d97961d2065f16060c79bf3772, report correction.md
+d7524ff914af3e96fa6b3853d67c8548 (folder benchmark_final/paperB_additional/tie_correction).
+
+Corrections to 14.14, 14.15 and 14.20:
+
+- (14.14) "| hetero | bloodmnist | 1e-05 x3, 3e-05 x7, 0.0001 x2 | 5 of 12 |":
+  vit_base_patch16_clip_224.laion2b has 5,100 correct validation images over 3 seeds at both 1e-5
+  and 3e-5, and convnext_base.clip_laion2b has 5,094 at both. By the rule both take 1e-5, not 3e-5:
+  1e-05 x5, 3e-05 x5, 0.0001 x2, and 7 of 12 at a grid edge. Their golds are 98.9964 (was 99.0256)
+  and 98.9574 (was 99.0743).
+- (14.14) "on BloodMNIST larger on the mean gold (-0.1333 against 0.2273) but in only 1 of 3 seeds":
+  -0.0595 against 0.2273. The rest of the sentence stands, 1 of 3 seeds included.
+- (14.14) "they span 0.15 points (standard) and 0.24 (heterogeneous) across models"; (14.14) "(ratio
+  1.85 and 1.19;"; (14.14) "(single-seed rho_ref -0.6277 to 0.2772 in the heterogeneous zoo)";
+  (14.14) "0.19 against 0.15)": Heterogeneous values: 0.25 points, ratio 1.22, single-seed rho_ref
+  -0.4725 to 0.1818, and 0.19 against 0.16. The standard-zoo values stand.
+- (14.14) "| hetero | bloodmnist | hscore | +0.9371 | -0.1509 | +1.0879"; (14.14) "| hetero |
+  bloodmnist | logme | +0.9371 | -0.1684 | +1.1055": rho_tuned -0.0701 and gap +1.0071 for H-score,
+  rho_tuned +0.0070 and gap +0.9301 for LogME. Picks, top-1 and regrets stand.
+- (14.14) "| hetero | bloodmnist | hscore | 0.19 | +0.00 | 1.3115 | +0.0000 |"; (14.14) "| hetero |
+  bloodmnist | logme | 0.19 | +0.00 | 1.3115 | +0.0000 |": Outcome 4, shift normalized 1.2121 for
+  both. analysis/make_paperB_f1_vision.py reads the recorded table of 14.14, so its figure shows
+  1.3115.
+- (14.15) "where the frozen reference itself has rho_ref -0.1333 against the gold, the gap is
+  largest for SFDA (+1.2177), PED (+1.2111) and LEAD (+0.7730), as for H-score (+1.0879) and LogME
+  (+1.1055); TransRate's gap there is +0.0301"; (14.15) "| standard | bloodmnist | lead | 11 |
+  +0.7273 | +0.0455 | +0.6818": rho_ref -0.0595; SFDA +1.1752, PED +1.1649, H-score +1.0071 and
+  LogME +0.9301, still the largest of their 8 cells. LEAD's gap there is +0.6608, so its largest is
+  now standard BloodMNIST (+0.6818, the row quoted second, which stands). TransRate's gap there is
+  +0.2620; its largest stays heterogeneous Pets. GBC's gap there is +0.5032 (was +0.4993).
+- (14.15) "TransRate has 3, 5 and 5 cells"; (14.15) "H1 holds for SFDA 4, GBC 3, TransRate 3, PED 2
+  and LEAD 1"; (14.15) "LEAD 2 and TransRate 0 (opposite 3)": TransRate has 3, 5 and 6 cells. H1
+  holds for TransRate on 4 of 4 targets (was 3), and H2 in the heterogeneous zoo on 1 (was 0;
+  opposite 3 stands). In the table of Outcome 3, LEAD's opposite count for H1 is 3 (was 2) and
+  TransRate's is 0 (was 1).
+- (14.20) "On the heterogeneous zoo it is +0.3992 [+0.0490, +0.8317] and +0.3782 [+0.0280, +0.8466],
+  both above 0 with leave-one-target-out ranges that stay above 0 (+0.1696 to +0.5206 and +0.1358 to
+  +0.5090): rho_frozen +0.8916 for both against rho_tuned +0.4924 and +0.5134": +0.3790 [+0.0490,
+  +0.7711] and +0.3344 [+0.0280, +0.7150], both still above 0, with leave-one-target-out ranges
+  +0.1696 to +0.4937 and +0.1358 to +0.4505; rho_tuned +0.5126 and +0.5572. rho_frozen stands.
+
+Report by analysis/paperB_c6_tie_correction.py, its title replaced by this heading and its
+headings lowered two levels:
+
+Rule: docs/paperB_vision_extension_amendment1.md (41d69a735d3b86f02c1aa14f9e315c2b). Validation accuracies are compared as numbers of correct images, the smaller rate wins a tie. The recorded scripts are rerun unchanged with the corrected gold; every other row of the gold table is equal to the recorded one.
+
+| zoo | target | model | recorded rate | rate by the rule | recorded gold | corrected gold | correct test images over 3 seeds |
+|---|---|---|---|---|---|---|---|
+| hetero | bloodmnist | vit_base_patch16_clip_224.laion2b | 3e-05 | 1e-05 | 99.0256 | 98.9964 | 10,160 of 10,263 |
+| hetero | bloodmnist | convnext_base.clip_laion2b | 3e-05 | 1e-05 | 99.0743 | 98.9574 | 10,156 of 10,263 |
+
+#### Section 14.14: 6 of 143 lines change
+
+Gold rates:
+
+| version | zoo | target | rate counts | at a grid edge |
+|---|---|---|---|---|
+| recorded | hetero | bloodmnist | 1e-05 x3, 3e-05 x7, 0.0001 x2 | 5 of 12 |
+| corrected | hetero | bloodmnist | 1e-05 x5, 3e-05 x5, 0.0001 x2 | 7 of 12 |
+
+Outcome 1. Frozen-to-fine-tuned shift (oracle rho; lower is a larger shift):
+
+| version | zoo | target | rho_ref, mean gold | single-seed range | reference pick | top-1 | regret (points) | random-pick regret |
+|---|---|---|---|---|---|---|---|---|
+| recorded | hetero | bloodmnist | -0.1333 | -0.6277 to 0.2772 | vit_base_patch16_224.dino | no | 0.19 | 0.15 |
+| corrected | hetero | bloodmnist | -0.0595 | -0.4725 to 0.1818 | vit_base_patch16_224.dino | no | 0.19 | 0.16 |
+
+Outcome 2. Estimators against the frozen reference and the gold (mean gold):
+
+| version | zoo | target | estimator | rho_frozen | rho_tuned | gap (single-seed range) | pick | top-1 | regret |
+|---|---|---|---|---|---|---|---|---|---|
+| recorded | hetero | bloodmnist | hscore | +0.9371 | -0.1509 | +1.0879 (+0.7336 to +1.4407) | vit_base_patch16_224.dino | no | 0.19 |
+| corrected | hetero | bloodmnist | hscore | +0.9371 | -0.0701 | +1.0071 (+0.8042 to +1.2995) | vit_base_patch16_224.dino | no | 0.19 |
+| recorded | hetero | bloodmnist | logme | +0.9371 | -0.1684 | +1.1055 (+0.7160 to +1.4832) | vit_base_patch16_224.dino | no | 0.19 |
+| corrected | hetero | bloodmnist | logme | +0.9371 | +0.0070 | +0.9301 (+0.7622 to +1.2462) | vit_base_patch16_224.dino | no | 0.19 |
+
+Outcome 4. F1 vision bars (mean gold; definition of RESULTS.md 14.7):
+
+| version | zoo | target | estimator | shift | estimation | shift normalized | estimation normalized |
+|---|---|---|---|---|---|---|---|
+| recorded | hetero | bloodmnist | hscore | 0.19 | +0.00 | 1.3115 | +0.0000 |
+| corrected | hetero | bloodmnist | hscore | 0.19 | +0.00 | 1.2121 | +0.0000 |
+| recorded | hetero | bloodmnist | logme | 0.19 | +0.00 | 1.3115 | +0.0000 |
+| corrected | hetero | bloodmnist | logme | 0.19 | +0.00 | 1.2121 | +0.0000 |
+
+#### Section 14.14, post hoc: 2 of 58 lines change
+
+1. Heterogeneous zoo without convnextv2_base.fcmae (11 models):
+
+| version | target | rho_ref, 12 models | rho_ref, 11 models | hscore gap, 12 | hscore gap, 11 | logme gap, 12 | logme gap, 11 |
+|---|---|---|---|---|---|---|---|
+| recorded | bloodmnist | -0.1333 (-0.6277 to 0.2772) | -0.3196 (-0.6745 to 0.1507) | +1.0879 (+0.7336 to +1.4407) | +1.2515 (+0.8634 to +1.4587) | +1.1055 (+0.7160 to +1.4832) | +1.2743 (+0.8406 to +1.5049) |
+| corrected | bloodmnist | -0.0595 (-0.4725 to 0.1818) | -0.1777 (-0.4502 to 0.1091) | +1.0071 (+0.8042 to +1.2995) | +1.1004 (+0.8818 to +1.2524) | +0.9301 (+0.7622 to +1.2462) | +1.0184 (+0.8364 to +1.1827) |
+
+2. Seed spread against the spread of the gold across models:
+
+| version | zoo | target | lowest | highest | range | SD across models | best minus second | mean seed SD | ratio |
+|---|---|---|---|---|---|---|---|---|---|
+| recorded | hetero | bloodmnist | 98.97 | 99.21 | 0.24 | 0.08 | 0.02 | 0.09 | 1.19 |
+| corrected | hetero | bloodmnist | 98.96 | 99.21 | 0.25 | 0.08 | 0.02 | 0.10 | 1.22 |
+
+#### Section 14.15: 11 of 154 lines change
+
+Reading (design rule: gap > 0 on at least 6 of 8 cells, the gap holds; at most 2, no gap; otherwise mixed; mean gold):
+
+| version | estimator | cells with gap > 0 | reading | single-seed counts (seeds 42, 1, 2) |
+|---|---|---|---|---|
+| recorded | transrate | 6 of 8 | the gap holds | 3, 5, 5 |
+| corrected | transrate | 6 of 8 | the gap holds | 3, 5, 6 |
+
+Outcomes 1 and 2. Against the frozen reference and the gold (mean gold):
+
+| version | zoo | target | estimator | n | rho_frozen | rho_tuned | gap (single-seed range) | tau_w | pick | top-1 | regret |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| recorded | hetero | bloodmnist | hscore | 12 | +0.9371 | -0.1509 | +1.0879 (+0.7336 to +1.4407) | -0.0466 | vit_base_patch16_224.dino | no | 0.19 |
+| corrected | hetero | bloodmnist | hscore | 12 | +0.9371 | -0.0701 | +1.0071 (+0.8042 to +1.2995) | +0.0222 | vit_base_patch16_224.dino | no | 0.19 |
+| recorded | hetero | bloodmnist | logme | 12 | +0.9371 | -0.1684 | +1.1055 (+0.7160 to +1.4832) | -0.0624 | vit_base_patch16_224.dino | no | 0.19 |
+| corrected | hetero | bloodmnist | logme | 12 | +0.9371 | +0.0070 | +0.9301 (+0.7622 to +1.2462) | +0.0512 | vit_base_patch16_224.dino | no | 0.19 |
+| recorded | hetero | bloodmnist | sfda | 12 | +0.9510 | -0.2667 | +1.2177 (+0.8598 to +1.5646) | -0.1491 | vit_base_patch16_224.dino | no | 0.19 |
+| corrected | hetero | bloodmnist | sfda | 12 | +0.9510 | -0.2242 | +1.1752 (+0.9122 to +1.4769) | -0.0796 | vit_base_patch16_224.dino | no | 0.19 |
+| recorded | hetero | bloodmnist | ped | 12 | +0.8392 | -0.3719 | +1.2111 (+0.8041 to +1.6123) | -0.1858 | vit_base_patch16_224.dino | no | 0.19 |
+| corrected | hetero | bloodmnist | ped | 12 | +0.8392 | -0.3257 | +1.1649 (+0.8671 to +1.4964) | -0.1237 | vit_base_patch16_224.dino | no | 0.19 |
+| recorded | hetero | bloodmnist | transrate | 12 | +0.4196 | +0.3895 | +0.0301 (-0.1891 to +0.2423) | +0.4710 | convnext_base.fb_in22k_ft_in1k | yes | 0.00 |
+| corrected | hetero | bloodmnist | transrate | 12 | +0.4196 | +0.1576 | +0.2620 (+0.0104 to +0.4622) | +0.3137 | convnext_base.fb_in22k_ft_in1k | yes | 0.00 |
+| recorded | hetero | bloodmnist | gbc | 12 | +0.6993 | +0.2000 | +0.4993 (+0.3505 to +0.9440) | +0.1494 | vit_base_patch16_224.dino | no | 0.19 |
+| corrected | hetero | bloodmnist | gbc | 12 | +0.6993 | +0.1961 | +0.5032 (+0.3712 to +0.9267) | +0.2018 | vit_base_patch16_224.dino | no | 0.19 |
+| recorded | hetero | bloodmnist | lead | 12 | +0.6993 | -0.0737 | +0.7730 (+0.5818 to +1.3377) | -0.2308 | vit_base_patch16_224.augreg_in21k_ft_in1k | no | 0.24 |
+| corrected | hetero | bloodmnist | lead | 12 | +0.6993 | +0.0385 | +0.6608 (+0.5053 to +1.1612) | -0.1218 | vit_base_patch16_224.augreg_in21k_ft_in1k | no | 0.24 |
+
+Outcomes 1 and 2. Against the frozen reference and the gold (mean gold):
+
+- recorded: Frozen reference against the gold (C6 Outcome 1, oracle rho on the mean gold): standard cifar100 0.7455; standard pets 0.8364; standard eurosat 0.4749; standard bloodmnist 0.2273; hetero cifar100 0.8741; hetero pets 0.7692; hetero eurosat 0.7123; hetero bloodmnist -0.1333.
+- corrected: Frozen reference against the gold (C6 Outcome 1, oracle rho on the mean gold): standard cifar100 0.7455; standard pets 0.8364; standard eurosat 0.4749; standard bloodmnist 0.2273; hetero cifar100 0.8741; hetero pets 0.7692; hetero eurosat 0.7123; hetero bloodmnist -0.0595.
+
+Outcome 3. C6 hypothesis comparisons on the gap, per added estimator:
+
+| version | estimator | H1 holds | H1 opposite | H2 standard holds | H2 standard opposite | H2 hetero holds | H2 hetero opposite |
+|---|---|---|---|---|---|---|---|
+| recorded | transrate | 3/4 | 1/4 | 3/4 | 1/4 | 0/4 | 3/4 |
+| corrected | transrate | 4/4 | 0/4 | 3/4 | 1/4 | 1/4 | 3/4 |
+| recorded | lead | 1/4 | 2/4 | 3/4 | 0/4 | 2/4 | 2/4 |
+| corrected | lead | 1/4 | 3/4 | 3/4 | 0/4 | 2/4 | 2/4 |
+
+#### Section 14.20: 5 of 203 lines change
+
+D2 on C6: target-level intervals for the headline numbers (mean gold):
+
+| version | zoo | estimator | quantity | value [interval]; leave-one-target-out range | targets | dropped resamples |
+|---|---|---|---|---|---|---|
+| recorded | hetero | hscore | rho_tuned | +0.4924 [+0.0931, +0.8392]; +0.3721 to +0.7068 | 4 | 0 |
+| corrected | hetero | hscore | rho_tuned | +0.5126 [+0.1538, +0.8392]; +0.3991 to +0.7068 | 4 | 0 |
+| recorded | hetero | hscore | gap | +0.3992 [+0.0490, +0.8317]; +0.1696 to +0.5206 | 4 | 0 |
+| corrected | hetero | hscore | gap | +0.3790 [+0.0490, +0.7711]; +0.1696 to +0.4937 | 4 | 0 |
+| recorded | hetero | logme | rho_tuned | +0.5134 [+0.0887, +0.8846]; +0.3815 to +0.7406 | 4 | 0 |
+| corrected | hetero | logme | rho_tuned | +0.5572 [+0.2203, +0.8846]; +0.4399 to +0.7406 | 4 | 0 |
+| recorded | hetero | logme | gap | +0.3782 [+0.0280, +0.8466]; +0.1358 to +0.5090 | 4 | 0 |
+| corrected | hetero | logme | gap | +0.3344 [+0.0280, +0.7150]; +0.1358 to +0.4505 | 4 | 0 |
+| recorded | hetero | reference | rho_tuned | +0.5556 [+0.0923, +0.8337]; +0.4494 to +0.7852 | 4 | 0 |
+| corrected | hetero | reference | rho_tuned | +0.5740 [+0.1476, +0.8337]; +0.4740 to +0.7852 | 4 | 0 |
+
+Corrected files (md5):
+
+- paperB_c6_posthoc_report.md 932d3a206b2c08a1073aef22b11eb3e2
+- paperB_c6_vision.tsv 459b7fc96d85f6489419aa9fc498b810
+- paperB_c6_vision_gold.tsv 8eb6cad9bb9c49acc264eec4eaf4b6d7
+- paperB_c6_vision_report.md 2151a2c2dece89a2fa0809df6e9d57e2
+- paperB_c7_estimators.tsv 6eef97b8a47e10a542b3e1224f8b3d41
+- paperB_c7_estimators_report.md 56caeac5c0d6fc9fa9fbaf8a4a7014b1
+- paperB_stats_new.tsv d80e0e8d4aa5944bde5fbd6878eafd2f
+- paperB_stats_new_report.md 7ff5461b5f2b7951fa47a1a5b81ac49f
+
+_Read: two of the 92 golds of 14.14 were taken at 3e-5 where the rule of 14.14 gives 1e-5, both in
+the heterogeneous zoo on BloodMNIST. The readings of 14.14 (H1 Mixed, H2 Supported in both zoos), of
+14.15 (the gap holds for all five added estimators, LogME mixed) and of 14.20 (both heterogeneous
+mean gaps above 0) do not change; the Outcome 3 counts of 14.15 change for TransRate and LEAD. The
+mean gaps are smaller, +0.3790 for H-score (was +0.3992) and +0.3344 for LogME (was +0.3782). On
+this target two exact ties move rho_ref from -0.1333 to -0.0595 and TransRate's gap from +0.0301 to
++0.2620, in line with the note in 14.14 that its golds are nearly equal._

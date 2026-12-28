@@ -1,6 +1,6 @@
 # Other papers (Paper A, LAK, TLT, Papers D and E): sections outside Papers B and C
 
-Generated from RESULTS.md (md5 8322ed9a195ea0aaa01f6075903bf327) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 5cdb3a9961382510e7fd71f7520a891d) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 1: 6cbefe62839a6584fd0fe22184804b29
 - 1.1: dd4d8bd7185a656b88f805284d1d9ddf
@@ -37,7 +37,7 @@ Generated from RESULTS.md (md5 8322ed9a195ea0aaa01f6075903bf327) by tools/split_
 - 15.22: 4d3f5c46cf6560d7125aec7b46366add
 - 15.23: da7da5382f9fba07e8cb341e54056a31
 - 15.25: baf91858458117ad77cb5f6db9428e9e
-- 15.26: bb27f7a44abb317f8663cc723404f2ca
+- 15.26: 2e64bd9470cf5179d9c96f2f2afbfdad
 
 ---
 
@@ -2684,3 +2684,4 @@ _Read: the pooled r = 0.26 of section 6 has a weak match and no source. The valu
 2026 give +0.2557, but 4 of the 7 combinations tried, full precision among them, give +0.25 at 2 dp.
 The full-precision value is +0.2540. Section 6 already says never to report a pooled r, and that
 stands._
+
