@@ -39,15 +39,16 @@ studentbert/
 │   └── utils.py            # device and seed helpers
 ├── scripts/                # preprocess_*.py, pretrain/finetune/downstream entry points,
 │                           #   probe_edubert_v2.py, estimator scoring, Task 4 (NLP), checks,
-│                           #   Paper B task scripts (c3_*, c6_*, d6_readout_kt, frozen_gold_kt, ...)
+│                           #   Paper B task scripts (c3_*, c6_*, c6x_*, d6_readout_kt, frozen_gold_kt, ...)
 ├── analysis/               # result collection, benchmark build, estimator evaluation,
 │                           #   paper assets (make_paperA_assets.py, make_paperB_assets.py)
 ├── slurm/                  # archived sbatch job scripts
 │   └── generators/         # gen_*.sh that emit one-condition-x-seed sbatch batches
 ├── tools/                  # cluster helpers: drip_submit / drip_multi, tg1_final_build,
 │   │                       #   reversal_pipeline, move_failed_logs, check_inputs (exit 1 on a
-│   │                       #   failed check), probe_rerun_info, run_finish_all, pilot gates, NLP
-│   │                       #   rerun checks, split_results_by_paper, strip_skill_table
+│   │                       #   failed check), probe_rerun_info, run_finish_all, run_c6x and c6x_refits
+│   │                       #   (Paper B vision extension), pilot gates, NLP rerun checks,
+│   │                       #   split_results_by_paper, strip_skill_table
 │   └── patches/            # audited one-shot patches to scripts, generators, .gitignore and
 │                           #   RESULTS.md sections (kept for provenance)
 ├── configs/                # Paper B encoder recipes log; Task 4, C6, C7 and E1 published tables
@@ -72,7 +73,7 @@ pre-commit install
 
 GPU runs require CUDA 12.1 builds of PyTorch (`torch 2.5.1+cu121`); cu130 wheels fall back to CPU on the cluster.
 
-On the cluster, jobs do not use the `studentbert` env name: they call the absolute env `/projects/algl/<user>/envs/sb`, the scripts that load Hugging Face models (`scripts/task4_extract.py`, `task4_early_ft.py`, `task4_early_ft_det.py`, `c3_layer_mean_nlp_extract.py`; they need `transformers` and `datasets`) and `analysis/nlp_option1_supplement.py` (needs `datasets`) run in a separate env, `/projects/algl/<user>/envs/t4`, and the vision scripts (`scripts/c6_*.py`, `scripts/c5_vision.py`, `analysis/qt_*.py`; they need `timm`, `torchvision` and Pillow) run in `/projects/algl/<user>/envs/qt`. `task4_score.py` and `task4_score_parc.py` need only the base env.
+On the cluster, jobs do not use the `studentbert` env name: they call the absolute env `/projects/algl/<user>/envs/sb`, the scripts that load Hugging Face models (`scripts/task4_extract.py`, `task4_early_ft.py`, `task4_early_ft_det.py`, `c3_layer_mean_nlp_extract.py`; they need `transformers` and `datasets`) and `analysis/nlp_option1_supplement.py` (needs `datasets`) run in a separate env, `/projects/algl/<user>/envs/t4`, and the vision scripts (`scripts/c6_*.py`, `scripts/c6x_*.py`, `scripts/c5_vision.py`, `analysis/paperB_vision_*.py`, `analysis/qt_*.py`; they need `timm`, `torchvision` and Pillow) run in `/projects/algl/<user>/envs/qt`. `task4_score.py` and `task4_score_parc.py` need only the base env.
 
 ## Reproducing the pipeline
 
@@ -82,7 +83,7 @@ On the cluster, jobs do not use the `studentbert` env name: they call the absolu
 4. **Probe** representations: `scripts/probe_edubert_v2.py` (masked-skill decodability; v1 is deprecated as circular).
 5. **Collect**: `analysis/collect_all_results.py` regenerates the base sections of `RESULTS.md` from logs (write to `RESULTS_generated.md` and diff; it refuses to overwrite the hand-added sections).
 
-Cluster jobs are submitted via sbatch (see `slurm/` for the job scripts and their generators; RESULTS.md 15.4, item PO-8, lists the values for which the cross-check found no source, and 15.25 and 15.26 say which of them have a source, a new run or only a match); large sweeps are split one condition x seed per job. The pretraining, fine-tuning, downstream, probe and baseline scripts log to W&B project `StudentBERT`; the Task 4, C5 and C6 scripts write local logs and files only.
+Cluster jobs are submitted via sbatch (see `slurm/` for the job scripts and their generators; RESULTS.md 15.4, item PO-8, lists the values for which the cross-check found no source, and 15.25 and 15.26 say which of them have a source, a new run or only a match); large sweeps are split one condition x seed per job. The pretraining, fine-tuning, downstream, probe and baseline scripts log to W&B project `StudentBERT`; the Task 4, C5, C6 and C6X scripts write local logs and files only.
 
 ## Evaluation conventions
 
