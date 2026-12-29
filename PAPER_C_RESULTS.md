@@ -1,6 +1,6 @@
 # Paper C: trajectories, compute, Quick-Tune, multi-fidelity and selective trust
 
-Generated from RESULTS.md (md5 5cdb3a9961382510e7fd71f7520a891d) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 3c58c1fd9cc430f6cb7ea660c3b5f7aa) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 12.22: 6392724f81af44ab39099997ca3282d3
 - 12.23: 93b91e8062ad824a3ccfde33ef9b5980
