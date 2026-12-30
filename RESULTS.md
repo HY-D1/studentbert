@@ -10304,6 +10304,254 @@ standardized components has +0.6898 on CIFAR-100 and -0.1530 on Pets against our
 LogME Table 5 golds it has +0.7361 and +0.4259, not within 0.1 of the published PARC values. With it
 in the place of our PARC in the rule of 14.19, that comparison cannot judge it either._
 
+### 14.34 LP-FT below the frozen reference, and the adaptation regimes on the final gold (additional experiments 3a and 3b)
+
+Task: Prof. Hazra (additional Paper B experiments of 2026-12-27, Experiment 3): 3a, linear probing
+then fine-tuning (LP-FT) for the models whose fine-tuned accuracy is below their frozen reference;
+3b, the adaptation regimes of 14.18 on the final gold of 14.29. 3c is in 14.33. Design:
+docs/paperB_vision_extension_design.md (commit 5cfe1e3, 2026-12-27); script commits 80d15d8, c1b1e78
+and 4ec9865 (2026-12-27), before the final gold existed. Evidence class: 3a is pre-specified, with
+amendment 3 for one case; 3b is a pre-specified rerun, read descriptively as in 14.18 (2 targets, no
+interval). Known before the design: 10 cases below their reference, 9 of them on Pets, and the runs
+of 14.18, which include LP-FT of convnextv2_base.fcmae on CIFAR-100. Known before the report: the
+fine-tuned accuracies and the F rows of 3b (14.29). New in 3b are 18 last-block and LP-FT runs.
+Cluster jobs: 15 training jobs with 45 runs, 13130066 for the case of amendment 3 (3 runs), and
+13130067 for the report.
+
+Amendment 3 (commit b7a4f20, script 02ef02b): LP-FT of densenet121 on Pets stopped at its start
+check on both tries (13125060 and 13127073), before any training step, with a start accuracy of 2.72
+against a reference of 92.80 on the validation images. 26 of the 37 weights of one feature of the
+frozen readout are larger than the largest float16 value, so in 16-bit precision the outputs were
+not numbers. For this case only, the start check, the training and the evaluation ran in float32;
+readout, rate, seeds and all other settings stayed. The amendment was written after the other 45
+runs had finished and, as it states, before any LP-FT or block test accuracy of them was read. The
+rerun started at 92.80 and had no non-finite loss. All other runs use 16-bit mixed precision.
+
+Readouts: LP-FT starts from the folded frozen readout, those of 14.18 for the heterogeneous zoo on
+CIFAR-100 and EuroSAT, the refits of 14.32 for Pets and the saved weights for DermaMNIST-C. 14.32
+says that two stopped refit jobs did not log their CPU model; lookup jobs on both nodes, c0687 and
+c0625, give Intel Xeon E5-2680 v4 (2026-12-30).
+
+Files (md5): docs/paperB_vision_extension_design.md bec1021f6dab82bc4758ef137861b6a3,
+docs/paperB_vision_extension_amendment1.md 41d69a735d3b86f02c1aa14f9e315c2b,
+docs/paperB_vision_extension_amendment3.md cca250e4bc3cc02c6ab59802ea490ab8,
+docs/paperB_c5_vision_amendment1.md ff689d52efd9864e0a9dca4d2d96abcd,
+analysis/paperB_vision_adapt.py 4487b961033c3143bb9cc76265afb9d4, analysis/paperB_c5_vision.py
+ee6c71a2d4e48d1d9ce9b75c58d01a3a, analysis/paperB_vision_extension.py
+e6b141ebfc2bf217226416789b08c83d, scripts/c5_vision.py ac64e41ecab1e4ee8db98ed67ffdf608,
+scripts/c6x_adapt.py e84eb59d3cf870967cfec7203cdb0837, scripts/c6x_adapt_fp32.py
+56038d937e6a5664bbe21ba57ceae6de, tests/test_paperB_vision_adapt.py
+b3a00fbe03afb597d8a2fc2435a89b73, tests/test_c6x_adapt.py 37a2045648cc1e9b213213d940de760c,
+tests/test_c6x_adapt_fp32.py ea81386e5b5091b4001c4fd730dbd4f3, 3_adaptation.md
+947de40c73c25f2a64b4485a12657c71, 3_adaptation_3a.tsv 50815e1a34bb386f9c0a609df4d222d0,
+3_adaptation_3b.tsv 83cd613125c6f718701458279236c507. The data files are listed in the report.
+
+Recorded lines this concerns, quoted (section in brackets):
+
+- (14.18) "| cifar100 | F (C6 gold) | 0.8741 | +0.0350 | -0.0140 | 0.16 | 0.04 | 0.04 |"
+- (14.18) "| eurosat | LP-FT | 0.6084 | +0.4126 | +0.2937 | 0.12 | 0.12 | 0.12 |"
+- (14.18) "| eurosat | F (C6 gold) | 0.7123 | +0.4110 | +0.3516 | 0.12 | 0.10 | 0.10 |"
+- (14.18) "| F minus LP-FT | shift | eurosat | +0.1039 | no prediction |  | -0.1157, +0.0443, +0.1729 |"
+- (14.18) "| eurosat | F (C6 gold) | 98.30 | vit_base_patch16_224.augreg_in21k_ft_in1k | yes |"
+- (14.29) "| hetero | eurosat | convnext_base.fb_in1k | 0.0003, 0.001 | 0.0001 | 0.0003 | 98.35 | 98.45 | 98.40 | 98.59 | no |"
+- (14.29) "| hetero | eurosat | convnext_base.fb_in22k_ft_in1k | 0.0003, 0.001 | 0.0001 | 0.0003 | 98.45 | 98.48 | 98.52 | 98.71 | no |"
+- (14.32) "| standard | pets | logme | 3669 | -0.1455 [-0.2947, +0.0712] |"
+
+Report, its title replaced by this heading and its headings lowered two levels, with 'Final gold:'
+put before the headings that 14.18 also has; otherwise verbatim:
+
+Design docs/paperB_vision_extension_design.md bec1021f6dab82bc4758ef137861b6a3. Script md5 4487b961033c3143bb9cc76265afb9d4. Evidence class: pre-specified.
+
+Inputs: final gold 07ecaa327e1340033894ead822caf5d1, recorded gold b5bdd82cc27c71dd81628bf9d213e63d, table of 14.18 fce72b34a21d94d983a19a297bf84d47. New runs: 48, with a non-finite loss: 0; runs of 14.18 read: 144, kept at an unchanged rate: 126. Every accuracy recomputed from the saved predictions. Reproduced first: every value of the table of 14.18, from the recorded gold.
+
+#### Experiment 3a: LP-FT for models below their frozen reference
+
+Cases with a mean gold below the frozen reference: 19; with LP-FT runs: 11; beyond the cap, not run: 8. LP-FT reaches the reference or more on 5 of 11, compared as numbers of correct images over the 3 seeds. Test accuracy in points; 'runs' says where the LP-FT runs come from.
+
+| zoo | target | model | rate | runs | reference | fine-tuned | LP-FT | reaches the reference |
+|---|---|---|---|---|---|---|---|---|
+| hetero | cifar100 | convnextv2_base.fcmae | 3e-05 | 14.18 | 44.21 | 31.65 | 53.00 | yes |
+| standard | pets | mnasnet1_0 | 0.001 | new | 90.90 | 89.25 | 90.42 | no |
+| hetero | pets | vit_base_patch16_224.dino | 0.0001 | new | 93.65 | 92.34 | 92.43 | no |
+| hetero | pets | vit_base_patch14_dinov2.lvd142m | 1e-05 | new | 95.91 | 94.76 | 96.02 | yes |
+| standard | pets | mobilenet_v2 | 0.0003 | new | 90.92 | 89.83 | 90.70 | no |
+| hetero | pets | vit_base_patch16_224.augreg_in21k_ft_in1k | 3e-05 | new | 94.49 | 93.66 | 94.76 | yes |
+| standard | pets | densenet121 | 0.0001 | new | 91.50 | 90.94 | 91.93 | yes |
+| standard | pets | inception_v3 | 0.0001 | new | 93.16 | 92.77 | 92.23 | no |
+| standard | pets | resnet152 | 3e-05 | new | 92.83 | 92.56 | 93.63 | yes |
+| hetero | pets | convnext_base.fb_in22k_ft_in1k | 0.0001 | new | 94.77 | 94.59 | 94.63 | no |
+| hetero | dermamnist_c | convnextv2_base.fcmae | 3e-05 | new | 84.27 | 82.02 | 77.97 | no |
+| hetero | dtd | vit_base_patch16_224.dino | 0.0001 | not run | 75.90 | 73.23 |  |  |
+| hetero | dtd | vit_base_patch16_224.augreg_in21k_ft_in1k | 0.0001 | not run | 78.94 | 77.57 |  |  |
+| hetero | dtd | vit_base_patch16_clip_224.laion2b | 3e-05 | not run | 81.91 | 80.69 |  |  |
+| standard | dtd | densenet121 | 0.0003 | not run | 71.28 | 70.05 |  |  |
+| standard | dtd | densenet201 | 0.0003 | not run | 72.13 | 71.47 |  |  |
+| hetero | dtd | convnext_base.clip_laiona | 3e-05 | not run | 81.22 | 80.64 |  |  |
+| standard | dtd | densenet169 | 0.0003 | not run | 71.44 | 70.92 |  |  |
+| hetero | dtd | convnext_base.clip_laion2b | 3e-05 | not run | 81.17 | 80.74 |  |  |
+
+Check only: the gaps with the LP-FT value in place of the gold for the cases that were run. Normal fine-tuning stays the main result.
+
+| zoo | target | estimator | cases replaced | gap | gap with LP-FT |
+|---|---|---|---|---|---|
+| standard | pets | hscore | 5 | +0.0091 | +0.0575 |
+| standard | pets | logme | 5 | -0.1455 | +0.0531 |
+| hetero | cifar100 | hscore | 1 | +0.0210 | +0.0210 |
+| hetero | cifar100 | logme | 1 | -0.0350 | -0.0350 |
+| hetero | pets | hscore | 4 | +0.0629 | +0.0769 |
+| hetero | pets | logme | 4 | +0.0699 | +0.0909 |
+| hetero | dermamnist_c | hscore | 1 | -0.0885 | -0.0885 |
+| hetero | dermamnist_c | logme | 1 | +0.0305 | +0.0305 |
+
+#### Experiment 3b: adaptation regimes on the final gold
+
+Heterogeneous cases on cifar100 and eurosat with a changed rate: 3 (cifar100 convnext_base.fb_in1k 0.0001 to 0.0003, eurosat convnext_base.fb_in1k 0.0001 to 0.0003, eurosat convnext_base.fb_in22k_ft_in1k 0.0001 to 0.0003). F is the final gold here, not the gold of 14.14. Definitions and direction counts as in 14.18.
+
+#### Final gold: Outcome 1 and 2. Shift and estimator gaps per regime (mean gold)
+
+| target | regime | rho_ref | gap hscore | gap logme | reference regret | hscore regret | logme regret |
+|---|---|---|---|---|---|---|---|
+| cifar100 | P (frozen reference) | 1.0000 | +0.0000 | +0.0000 | 0.00 | 3.35 | 3.35 |
+| cifar100 | B (last block) | 0.9510 | -0.1049 | -0.0699 | 0.00 | 0.62 | 0.62 |
+| cifar100 | LP-FT | 0.9650 | +0.0629 | +0.0420 | 0.00 | 1.44 | 1.44 |
+| cifar100 | F (C6 gold) | 0.8881 | +0.0210 | -0.0350 | 0.16 | 0.04 | 0.04 |
+| eurosat | P (frozen reference) | 1.0000 | +0.0000 | +0.0000 | 0.00 | 0.33 | 0.33 |
+| eurosat | B (last block) | 0.8112 | +0.2168 | +0.2308 | 0.40 | 0.00 | 0.00 |
+| eurosat | LP-FT | 0.6084 | +0.5175 | +0.5315 | 0.12 | 0.12 | 0.12 |
+| eurosat | F (C6 gold) | 0.4386 | +0.7128 | +0.7656 | 0.15 | 0.13 | 0.13 |
+
+#### Final gold: Directions (descriptive; the C5 design's vision rule)
+
+Predicted: the shift correlation is lower and each gap higher for the deeper regime. A difference within 1e-12 of zero counts as equal. B minus P and F minus B carry the prediction; F minus LP-FT and LP-FT minus P are reported without one. Seeds: the same difference on the single-seed golds (P is the same in every seed).
+
+| pair | quantity | target | difference, mean gold | predicted direction | seeds in the predicted direction (k of 3) | single-seed differences |
+|---|---|---|---|---|---|---|
+| B minus P | shift | cifar100 | -0.0490 | yes | 3 | -0.0490, -0.0490, -0.0420 |
+| B minus P | shift | eurosat | -0.1888 | yes | 3 | -0.2308, -0.1399, -0.1958 |
+| B minus P | gap hscore | cifar100 | -0.1049 | opposite | 0 | -0.1049, -0.1049, -0.0839 |
+| B minus P | gap hscore | eurosat | +0.2168 | yes | 3 | +0.2867, +0.1259, +0.2448 |
+| B minus P | gap logme | cifar100 | -0.0699 | opposite | 0 | -0.0699, -0.0699, -0.0629 |
+| B minus P | gap logme | eurosat | +0.2308 | yes | 3 | +0.2937, +0.1538, +0.2448 |
+| F minus B | shift | cifar100 | -0.0629 | yes | 3 | -0.0979, -0.0490, -0.0699 |
+| F minus B | shift | eurosat | -0.3726 | yes | 3 | -0.1938, -0.2040, -0.4679 |
+| F minus B | gap hscore | cifar100 | +0.1259 | yes | 3 | +0.1538, +0.1329, +0.1259 |
+| F minus B | gap hscore | eurosat | +0.4960 | yes | 3 | +0.2015, +0.3273, +0.6119 |
+| F minus B | gap logme | cifar100 | +0.0350 | yes | 3 | +0.0490, +0.0420, +0.0559 |
+| F minus B | gap logme | eurosat | +0.5348 | yes | 3 | +0.2438, +0.3486, +0.6400 |
+| F minus LP-FT | shift | cifar100 | -0.0769 | no prediction |  | -0.1189, -0.0769, -0.0769 |
+| F minus LP-FT | shift | eurosat | -0.1698 | no prediction |  | -0.0175, -0.1228, -0.1156 |
+| F minus LP-FT | gap hscore | cifar100 | -0.0420 | no prediction |  | -0.0350, -0.0210, -0.0210 |
+| F minus LP-FT | gap hscore | eurosat | +0.1953 | no prediction |  | -0.0596, +0.1860, +0.3363 |
+| F minus LP-FT | gap logme | cifar100 | -0.0769 | no prediction |  | -0.0839, -0.0490, -0.0490 |
+| F minus LP-FT | gap logme | eurosat | +0.2341 | no prediction |  | +0.0035, +0.2491, +0.3257 |
+| LP-FT minus P | shift | cifar100 | -0.0350 | no prediction |  | -0.0280, -0.0210, -0.0350 |
+| LP-FT minus P | shift | eurosat | -0.3916 | no prediction |  | -0.4070, -0.2210, -0.5482 |
+| LP-FT minus P | gap hscore | cifar100 | +0.0629 | no prediction |  | +0.0839, +0.0490, +0.0629 |
+| LP-FT minus P | gap hscore | eurosat | +0.5175 | no prediction |  | +0.5479, +0.2672, +0.5204 |
+| LP-FT minus P | gap logme | cifar100 | +0.0420 | no prediction |  | +0.0629, +0.0210, +0.0420 |
+| LP-FT minus P | gap logme | eurosat | +0.5315 | no prediction |  | +0.5340, +0.2533, +0.5590 |
+
+Counts over the 2 targets (mean gold):
+
+- B minus P, shift: predicted direction on 2 of 2 targets.
+- B minus P, gap hscore: predicted direction on 1 of 2 targets.
+- B minus P, gap logme: predicted direction on 1 of 2 targets.
+- F minus B, shift: predicted direction on 2 of 2 targets.
+- F minus B, gap hscore: predicted direction on 2 of 2 targets.
+- F minus B, gap logme: predicted direction on 2 of 2 targets.
+
+#### Final gold: Accuracy by regime and best candidate
+
+| target | regime | mean test accuracy over models | best candidate | same as F's |
+|---|---|---|---|---|
+| cifar100 | P (frozen reference) | 76.81 | vit_base_patch14_dinov2.lvd142m | no |
+| cifar100 | B (last block) | 77.01 | vit_base_patch14_dinov2.lvd142m | no |
+| cifar100 | LP-FT | 84.09 | vit_base_patch14_dinov2.lvd142m | no |
+| cifar100 | F (C6 gold) | 81.60 | vit_base_patch16_224.augreg_in21k_ft_in1k | yes |
+| eurosat | P (frozen reference) | 96.15 | vit_base_patch16_224.dino | no |
+| eurosat | B (last block) | 96.83 | convnext_base.clip_laion2b | no |
+| eurosat | LP-FT | 97.90 | vit_base_patch16_224.augreg_in21k_ft_in1k | no |
+| eurosat | F (C6 gold) | 98.34 | convnext_base.fb_in22k_ft_in1k | yes |
+
+#### Final gold: Run checks
+
+- C5 vision runs: 144; with a non-finite loss: 0; LP-FT start accuracy within 0.10 points of the frozen reference validation accuracy (largest of 72); last-block runs with frozen tensors checked unchanged: 72.
+
+Tables: 3_adaptation_3a.tsv 50815e1a34bb386f9c0a609df4d222d0, 3_adaptation_3b.tsv 83cd613125c6f718701458279236c507.
+
+How to read the report: 'F (C6 gold)' is the final gold of 14.29 here. Its run checks at the end
+cover the 144 runs of 3b (126 of 14.18 and 18 new); the other 30 new runs also passed the start
+check, all within 0.14 points of the frozen reference on the validation images. Definitions: the
+case list is adaptation_cases() of scripts/c6x_adapt.py (line 50), the count of 3a lpft_check() and
+the gaps with replaced values replaced_gaps() of analysis/paperB_vision_adapt.py (lines 98 and 115),
+the regimes golds() and directions() of analysis/paperB_c5_vision.py (lines 83 and 115). Margins of
+3a on Pets, in correct test images summed over the 3 seeds (11,007 in all): the cases that reach the
+reference are above it by 12 (vit_base_patch14_dinov2.lvd142m, above on 2 of 3 seeds), 29
+(vit_base_patch16_224.augreg_in21k_ft_in1k, above on 2 seeds and equal on 1), 48 (densenet121) and
+88 (resnet152), the last two above on 3 of 3 seeds; the closest misses are 15
+(convnext_base.fb_in22k_ft_in1k) and 25 (mobilenet_v2). Two of the cases that reach it and two that
+miss it are thus less than 0.3 points away, and the binomial standard error of one accuracy on the
+3,669 test images is about 0.3 to 0.5 points. DermaMNIST-C, computed from the saved predictions for
+this section: 948 of the 1,227 test images are in one class; convnextv2_base.fcmae after LP-FT has
+949, 971 and 950 correct images (seeds 42, 1, 2) and gives that class to 99.4%, 88.6% and 96.2% of
+the images; its validation accuracy falls from 88.31 at the start to 78.18, 80.98 and 80.28, where
+naming that class alone gives 78.18. Standard Pets, post hoc: with one of the 5 replaced values left
+out, the LogME gap runs from -0.0636 (without inception_v3) to +0.0896 (without resnet152), and it
+is +0.0440 without densenet121. Recomputed once without project code from the saved predictions, and
+equal: all of 3a but the LP-FT value taken from 14.18, and the F rows of 3b. The B and LP-FT rows of
+3b were not recomputed that way; the script first reproduces every value of the table of 14.18. The
+per-seed LP-FT values of convnextv2_base.fcmae on CIFAR-100 are not in 14.18 and were not looked at.
+Limits: 3 seeds; no intervals, and the noise of the test images is not covered; one rate per case,
+the one chosen for normal fine-tuning, so LP-FT at its own best rate could do better; the cases were
+selected for a low fine-tuned mean, so part of a gain over that mean is expected from chance alone;
+the 8 cases not run are all on DTD, so 3a says nothing about that target; one case ran in another
+precision. How the result enters Paper B is Prof. Hazra's decision.
+
+E3 rows (columns and quote rule of 14.24) for this section:
+
+| section | part | class | pre-specified | evidence in RESULTS.md |
+|---|---|---|---|---|
+| 14.34 | 3a, LP-FT for models below their frozen reference | pre-specified (design and scripts before the final gold; amendment 3 for one case; one case reuses runs of 14.18; most cases on the list known before the design) | yes | "Evidence class: 3a is pre-specified, with" |
+| 14.34 | 3b, the regimes of 14.18 on the final gold | pre-specified rerun, descriptive reading | yes | "3b is a pre-specified rerun, read descriptively as in 14.18" |
+
+_Read: 3a. LP-FT brings 5 of the 11 cases that were run to their frozen reference or above. Without
+densenet121 on Pets, the case in another precision, it is 4 of 10. One of the 5 is the case taken
+from 14.18. Four calls on Pets, two in each direction, rest on small margins (see above), and no
+interval was computed, so the count is descriptive. At the rate of normal fine-tuning, the deficit
+is thus gone with LP-FT in some cases and not in others. The 8 cases beyond the cap, all on DTD,
+were not run. The LP-FT mean is above that of normal fine-tuning in all cases but two, though barely
+for two of them on Pets (94.63 against 94.59 and 92.43 against 92.34), and the cases were selected
+for a low fine-tuned mean, so part of that is expected from chance alone. The two exceptions are
+inception_v3 on Pets (92.23 against 92.77) and convnextv2_base.fcmae on DermaMNIST-C (77.97 against
+82.02, reference 84.27). In the second LP-FT fails: it starts at the reference and ends close to
+naming the most common class for every image (see above). On Pets the differences from the reference
+are small, as were those of normal fine-tuning: the largest shortfall is 92.43 against 93.65
+(vit_base_patch16_224.dino), the largest excess 93.63 against 92.83 (resnet152). Only on CIFAR-100
+is the gain large (53.00 against 31.65 fine-tuned and 44.21 frozen), for convnextv2_base.fcmae
+again, whose fine-tuning is unstable there. Check only: with the LP-FT values in place, the LogME
+gap of the standard zoo on Pets changes sign (-0.1455 to +0.0531), but the new value lies inside the
+interval of 14.32 for this gap ([-0.2947, +0.0712]) and its sign depends on single cases (see
+above), so this is no evidence of a real change. The H-score gap goes from +0.0091 to +0.0575. In
+the heterogeneous zoo on Pets the LogME and H-score gaps go from +0.0699 to +0.0909 and from +0.0629
+to +0.0769; on CIFAR-100 and DermaMNIST-C nothing changes. Such a ranking mixes two training
+methods, LP-FT only where fine-tuning fell short, so normal fine-tuning stays the main result. 3b.
+Descriptive. All six direction counts are the same as in 14.18: the shift is in the predicted
+direction on 2 of 2 targets for both pairs (for B minus P almost by construction, because P's
+correlation is 1), F minus B on 2 of 2 for each gap, and B minus P on 1 of 2 for each gap (opposite
+on CIFAR-100, -0.1049 for H-score and -0.0699 for LogME). 3 of the heterogeneous cases on these two
+targets have a new rate, and EuroSAT moves most. Its F, already in 14.29, has rho_ref 0.4386 (was
+0.7123) and gaps of +0.7128 for H-score (was +0.4110) and +0.7656 for LogME (was +0.3516). Its LP-FT
+gaps are +0.5175 (was +0.4126) and +0.5315 (was +0.2937), with the same rho_ref, 0.6084. LP-FT now
+lies between P and F for the shift on both targets, which 14.18 did not find on EuroSAT: F minus
+LP-FT is -0.1698 there (was +0.1039), negative in all 3 seeds but close to zero in one (-0.0175).
+For the H-score gap on EuroSAT the same difference is +0.1953 with one seed below zero (-0.0596).
+For the gaps LP-FT lies between P and F on EuroSAT only; on CIFAR-100 its gaps (+0.0629 and +0.0420)
+are larger than those of F (+0.0210 and -0.0350). On CIFAR-100 the changes from 14.18 are small (F
+had +0.0350 and -0.0140). On EuroSAT the fine-tuned accuracies are close together, and the two
+models with a new rate gain little (98.40 to 98.59 and 98.52 to 98.71), so very small differences
+reorder the ranking. The second of them, convnext_base.fb_in22k_ft_in1k, is now the best model of F
+there, so the best model of LP-FT is no longer that of F._
+
 ## 15. Corrections from the results cross-check (2026-12-08)
 
 Task: a cross-check of every results file (RESULTS.md and the four split files) against the cluster
