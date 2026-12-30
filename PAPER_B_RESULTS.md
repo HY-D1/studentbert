@@ -1,6 +1,6 @@
 # Paper B: reliable transfer guidance (estimators, warning signal, fresh-seed validation)
 
-Generated from RESULTS.md (md5 3c58c1fd9cc430f6cb7ea660c3b5f7aa) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 c872a66d13f108235040155aa05bd8fa) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 12.3: a990d4030a606f0669466ec1b8ceb3c4
 - 12.4: 9c1bf912b795dbb1c64da6500d423ae1
@@ -56,6 +56,8 @@ Generated from RESULTS.md (md5 3c58c1fd9cc430f6cb7ea660c3b5f7aa) by tools/split_
 - 14.29: dcebccfac77231cdd7858ad6a4204336
 - 14.30: 2dce64b0c6f0b420d687953bb8691f76
 - 14.31: ec8ca8a38ef8109f49954439b54e9f06
+- 14.32: 12deaf0afd27d5a7cbdd896d6e39d0c7
+- 14.33: ebcc2c1364077a3de384c5d2dcc518f0
 - 15.1: ef8cf9fcf91f18ccd8c98c3287b171fc
 - 15.6: bb52bb11ca7377b51f9a6b4f0bee0f77
 - 15.9: d1055ddbc255603b793d6b41cafb3f08
@@ -7303,6 +7305,679 @@ performance well either (+0.1173 [-0.1310, +0.3418], inconclusive), and its corr
 fine-tuned gold is negative (-0.1395 [-0.2942, -0.0187]), so there the gap is not that of a good
 measure of frozen performance. On NLP the correlation is +0.5405 [+0.3226, +0.7607] with frozen
 performance and +0.1274 [-0.1595, +0.4869], inconclusive, with the fine-tuned gold._
+
+### 14.32 Resampling the vision test images (additional experiment 5e)
+
+Task: Prof. Hazra (additional Paper B experiments of 2026-12-27, Experiment 5e): draw the vision
+test images again with replacement, 1,000 times, and recompute both rankings and the gap on the same
+images each time. The seed-noise parts of Experiment 5 are in 14.28 and 14.30. Design:
+docs/paperB_seed_noise_and_checks_design.md (commit 5cfe1e3, 2026-12-27); script commit f5619b9
+(2026-12-27); both were committed before the final gold of 14.29 existed. Evidence class:
+pre-specified. The golds of the four old targets had been read before the design, and the gaps
+themselves had been read in 14.29 before this run, so only the intervals are new. Amendment 2 of
+14.29 (2a7ee9b, 2026-12-28), written before any resampling result existed, takes DTD out of the
+standard-zoo H-score here too and fixes where the refits run. Cluster job: 13124995.
+
+Refits: the predictions of the frozen readouts of the four old targets had not been saved, so the
+readouts were fitted again with the recorded C, and a refit counts if its numbers of correct
+validation and test images are within 2 of the record. The first attempts stopped on that rule
+(amendment 2). On c0687 (standard zoo) the differences on CIFAR-100, validation and test, were -1
+and -1 for resnet34, -1 and -2 for resnet50, +1 and +2 for resnet101, 0 and +1 for resnet152, and -1
+and +3 for densenet121, where it stopped. On c0625 (heterogeneous zoo) 14 refits were exact,
+vit_base_patch16_224.augreg_in21k_ft_in1k on Pets had -1 and 0, and vit_base_patch16_224.mae on Pets
++1 and +6, where it stopped. By the order of nodes fixed in amendment 2, every zoo and target was
+then accepted on its first node: standard zoo, CIFAR-100 d0097, Pets d0142, EuroSAT d0142,
+BloodMNIST d0146; heterogeneous zoo, CIFAR-100 d0142, Pets c3002, EuroSAT d0038, BloodMNIST d0142.
+CPU models in the logs of these jobs: AMD EPYC 7702 on d0142 and d0146, Intel Xeon Platinum 8276 on
+d0097 and d0038, Intel Xeon E5-2680 v2 on c3002. The two stopped jobs did not log theirs (c0687 and
+c0625 have 28 CPUs each). All 92 refits in use have the same numbers of correct images as the
+record.
+
+Files (md5): docs/paperB_seed_noise_and_checks_design.md 9315bc2d3355d072827d152c3278a0af,
+docs/paperB_vision_extension_amendment2.md 4e53398e420c6a846115c07cad39c7d5,
+analysis/paperB_vision_resample.py fb3a7fb9ad767065d7c91c999f639f4c, tools/c6x_refits.sh
+b9c1b06211cd6b0f8d22cd5875f34aaf, tests/test_paperB_vision_resample.py
+b91e802ba1b133c0433b565fb12bbeab, tests/test_c6x_refits.py 3dab78bc339ec6ab354ac9ac9b7da78a,
+5e_resample.md d5e41cf069df0662955dddea923a6fc5, 5e_resample.tsv d35094e21357083b9ea12ffd1535aecf.
+The data files are listed in the report.
+
+Recorded lines this concerns, quoted (section in brackets):
+
+- (14.29) "| hetero | hscore | 7 | +0.2451 [-0.0166, +0.5724]; +0.1134 to +0.3006 | inconclusive |"
+- (14.30) "_Read: on vision none of the four main tests passes. In the heterogeneous zoo the mean gap could be"
+
+Report, verbatim, headings lowered three levels:
+
+#### Paper B experiment 5e: resampling the vision test images
+
+Design docs/paperB_seed_noise_and_checks_design.md 9315bc2d3355d072827d152c3278a0af. Script md5 fb3a7fb9ad767065d7c91c999f639f4c. 1000 draws, numpy default_rng(0); the same images for every model of a target. Interval: 2.5 and 97.5 percentiles. It covers noise from the test images, not from seeds or from the choice of targets.
+
+Inputs: paperB_additional/vision_extension_gold.tsv 07ecaa327e1340033894ead822caf5d1, c6x_frozen/c6x_frozen_standard_dermamnist_c.tsv 48de9c8af21d171a433294fa482ef7a7, c6x_frozen/c6x_frozen_standard_aircraft.tsv 82745e9717ff262023835fed5214a720, c6x_frozen/c6x_frozen_standard_dtd.tsv 9aa280757bcf29dec8edeb325b31cfa1, c6x_frozen/c6x_frozen_hetero_dermamnist_c.tsv bf99f818f19a7991a06b0b1281759a06, c6x_frozen/c6x_frozen_hetero_aircraft.tsv d7315f264e81c6f7e680f75aca60577b, c6x_frozen/c6x_frozen_hetero_dtd.tsv 6b6abf8052a97bf0c7c2f154b492decb, c6x_refits/refit_standard.jsonl ae2e36fdb2aadc4d5920b80065586e2d, c6x_refits/refit_hetero.jsonl 7eeac1b71e4f154ca748d9e01b142aef, dermamnist_c/readout_log_standard.jsonl 749088dfb071dbc12d02e0a68458ea6e, dermamnist_c/readout_log_hetero.jsonl 9d3c03d156b526fb62dff7b7cc05c4dc, aircraft/readout_log_standard.jsonl 93ccd401693686004b5abbd1ee1acdc5, aircraft/readout_log_hetero.jsonl 15fef36583e796b0451cec736097cb39, dtd/readout_log_standard.jsonl 7f19cbe63d982610f33ff4abf234063b, dtd/readout_log_hetero.jsonl cb0346fef7edf6f7a4918d11f66aabf7.
+
+| zoo | target | estimator | test images | gap [95% interval] |
+|---|---|---|---|---|
+| standard | cifar100 | hscore | 10000 | -0.3455 [-0.4455, -0.2634] |
+| standard | cifar100 | logme | 10000 | -0.2455 [-0.3545, -0.1636] |
+| hetero | cifar100 | hscore | 10000 | +0.0210 [-0.0070, +0.0839] |
+| hetero | cifar100 | logme | 10000 | -0.0350 [-0.0559, +0.0210] |
+| standard | pets | hscore | 3669 | +0.0091 [-0.1455, +0.2000] |
+| standard | pets | logme | 3669 | -0.1455 [-0.2947, +0.0712] |
+| hetero | pets | hscore | 3669 | +0.0629 [-0.1051, +0.1259] |
+| hetero | pets | logme | 3669 | +0.0699 [-0.0442, +0.1609] |
+| standard | eurosat | hscore | 5400 | -0.1913 [-0.3545, +0.1000] |
+| standard | eurosat | logme | 5400 | -0.1412 [-0.3636, +0.2051] |
+| hetero | eurosat | hscore | 5400 | +0.7128 [+0.2443, +0.9371] |
+| hetero | eurosat | logme | 5400 | +0.7656 [+0.2905, +0.9930] |
+| standard | bloodmnist | hscore | 3421 | +0.3091 [-0.0890, +0.9612] |
+| standard | bloodmnist | logme | 3421 | -0.0091 [-0.4250, +0.6839] |
+| hetero | bloodmnist | hscore | 3421 | +1.0351 [+0.5168, +1.3880] |
+| hetero | bloodmnist | logme | 3421 | +0.9581 [+0.5098, +1.3687] |
+| standard | dermamnist_c | hscore | 1227 | -0.1686 [-0.5002, +0.3726] |
+| standard | dermamnist_c | logme | 1227 | +0.1139 [-0.2398, +0.5814] |
+| hetero | dermamnist_c | hscore | 1227 | -0.0885 [-0.3854, +0.3736] |
+| hetero | dermamnist_c | logme | 1227 | +0.0305 [-0.2702, +0.4624] |
+| standard | aircraft | hscore | 3333 | -0.3000 [-0.4545, -0.1909] |
+| standard | aircraft | logme | 3333 | -0.3545 [-0.5364, -0.1909] |
+| hetero | aircraft | hscore | 3333 | +0.0070 [-0.0350, +0.0140] |
+| hetero | aircraft | logme | 3333 | +0.1608 [+0.1399, +0.1748] |
+| standard | dtd | hscore | 1880 | score not defined |
+| standard | dtd | logme | 1880 | score not defined |
+| hetero | dtd | hscore | 1880 | -0.0350 [-0.1469, +0.0559] |
+| hetero | dtd | logme | 1880 | -0.0839 [-0.1189, +0.0070] |
+| standard | mean over 6 targets | hscore |  | -0.1145 [-0.2024, +0.0525] |
+| standard | mean over 6 targets | logme |  | -0.1303 [-0.2435, +0.0376] |
+| hetero | mean over 7 targets | hscore |  | +0.2451 [+0.1244, +0.3239] |
+| hetero | mean over 7 targets | logme |  | +0.2666 [+0.1601, +0.3620] |
+
+Table md5 d35094e21357083b9ea12ffd1535aecf.
+
+Definitions in analysis/paperB_vision_resample.py: the draws are draw_counts() (line 125), the gap
+on each draw gaps() (line 129), the 2.5 and 97.5 percentiles interval() (line 133), the refits and
+the 2-image rule refit_one() (line 32). Fine-tuned accuracy is the mean over the 3 seeds at the gold
+rate; the estimator scores are fixed, and so is the chosen rate. In a mean, the targets are fixed
+and their images are drawn independently. Both zoos use the same draws of a target. The point
+estimates were recomputed once without project code and agree; the intervals were not. Limits: these
+are plain percentile intervals, and a redraw adds noise to both rankings, so an interval need not be
+centered on its gap; noise alone can give a positive gap (14.30 shows this for seeds), and 5e does
+not compute how large a gap image noise alone would give; the training and validation images are not
+redrawn.
+
+E3 rows (columns and quote rule of 14.24) for this section:
+
+| section | part | class | pre-specified | evidence in RESULTS.md |
+|---|---|---|---|---|
+| 14.32 | 5e, resampling of the vision test images | pre-specified (design and script before the final gold; old golds already read before the design, the gaps before the intervals; amendment 2 of 14.29 applies) | yes | "both were committed before the final gold of 14.29 existed. Evidence class:" |
+
+_Read: when the test images are redrawn, the heterogeneous mean gap stays above zero for both
+scores. This is an interval around the observed gap, not a test against the gap that image noise
+alone would give, and it covers one source of noise only. Heterogeneous zoo, 7 targets: the mean gap
+is +0.2451 [+0.1244, +0.3239] for H-score and +0.2666 [+0.1601, +0.3620] for LogME. Standard zoo, 6
+targets (DTD not defined): -0.1145 [-0.2024, +0.0525] and -0.1303 [-0.2435, +0.0376], both
+inconclusive. The result does not replace two other checks of the same heterogeneous gaps. Over the
+choice of targets the H-score mean is inconclusive, +0.2451 [-0.0166, +0.5724] (14.29), and neither
+score passes the test against seed noise (14.30). Per target, 5 of the 26 defined gaps have an
+interval above zero, all in the heterogeneous zoo: both scores on EuroSAT (H-score +0.7128 [+0.2443,
++0.9371]) and BloodMNIST (+1.0351 [+0.5168, +1.3880]), and LogME on Aircraft (+0.1608 [+0.1399,
++0.1748]). 4 are below zero, all in the standard zoo: both scores on CIFAR-100 (H-score -0.3455
+[-0.4455, -0.2634]) and Aircraft (-0.3000 [-0.4545, -0.1909]). The other 17 are inconclusive, among
+them every gap on Pets, DermaMNIST-C and DTD. The heterogeneous BloodMNIST gaps are above zero here
+although that ranking is not reliable across seeds (14.30)._
+
+### 14.33 The analyses of 14.14, 14.15, 14.19 and 14.20 on the final vision gold (additional experiment 3c)
+
+Task: Prof. Hazra (additional Paper B experiments of 2026-12-27, Experiment 3c): run the analyses of
+14.14, 14.15, 14.19 and 14.20 again, because their numbers depend on the vision ranking. 14.18 is
+not here: it belongs to the report of Experiment 3. Design: docs/paperB_vision_extension_design.md
+(commit 5cfe1e3, 2026-12-27): the recorded definitions on the final gold of 14.29, for the 4 targets
+and 2 zoos of 14.14. Script commits c1b1e78 and 4ec9865 (2026-12-27), before that gold existed.
+Evidence class: a pre-specified rerun; each analysis keeps the class of its section, so the
+diagnostics marked post hoc stay post hoc. The H-score and LogME gaps had been read in 14.29. The
+script first reproduces the recorded values of all four sections from the old gold and stops if one
+differs; none did. Cluster job: 13128708, which also scored PARC with standardized components
+(15.18) on the standard zoo, as the design asks for 14.19.
+
+Files (md5): docs/paperB_vision_extension_design.md bec1021f6dab82bc4758ef137861b6a3,
+docs/paperB_vision_extension_amendment1.md 41d69a735d3b86f02c1aa14f9e315c2b,
+analysis/paperB_c6_final_gold.py 5b720595500a1ff99ee0d93d514f6506, analysis/paperB_c6_vision.py
+78e40705383c134c0124ff3aef0dcf02, analysis/paperB_c6_posthoc.py d258ffae6ac0d66e91ee71e32465dc2e,
+analysis/paperB_c7_estimators.py 929c4aebe7ba7121c994350821a6ae82, analysis/paperB_e1_partb.py
+788c03100557dc9ec884af8eda51eccf, analysis/paperB_stats_new.py 996127d97961d2065f16060c79bf3772,
+scripts/c6x_parc_scaled.py 8dba45690757d71c844de19cb00d9e06, src/estimators/parc_scaled.py
+bc44ab07fab6d4ea9589f5e8e31db218, tests/test_paperB_c6_final_gold.py
+f156872beb6fe5647d4bc2550662245d, 3c_final_gold.md 6fa708ca2a11cad6601524eb7742fc1d,
+3c_final_gold.tsv 342f44e28404e5fb9878637dc2d3de60, 3c_parc_scaled.tsv
+2f8a48cdf5da1f2c9b7953896a8aa90c. The data files are listed in the report.
+
+Recorded lines this concerns, quoted (section in brackets):
+
+- (14.14) "CIFAR-100 (rho_ref 0.8741 against 0.7455) and EuroSAT (0.7123 against 0.4749), and on BloodMNIST"
+- (14.15) "holds for all five added estimators: SFDA 7 of 8, PED 7 of 8, TransRate 6 of 8, GBC 6 of 8 and LEAD"
+- (14.15) "| standard | pets | transrate | 11 | +0.4273 | +0.3818 | +0.0455 (-0.1240 to +0.2587) | +0.3016 | resnet101 | no | 0.24 |"
+- (14.15) "| hetero | eurosat | transrate | 12 | -0.0839 | -0.1263 | +0.0424 (-0.3475 to +0.1888) | -0.1102 | convnext_base.fb_in22k_ft_in1k | no | 0.15 |"
+- (14.15) "| hetero | eurosat | ped | 12 | +0.6224 | +0.4351 | +0.1873 (-0.1861 to +0.3776) | +0.3374 | vit_base_patch16_224.dino | no | 0.12 |"
+- (14.20) "standard zoo the gap is +0.0090 [-0.2684, +0.3272] for H-score and -0.0694 [-0.2023, +0.1011] for"
+- (15.27) "-0.0595 against 0.2273. The rest of the sentence stands, 1 of 3 seeds included."
+- (15.27) "mean gaps are smaller, +0.3790 for H-score (was +0.3992) and +0.3344 for LogME (was +0.3782). On"
+
+Report, its title replaced by this heading and its headings lowered two levels, with 'Section' put
+before section numbers and 'Final gold:' before the other headings; otherwise verbatim:
+
+Design docs/paperB_vision_extension_design.md bec1021f6dab82bc4758ef137861b6a3. Script md5 5b720595500a1ff99ee0d93d514f6506. Evidence class: pre-specified rerun with the recorded definitions; each analysis keeps the evidence class of its section. 14.18 on the final gold is in the report of paperB_vision_adapt.py.
+
+Inputs: vision_extension_gold.tsv 07ecaa327e1340033894ead822caf5d1, paperB_c6_vision_gold.tsv b5bdd82cc27c71dd81628bf9d213e63d, paperB_c6_vision.tsv 3428cf54656de1aa72feeb2f663dfbcf, paperB_c7_estimators.tsv 132385ca3301550900b08613eb0556b6, paperB_e1_partb_report.tsv 853d78a0dc72772e29caabca00316e58, paperB_stats_new.tsv 2ebb7bacdd07229c636c7a7109f07b9c, 3c_parc_scaled.tsv 2f8a48cdf5da1f2c9b7953896a8aa90c.
+
+Reproduced first from the recorded gold: 14.14 704 values, 14.15 1792 values, 14.19 108 values, 14.20 392 values.
+
+Cases with another rate than in the recorded gold: 9 of 92 (standard pets resnet152 0.0001 to 3e-05; standard eurosat resnet152 0.0001 to 3e-05; standard bloodmnist resnet101 0.0001 to 3e-05; hetero cifar100 convnext_base.fb_in1k 0.0001 to 0.0003; hetero eurosat convnext_base.fb_in1k 0.0001 to 0.0003; hetero eurosat convnext_base.fb_in22k_ft_in1k 0.0001 to 0.0003; hetero bloodmnist vit_base_patch16_clip_224.laion2b 3e-05 to 1e-05; hetero bloodmnist convnext_base.clip_laion2b 3e-05 to 1e-05; hetero bloodmnist convnext_base.clip_laiona 1e-05 to 3e-06).
+
+#### Section 14.14 on the final gold
+
+| comparison | recorded gold | final gold |
+|---|---|---|
+| H1 | Mixed (shift 1/4, gap 7/8, opposite shift 2/4) | Mixed (shift 1/4, gap 7/8, opposite shift 1/4) |
+| H2 standard | Supported (shift 4/4, gap 6/8, opposite shift 0/4) | Supported (shift 4/4, gap 7/8, opposite shift 0/4) |
+| H2 hetero | Supported (shift 4/4, gap 8/8, opposite shift 0/4) | Supported (shift 4/4, gap 8/8, opposite shift 0/4) |
+
+##### Final gold: Outcome 1. Frozen-to-fine-tuned shift (oracle rho; lower is a larger shift)
+
+| zoo | target | rho_ref, mean gold | single-seed range | reference pick | top-1 | regret (points) | random-pick regret |
+|---|---|---|---|---|---|---|---|
+| standard | cifar100 | 0.7455 | 0.7091 to 0.7727 | densenet201 | no | 1.58 | 3.24 |
+| standard | pets | 0.9182 | 0.7909 to 0.9182 | inception_v3 | yes | 0.00 | 1.19 |
+| standard | eurosat | 0.4795 | 0.4406 to 0.6333 | densenet201 | no | 0.20 | 0.21 |
+| standard | bloodmnist | 0.2909 | 0.0320 to 0.1007 | densenet201 | no | 0.07 | 0.07 |
+| hetero | cifar100 | 0.8881 | 0.8531 to 0.9021 | vit_base_patch14_dinov2.lvd142m | no | 0.16 | 9.48 |
+| hetero | pets | 0.7692 | 0.6970 to 0.7762 | vit_base_patch14_dinov2.lvd142m | no | 0.10 | 1.57 |
+| hetero | eurosat | 0.4386 | 0.3363 to 0.6561 | vit_base_patch16_224.dino | no | 0.15 | 0.37 |
+| hetero | bloodmnist | 0.1156 | -0.2650 to 0.2382 | vit_base_patch16_224.dino | no | 0.19 | 0.17 |
+
+##### Final gold: Outcome 2. Estimators against the frozen reference and the gold (mean gold)
+
+| zoo | target | estimator | rho_frozen | rho_tuned | gap (single-seed range) | pick | top-1 | regret |
+|---|---|---|---|---|---|---|---|---|
+| standard | cifar100 | hscore | +0.4273 | +0.7727 | -0.3455 (-0.3727 to -0.3091) | resnet152 | yes | 0.00 |
+| standard | cifar100 | logme | +0.5091 | +0.7545 | -0.2455 (-0.2909 to -0.2091) | resnet101 | no | 0.72 |
+| standard | pets | hscore | +0.7727 | +0.7636 | +0.0091 (+0.0545 to +0.1182) | inception_v3 | yes | 0.00 |
+| standard | pets | logme | +0.6727 | +0.8182 | -0.1455 (-0.1091 to -0.0455) | inception_v3 | yes | 0.00 |
+| standard | eurosat | hscore | +0.5604 | +0.7517 | -0.1913 (-0.2396 to -0.0743) | resnet101 | no | 0.04 |
+| standard | eurosat | logme | +0.2688 | +0.4100 | -0.1412 (-0.2767 to -0.0137) | resnet101 | no | 0.04 |
+| standard | bloodmnist | hscore | +0.5182 | +0.2091 | +0.3091 (+0.0514 to +0.7333) | resnet101 | yes | 0.00 |
+| standard | bloodmnist | logme | +0.0818 | +0.0909 | -0.0091 (-0.0784 to +0.2786) | resnet101 | yes | 0.00 |
+| hetero | cifar100 | hscore | +0.8601 | +0.8392 | +0.0210 (+0.0280 to +0.0490) | convnext_base.fb_in22k_ft_in1k | no | 0.04 |
+| hetero | cifar100 | logme | +0.8951 | +0.9301 | -0.0350 (-0.0280 to -0.0070) | convnext_base.fb_in22k_ft_in1k | no | 0.04 |
+| hetero | pets | hscore | +0.9161 | +0.8531 | +0.0629 (+0.0350 to +0.1735) | convnext_base.fb_in1k | yes | 0.00 |
+| hetero | pets | logme | +0.9301 | +0.8601 | +0.0699 (+0.0559 to +0.2015) | convnext_base.fb_in1k | yes | 0.00 |
+| hetero | eurosat | hscore | +0.8531 | +0.1404 | +0.7128 (+0.4531 to +0.8566) | convnext_base.clip_laion2b | no | 0.13 |
+| hetero | eurosat | logme | +0.8042 | +0.0386 | +0.7656 (+0.5024 to +0.8848) | convnext_base.clip_laion2b | no | 0.13 |
+| hetero | bloodmnist | hscore | +0.9371 | -0.0981 | +1.0351 (+0.8285 to +1.3010) | vit_base_patch16_224.dino | no | 0.19 |
+| hetero | bloodmnist | logme | +0.9371 | -0.0210 | +0.9581 (+0.7935 to +1.2480) | vit_base_patch16_224.dino | no | 0.19 |
+
+##### Final gold: Outcome 3. Hypothesis comparisons
+
+A comparison holds if the predicted direction holds on the mean gold and in at least 2 of the 3 single-seed golds. Supported: 4 of 4 shift and at least 6 of 8 gap comparisons hold. Contradicted: the opposite direction holds in 4 of 4 shift comparisons. Mixed: anything else. A direction count, not a significance claim.
+
+###### Final gold: H1: Mixed (shift 1/4, gap 7/8, opposite shift 1/4)
+
+| kind | larger expected | than | mean gold | seeds (k of 3) | holds | opposite |
+|---|---|---|---|---|---|---|
+| shift | hetero cifar100 | standard cifar100 | no | 0 | no | yes |
+| gap hscore | hetero cifar100 | standard cifar100 | yes | 3 | yes | no |
+| gap logme | hetero cifar100 | standard cifar100 | yes | 3 | yes | no |
+| shift | hetero pets | standard pets | yes | 3 | yes | no |
+| gap hscore | hetero pets | standard pets | yes | 1 | no | no |
+| gap logme | hetero pets | standard pets | yes | 3 | yes | no |
+| shift | hetero eurosat | standard eurosat | yes | 1 | no | no |
+| gap hscore | hetero eurosat | standard eurosat | yes | 3 | yes | no |
+| gap logme | hetero eurosat | standard eurosat | yes | 3 | yes | no |
+| shift | hetero bloodmnist | standard bloodmnist | yes | 1 | no | no |
+| gap hscore | hetero bloodmnist | standard bloodmnist | yes | 3 | yes | no |
+| gap logme | hetero bloodmnist | standard bloodmnist | yes | 3 | yes | no |
+
+###### Final gold: H2 standard: Supported (shift 4/4, gap 7/8, opposite shift 0/4)
+
+| kind | larger expected | than | mean gold | seeds (k of 3) | holds | opposite |
+|---|---|---|---|---|---|---|
+| shift | standard eurosat | standard cifar100 | yes | 3 | yes | no |
+| gap hscore | standard eurosat | standard cifar100 | yes | 3 | yes | no |
+| gap logme | standard eurosat | standard cifar100 | yes | 2 | yes | no |
+| shift | standard bloodmnist | standard cifar100 | yes | 3 | yes | no |
+| gap hscore | standard bloodmnist | standard cifar100 | yes | 3 | yes | no |
+| gap logme | standard bloodmnist | standard cifar100 | yes | 3 | yes | no |
+| shift | standard eurosat | standard pets | yes | 3 | yes | no |
+| gap hscore | standard eurosat | standard pets | no | 0 | no | yes |
+| gap logme | standard eurosat | standard pets | yes | 2 | yes | no |
+| shift | standard bloodmnist | standard pets | yes | 3 | yes | no |
+| gap hscore | standard bloodmnist | standard pets | yes | 2 | yes | no |
+| gap logme | standard bloodmnist | standard pets | yes | 3 | yes | no |
+
+###### Final gold: H2 hetero: Supported (shift 4/4, gap 8/8, opposite shift 0/4)
+
+| kind | larger expected | than | mean gold | seeds (k of 3) | holds | opposite |
+|---|---|---|---|---|---|---|
+| shift | hetero eurosat | hetero cifar100 | yes | 3 | yes | no |
+| gap hscore | hetero eurosat | hetero cifar100 | yes | 3 | yes | no |
+| gap logme | hetero eurosat | hetero cifar100 | yes | 3 | yes | no |
+| shift | hetero bloodmnist | hetero cifar100 | yes | 3 | yes | no |
+| gap hscore | hetero bloodmnist | hetero cifar100 | yes | 3 | yes | no |
+| gap logme | hetero bloodmnist | hetero cifar100 | yes | 3 | yes | no |
+| shift | hetero eurosat | hetero pets | yes | 3 | yes | no |
+| gap hscore | hetero eurosat | hetero pets | yes | 3 | yes | no |
+| gap logme | hetero eurosat | hetero pets | yes | 3 | yes | no |
+| shift | hetero bloodmnist | hetero pets | yes | 3 | yes | no |
+| gap hscore | hetero bloodmnist | hetero pets | yes | 3 | yes | no |
+| gap logme | hetero bloodmnist | hetero pets | yes | 3 | yes | no |
+
+##### Final gold: Outcome 4. F1 vision bars (mean gold; definition of RESULTS.md 14.7)
+
+Shift part: regret of the frozen reference pick. Estimation part: estimator regret minus the shift part. Normalized: divided by the mean regret of a uniformly random pick on the same target. Parts rounded separately need not add to the rounded total.
+
+| zoo | target | estimator | shift | estimation | shift normalized | estimation normalized |
+|---|---|---|---|---|---|---|
+| standard | cifar100 | hscore | 1.58 | -1.58 | 0.4884 | -0.4884 |
+| standard | cifar100 | logme | 1.58 | -0.86 | 0.4884 | -0.2653 |
+| standard | pets | hscore | 0.00 | +0.00 | 0.0000 | +0.0000 |
+| standard | pets | logme | 0.00 | +0.00 | 0.0000 | +0.0000 |
+| standard | eurosat | hscore | 0.20 | -0.16 | 0.9629 | -0.7586 |
+| standard | eurosat | logme | 0.20 | -0.16 | 0.9629 | -0.7586 |
+| standard | bloodmnist | hscore | 0.07 | -0.07 | 1.0132 | -1.0132 |
+| standard | bloodmnist | logme | 0.07 | -0.07 | 1.0132 | -1.0132 |
+| hetero | cifar100 | hscore | 0.16 | -0.12 | 0.0172 | -0.0127 |
+| hetero | cifar100 | logme | 0.16 | -0.12 | 0.0172 | -0.0127 |
+| hetero | pets | hscore | 0.10 | -0.10 | 0.0635 | -0.0635 |
+| hetero | pets | logme | 0.10 | -0.10 | 0.0635 | -0.0635 |
+| hetero | eurosat | hscore | 0.15 | -0.02 | 0.4127 | -0.0660 |
+| hetero | eurosat | logme | 0.15 | -0.02 | 0.4127 | -0.0660 |
+| hetero | bloodmnist | hscore | 0.19 | +0.00 | 1.1215 | +0.0000 |
+| hetero | bloodmnist | logme | 0.19 | +0.00 | 1.1215 | +0.0000 |
+
+##### Final gold: Outcome 5. Standard-zoo gold against published accuracies (descriptive)
+
+Kendall tau-b over the models both cover; recipes differ, so this is not a gate.
+
+| target | models | tau_b | sources |
+|---|---|---|---|
+| cifar100 | 9 | +0.8333 | You et al. 2021 (LogME, arXiv 2102.11005 v3) Table 5 p. 13 |
+| pets | 9 | +0.5556 | You et al. 2021 (LogME, arXiv 2102.11005 v3) Table 5 p. 13 |
+
+Outcome 5 on the recorded gold: cifar100 +0.8333; pets +0.3889.
+
+##### Final gold: Post-hoc diagnostics of 14.14 (not pre-specified there)
+
+###### Final gold: 1. Heterogeneous zoo without convnextv2_base.fcmae (11 models)
+
+convnextv2_base.fcmae is the one model whose CIFAR-100 gold is far below its frozen reference (section 3). Mean gold, with the single-seed range in parentheses. The standard zoo is unchanged.
+
+| target | rho_ref, 12 models | rho_ref, 11 models | hscore gap, 12 | hscore gap, 11 | logme gap, 12 | logme gap, 11 |
+|---|---|---|---|---|---|---|
+| cifar100 | 0.8881 (0.8531 to 0.9021) | 0.8545 (0.8091 to 0.8727) | +0.0210 (+0.0280 to +0.0490) | +0.0273 (+0.0364 to +0.0636) | -0.0350 (-0.0280 to -0.0070) | -0.0455 (-0.0364 to -0.0182) |
+| pets | 0.7692 (0.6970 to 0.7762) | 0.7000 (0.6059 to 0.7091) | +0.0629 (+0.0350 to +0.1735) | +0.0818 (+0.0455 to +0.2258) | +0.0699 (+0.0559 to +0.2015) | +0.0909 (+0.0727 to +0.2622) |
+| eurosat | 0.4386 (0.3363 to 0.6561) | 0.2694 (0.1367 to 0.5525) | +0.7128 (+0.4531 to +0.8566) | +0.9278 (+0.5899 to +1.1143) | +0.7656 (+0.5024 to +0.8848) | +0.9966 (+0.6541 to +1.1509) |
+| bloodmnist | 0.1156 (-0.2650 to 0.2382) | 0.0774 (-0.1521 to 0.2096) | +1.0351 (+0.8285 to +1.3010) | +1.0822 (+0.8590 to +1.1993) | +0.9581 (+0.7935 to +1.2480) | +1.0002 (+0.8225 to +1.1302) |
+
+- H1, 12 models: Mixed (shift 1/4, gap 7/8, opposite shift 1/4).
+- H2 hetero, 12 models: Supported (shift 4/4, gap 8/8, opposite shift 0/4).
+- H1, 11 models: Mixed (shift 3/4, gap 7/8, opposite shift 1/4).
+- H2 hetero, 11 models: Supported (shift 4/4, gap 8/8, opposite shift 0/4).
+
+###### Final gold: 2. Seed spread against the spread of the gold across models
+
+Lowest, highest, range and SD across models use the mean gold of each model (SD across models is the population SD); best minus second is the lead of the best model; mean seed SD is the sample SD of the 3 single-seed golds of a model, averaged over the zoo's models; ratio is mean seed SD divided by the SD across models. Accuracy points.
+
+| zoo | target | lowest | highest | range | SD across models | best minus second | mean seed SD | ratio |
+|---|---|---|---|---|---|---|---|---|
+| standard | cifar100 | 72.32 | 79.07 | 6.75 | 2.19 | 0.72 | 0.30 | 0.14 |
+| standard | pets | 89.25 | 92.77 | 3.52 | 1.22 | 0.02 | 0.27 | 0.22 |
+| standard | eurosat | 98.09 | 98.57 | 0.48 | 0.18 | 0.02 | 0.10 | 0.54 |
+| standard | bloodmnist | 99.01 | 99.16 | 0.16 | 0.05 | 0.01 | 0.09 | 1.76 |
+| hetero | cifar100 | 31.65 | 91.08 | 59.43 | 15.52 | 0.04 | 3.48 | 0.22 |
+| hetero | pets | 90.02 | 94.86 | 4.83 | 1.42 | 0.10 | 0.26 | 0.18 |
+| hetero | eurosat | 95.93 | 98.71 | 2.78 | 0.74 | 0.03 | 0.29 | 0.40 |
+| hetero | bloodmnist | 98.95 | 99.21 | 0.26 | 0.09 | 0.02 | 0.10 | 1.22 |
+
+###### Final gold: 3. Fine-tuned gold below the frozen reference
+
+| zoo | target | models (mean gold against frozen reference test accuracy) |
+|---|---|---|
+| standard | cifar100 | none |
+| standard | pets | resnet152 92.56 against 92.83; densenet121 90.94 against 91.50; mnasnet1_0 89.25 against 90.90; mobilenet_v2 89.83 against 90.92; inception_v3 92.77 against 93.16 |
+| standard | eurosat | none |
+| standard | bloodmnist | none |
+| hetero | cifar100 | convnextv2_base.fcmae 31.65 against 44.21 |
+| hetero | pets | vit_base_patch16_224.augreg_in21k_ft_in1k 93.66 against 94.49; vit_base_patch16_224.dino 92.34 against 93.65; vit_base_patch14_dinov2.lvd142m 94.76 against 95.91; convnext_base.fb_in22k_ft_in1k 94.59 against 94.77 |
+| hetero | eurosat | none |
+| hetero | bloodmnist | none |
+
+Models below their frozen reference: 10 of 92.
+
+###### Final gold: 4. Estimation part on single-seed golds
+
+Estimation part as in outcome 4 (estimator regret minus the regret of the frozen reference pick), computed on each single-seed gold.
+
+Single-seed rows with a positive estimation part: 8 of 48: hetero cifar100 seed 1 hscore; hetero cifar100 seed 1 logme; hetero cifar100 seed 2 hscore; hetero cifar100 seed 2 logme; hetero pets seed 2 hscore; hetero pets seed 2 logme; hetero eurosat seed 42 hscore; hetero eurosat seed 42 logme.
+
+#### Section 14.15 on the final gold
+
+Published weighted tau, seconds and the LEAD diagnostics do not use the gold and stay.
+
+| estimator | recorded gold: cells with gap > 0 | final gold: cells with gap > 0 |
+|---|---|---|
+| hscore | 6 of 8, the gap holds | 6 of 8, the gap holds |
+| logme | 4 of 8, mixed | 3 of 8, mixed |
+| sfda | 7 of 8, the gap holds | 7 of 8, the gap holds |
+| ped | 7 of 8, the gap holds | 6 of 8, the gap holds |
+| transrate | 6 of 8, the gap holds | 4 of 8, mixed |
+| gbc | 6 of 8, the gap holds | 7 of 8, the gap holds |
+| lead | 6 of 8, the gap holds | 7 of 8, the gap holds |
+
+##### Final gold: Reading (design rule: gap > 0 on at least 6 of 8 cells, the gap holds; at most 2, no gap; otherwise mixed; mean gold)
+
+| estimator | cells with gap > 0 | reading | single-seed counts (seeds 42, 1, 2) |
+|---|---|---|---|
+| hscore | 6 of 8 | the gap holds | 6, 6, 6 |
+| logme | 3 of 8 | mixed | 3, 4, 4 |
+| sfda | 7 of 8 | the gap holds | 6, 7, 7 |
+| ped | 6 of 8 | the gap holds | 5, 5, 6 |
+| transrate | 4 of 8 | mixed | 3, 5, 4 |
+| gbc | 7 of 8 | the gap holds | 7, 7, 6 |
+| lead | 7 of 8 | the gap holds | 7, 8, 7 |
+
+H-score and LogME rows apply the same rule to the C6 values, for comparison.
+
+##### Final gold: Outcomes 1 and 2. Against the frozen reference and the gold (mean gold)
+
+| zoo | target | estimator | n | rho_frozen | rho_tuned | gap (single-seed range) | tau_w | pick | top-1 | regret |
+|---|---|---|---|---|---|---|---|---|---|---|
+| standard | cifar100 | hscore | 11 | +0.4273 | +0.7727 | -0.3455 (-0.3727 to -0.3091) | +0.7379 | resnet152 | yes | 0.00 |
+| standard | cifar100 | logme | 11 | +0.5091 | +0.7545 | -0.2455 (-0.2909 to -0.2091) | +0.6634 | resnet101 | no | 0.72 |
+| standard | cifar100 | sfda | 11 | +0.5091 | +0.7909 | -0.2818 (-0.3091 to -0.2364) | +0.7721 | resnet152 | yes | 0.00 |
+| standard | cifar100 | ped | 11 | +0.2364 | +0.5182 | -0.2818 (-0.3091 to -0.2455) | +0.2756 | inception_v3 | no | 2.29 |
+| standard | cifar100 | transrate | 11 | -0.0455 | +0.4273 | -0.4727 (-0.5000 to -0.4636) | +0.3604 | inception_v3 | no | 2.29 |
+| standard | cifar100 | gbc | 11 | +0.8273 | +0.7091 | +0.1182 (+0.1000 to +0.1364) | +0.6872 | resnet101 | no | 0.72 |
+| standard | cifar100 | lead | 11 | +0.6182 | +0.3273 | +0.2909 (+0.2364 to +0.3000) | +0.1517 | resnet34 | no | 3.52 |
+| standard | pets | hscore | 11 | +0.7727 | +0.7636 | +0.0091 (+0.0545 to +0.1182) | +0.7177 | inception_v3 | yes | 0.00 |
+| standard | pets | logme | 11 | +0.6727 | +0.8182 | -0.1455 (-0.1091 to -0.0455) | +0.7691 | inception_v3 | yes | 0.00 |
+| standard | pets | sfda | 11 | +0.7364 | +0.6909 | +0.0455 (-0.0545 to +0.1909) | +0.4695 | resnet152 | no | 0.21 |
+| standard | pets | ped | 11 | +0.7182 | +0.6818 | +0.0364 (-0.0909 to +0.1818) | +0.4050 | resnet152 | no | 0.21 |
+| standard | pets | transrate | 11 | +0.4273 | +0.4364 | -0.0091 (-0.1364 to +0.1727) | +0.3068 | resnet101 | no | 0.24 |
+| standard | pets | gbc | 11 | +0.5909 | +0.7727 | -0.1818 (-0.2818 to -0.0273) | +0.4571 | resnet101 | no | 0.24 |
+| standard | pets | lead | 11 | -0.3182 | -0.2636 | -0.0545 (-0.3636 to +0.0273) | -0.3522 | resnet34 | no | 0.88 |
+| standard | eurosat | hscore | 11 | +0.5604 | +0.7517 | -0.1913 (-0.2396 to -0.0743) | +0.6343 | resnet101 | no | 0.04 |
+| standard | eurosat | logme | 11 | +0.2688 | +0.4100 | -0.1412 (-0.2767 to -0.0137) | +0.4650 | resnet101 | no | 0.04 |
+| standard | eurosat | sfda | 11 | +0.7608 | +0.6196 | +0.1412 (+0.0517 to +0.2460) | +0.3008 | densenet201 | no | 0.20 |
+| standard | eurosat | ped | 11 | +0.7380 | +0.4647 | +0.2733 (+0.1290 to +0.3098) | +0.1961 | densenet201 | no | 0.20 |
+| standard | eurosat | transrate | 11 | -0.2916 | +0.1686 | -0.4601 (-0.4825 to -0.2413) | +0.1663 | inception_v3 | no | 0.37 |
+| standard | eurosat | gbc | 11 | +0.6424 | +0.0683 | +0.5740 (+0.3878 to +0.4963) | +0.0084 | densenet169 | no | 0.07 |
+| standard | eurosat | lead | 11 | +0.6879 | +0.3599 | +0.3280 (+0.2425 to +0.2870) | +0.2393 | densenet121 | no | 0.06 |
+| standard | bloodmnist | hscore | 11 | +0.5182 | +0.2091 | +0.3091 (+0.0514 to +0.7333) | +0.3074 | resnet101 | yes | 0.00 |
+| standard | bloodmnist | logme | 11 | +0.0818 | +0.0909 | -0.0091 (-0.0784 to +0.2786) | +0.2988 | resnet101 | yes | 0.00 |
+| standard | bloodmnist | sfda | 11 | +0.7727 | +0.2727 | +0.5000 (+0.3425 to +0.9055) | +0.1802 | densenet201 | no | 0.07 |
+| standard | bloodmnist | ped | 11 | +0.6364 | +0.1455 | +0.4909 (+0.0963 to +0.9842) | +0.0009 | densenet201 | no | 0.07 |
+| standard | bloodmnist | transrate | 11 | -0.2000 | -0.2727 | +0.0727 (-0.5890 to +0.3904) | -0.2153 | inception_v3 | no | 0.16 |
+| standard | bloodmnist | gbc | 11 | +0.1091 | +0.0909 | +0.0182 (-0.0051 to +0.4432) | +0.1265 | googlenet | no | 0.01 |
+| standard | bloodmnist | lead | 11 | +0.7273 | +0.0182 | +0.7091 (+0.3703 to +1.1804) | -0.0337 | densenet201 | no | 0.07 |
+| hetero | cifar100 | hscore | 12 | +0.8601 | +0.8392 | +0.0210 (+0.0280 to +0.0490) | +0.7052 | convnext_base.fb_in22k_ft_in1k | no | 0.04 |
+| hetero | cifar100 | logme | 12 | +0.8951 | +0.9301 | -0.0350 (-0.0280 to -0.0070) | +0.7709 | convnext_base.fb_in22k_ft_in1k | no | 0.04 |
+| hetero | cifar100 | sfda | 12 | +0.9790 | +0.8462 | +0.1329 (+0.1259 to +0.1608) | +0.6567 | vit_base_patch14_dinov2.lvd142m | no | 0.16 |
+| hetero | cifar100 | ped | 12 | +0.3147 | +0.1259 | +0.1888 (+0.1259 to +0.2308) | +0.1124 | convnextv2_base.fcmae | no | 59.43 |
+| hetero | cifar100 | transrate | 12 | +0.8881 | +0.8252 | +0.0629 (+0.0629 to +0.0769) | +0.7494 | convnext_base.fb_in22k_ft_in1k | no | 0.04 |
+| hetero | cifar100 | gbc | 12 | +0.9510 | +0.8112 | +0.1399 (+0.1189 to +0.1678) | +0.6309 | vit_base_patch14_dinov2.lvd142m | no | 0.16 |
+| hetero | cifar100 | lead | 12 | +0.5944 | +0.4476 | +0.1469 (+0.0839 to +0.1608) | +0.5171 | vit_base_patch16_224.augreg_in21k_ft_in1k | yes | 0.00 |
+| hetero | pets | hscore | 12 | +0.9161 | +0.8531 | +0.0629 (+0.0350 to +0.1735) | +0.8240 | convnext_base.fb_in1k | yes | 0.00 |
+| hetero | pets | logme | 12 | +0.9301 | +0.8601 | +0.0699 (+0.0559 to +0.2015) | +0.8091 | convnext_base.fb_in1k | yes | 0.00 |
+| hetero | pets | sfda | 12 | +0.5664 | +0.3497 | +0.2168 (+0.1538 to +0.2022) | +0.1376 | convnext_base.fb_in22k_ft_in1k | no | 0.27 |
+| hetero | pets | ped | 12 | -0.4196 | -0.4266 | +0.0070 (-0.0490 to +0.0070) | -0.4894 | convnextv2_base.fcmae | no | 4.83 |
+| hetero | pets | transrate | 12 | +0.5664 | +0.1818 | +0.3846 (+0.2722 to +0.4266) | +0.0127 | vit_base_patch16_224.augreg_in21k_ft_in1k | no | 1.20 |
+| hetero | pets | gbc | 12 | +0.9580 | +0.7133 | +0.2448 (+0.2085 to +0.2517) | +0.5045 | convnext_base.fb_in22k_ft_in1k | no | 0.27 |
+| hetero | pets | lead | 12 | +0.0210 | -0.1678 | +0.1888 (+0.1331 to +0.2657) | -0.2581 | vit_base_patch16_224.augreg_in21k_ft_in1k | no | 1.20 |
+| hetero | eurosat | hscore | 12 | +0.8531 | +0.1404 | +0.7128 (+0.4531 to +0.8566) | +0.0960 | convnext_base.clip_laion2b | no | 0.13 |
+| hetero | eurosat | logme | 12 | +0.8042 | +0.0386 | +0.7656 (+0.5024 to +0.8848) | +0.0123 | convnext_base.clip_laion2b | no | 0.13 |
+| hetero | eurosat | sfda | 12 | +0.8811 | +0.2211 | +0.6601 (+0.3899 to +0.8496) | +0.1543 | convnext_base.clip_laion2b | no | 0.13 |
+| hetero | eurosat | ped | 12 | +0.6224 | +0.7509 | -0.1285 (-0.2092 to +0.0970) | +0.5709 | vit_base_patch16_224.dino | no | 0.15 |
+| hetero | eurosat | transrate | 12 | -0.0839 | +0.4281 | -0.5120 (-0.4032 to -0.2906) | +0.5253 | convnext_base.fb_in22k_ft_in1k | yes | 0.00 |
+| hetero | eurosat | gbc | 12 | +0.7762 | +0.1614 | +0.6148 (+0.4148 to +0.6782) | +0.0092 | convnext_base.clip_laion2b | no | 0.13 |
+| hetero | eurosat | lead | 12 | +0.7203 | +0.5263 | +0.1940 (+0.0747 to +0.2992) | +0.2929 | vit_base_patch16_clip_224.laion2b | no | 0.15 |
+| hetero | bloodmnist | hscore | 12 | +0.9371 | -0.0981 | +1.0351 (+0.8285 to +1.3010) | +0.0504 | vit_base_patch16_224.dino | no | 0.19 |
+| hetero | bloodmnist | logme | 12 | +0.9371 | -0.0210 | +0.9581 (+0.7935 to +1.2480) | +0.0818 | vit_base_patch16_224.dino | no | 0.19 |
+| hetero | bloodmnist | sfda | 12 | +0.9510 | +0.0280 | +0.9230 (+0.8460 to +1.1984) | +0.0885 | vit_base_patch16_224.dino | no | 0.19 |
+| hetero | bloodmnist | ped | 12 | +0.8392 | +0.0736 | +0.7656 (+0.6780 to +1.0689) | +0.0667 | vit_base_patch16_224.dino | no | 0.19 |
+| hetero | bloodmnist | transrate | 12 | +0.4196 | +0.1506 | +0.2690 (-0.0072 to +0.4443) | +0.3127 | convnext_base.fb_in22k_ft_in1k | yes | 0.00 |
+| hetero | bloodmnist | gbc | 12 | +0.6993 | +0.0140 | +0.6853 (+0.4065 to +1.0845) | +0.1207 | vit_base_patch16_224.dino | no | 0.19 |
+| hetero | bloodmnist | lead | 12 | +0.6993 | +0.2347 | +0.4646 (+0.4453 to +0.9537) | +0.0296 | vit_base_patch16_224.augreg_in21k_ft_in1k | no | 0.24 |
+
+Frozen reference against the gold (C6 Outcome 1, oracle rho on the mean gold): standard cifar100 0.7455; standard pets 0.9182; standard eurosat 0.4795; standard bloodmnist 0.2909; hetero cifar100 0.8881; hetero pets 0.7692; hetero eurosat 0.4386; hetero bloodmnist 0.1156.
+
+##### Final gold: Outcome 3. C6 hypothesis comparisons on the gap, per added estimator
+
+A comparison holds if the larger gap is where predicted on the mean gold and in at least 2 of 3 single-seed golds (C6 rule); opposite, the reverse. Counts, not a significance claim.
+
+| estimator | H1 holds | H1 opposite | H2 standard holds | H2 standard opposite | H2 hetero holds | H2 hetero opposite |
+|---|---|---|---|---|---|---|
+| sfda | 4/4 | 0/4 | 3/4 | 0/4 | 4/4 | 0/4 |
+| ped | 2/4 | 2/4 | 4/4 | 0/4 | 2/4 | 2/4 |
+| transrate | 3/4 | 1/4 | 3/4 | 1/4 | 1/4 | 3/4 |
+| gbc | 3/4 | 0/4 | 3/4 | 1/4 | 4/4 | 0/4 |
+| lead | 1/4 | 3/4 | 4/4 | 0/4 | 3/4 | 0/4 |
+
+
+#### Section 14.19 on the final gold
+
+The published golds and scores do not change, so outcomes 1 and 3 and the reading of 14.19 stay. parc_scaled is PARC with standardized PCA components (15.18).
+
+##### Final gold: Outcome 2: weighted tau against the C6 gold
+
+| target | variant | n | recorded gold | final gold |
+|---|---|---|---|---|
+| cifar100 | nleep_ours_k16 | 11 | +0.7086 | +0.7086 |
+| cifar100 | nleep_ours_k4 | 11 | +0.6531 | +0.6531 |
+| cifar100 | nleep_ours_k8 | 11 | +0.7288 | +0.7288 |
+| cifar100 | nleep_ours_pub | 11 | +0.5739 | +0.5739 |
+| cifar100 | parc_ours | 11 | +0.6216 | +0.6216 |
+| cifar100 | parc_repo | 11 | +0.6797 | +0.6797 |
+| cifar100 | parc_scaled | 11 | +0.6898 | +0.6898 |
+| pets | nleep_ours_k16 | 11 | -0.1501 | +0.0282 |
+| pets | nleep_ours_k4 | 11 | +0.4348 | +0.4009 |
+| pets | nleep_ours_k8 | 11 | -0.0362 | -0.0436 |
+| pets | nleep_ours_pub | 11 | -0.0424 | +0.1340 |
+| pets | parc_ours | 11 | +0.2608 | +0.3544 |
+| pets | parc_repo | 11 | +0.1210 | +0.0669 |
+| pets | parc_scaled | 11 | -0.2739 | -0.1530 |
+
+##### Final gold: parc_scaled beside the recorded PARC, by the rules of outcomes 1 and 3
+
+| target | variant | tau_w against the LogME Table 5 golds | published (difference) | Spearman with parc_ours | Spearman with parc_repo |
+|---|---|---|---|---|---|
+| cifar100 | parc_ours | +0.6043 | Hu et al. 2024 (LEAD, arXiv 2507.14559 v1) -0.092 (+0.6963) | +1.0000 | +0.8273 |
+| cifar100 | parc_scaled | +0.7361 | Hu et al. 2024 (LEAD, arXiv 2507.14559 v1) -0.092 (+0.8281) | +0.9000 | +0.8455 |
+| cifar100 | parc_repo | +0.5582 | Hu et al. 2024 (LEAD, arXiv 2507.14559 v1) -0.092 (+0.6502) | +0.8273 | +1.0000 |
+| pets | parc_ours | +0.1086 | Hu et al. 2024 (LEAD, arXiv 2507.14559 v1) 0.114 (-0.0054) | +1.0000 | +0.3455 |
+| pets | parc_scaled | +0.4259 | Hu et al. 2024 (LEAD, arXiv 2507.14559 v1) 0.114 (+0.3119) | +0.2909 | +0.4091 |
+| pets | parc_repo | +0.0084 | Hu et al. 2024 (LEAD, arXiv 2507.14559 v1) 0.114 (-0.1056) | +0.3455 | +1.0000 |
+
+- parc_scaled against Hu et al. 2024 (LEAD, arXiv 2507.14559 v1): not within 0.1 on both targets.
+
+#### Section 14.20 on the final gold (the C6 part; knowledge tracing does not change)
+
+##### Final gold: D1. Practical significance of each failure (new results)
+
+Ratio: regret over the pooled seed SD of the pick and the best (3 seeds); also the SD of the per-seed paired differences and the seeds on which the best beats the pick. Tied: regret at most the margin (0.001 AUC on KT, 0.1 points on vision). With 3 seeds the best can beat the pick on at most 3.
+
+| result | zoo or regime | estimator | target | seed | pick | best | regret | seed SD | ratio | paired SD | ratio | best ahead | note |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| C6 | standard | logme | cifar100 |  | resnet101 | resnet152 | 0.72 | 0.33 | 2.20 | 0.33 | 2.20 | 3/3 |  |
+| C6 | standard | reference | cifar100 |  | densenet201 | resnet152 | 1.58 | 0.26 | 6.15 | 0.37 | 4.23 | 3/3 |  |
+| C6 | standard | hscore | eurosat |  | resnet101 | resnet152 | 0.04 | 0.07 | 0.63 | 0.13 | 0.33 | 2/3 | tied |
+| C6 | standard | logme | eurosat |  | resnet101 | resnet152 | 0.04 | 0.07 | 0.63 | 0.13 | 0.33 | 2/3 | tied |
+| C6 | standard | reference | eurosat |  | densenet201 | resnet152 | 0.20 | 0.06 | 3.57 | 0.07 | 3.05 | 3/3 |  |
+| C6 | standard | reference | bloodmnist |  | densenet201 | resnet101 | 0.07 | 0.04 | 1.81 | 0.02 | 4.04 | 3/3 | tied |
+| C6 | hetero | hscore | cifar100 |  | convnext_base.fb_in22k_ft_in1k | vit_base_patch16_224.augreg_in21k_ft_in1k | 0.04 | 0.22 | 0.20 | 0.33 | 0.13 | 2/3 | tied |
+| C6 | hetero | logme | cifar100 |  | convnext_base.fb_in22k_ft_in1k | vit_base_patch16_224.augreg_in21k_ft_in1k | 0.04 | 0.22 | 0.20 | 0.33 | 0.13 | 2/3 | tied |
+| C6 | hetero | reference | cifar100 |  | vit_base_patch14_dinov2.lvd142m | vit_base_patch16_224.augreg_in21k_ft_in1k | 0.16 | 0.19 | 0.85 | 0.33 | 0.50 | 2/3 |  |
+| C6 | hetero | reference | pets |  | vit_base_patch14_dinov2.lvd142m | convnext_base.fb_in1k | 0.10 | 0.20 | 0.50 | 0.38 | 0.27 | 2/3 | tied |
+| C6 | hetero | hscore | eurosat |  | convnext_base.clip_laion2b | convnext_base.fb_in22k_ft_in1k | 0.13 | 0.13 | 1.01 | 0.19 | 0.67 | 2/3 |  |
+| C6 | hetero | logme | eurosat |  | convnext_base.clip_laion2b | convnext_base.fb_in22k_ft_in1k | 0.13 | 0.13 | 1.01 | 0.19 | 0.67 | 2/3 |  |
+| C6 | hetero | reference | eurosat |  | vit_base_patch16_224.dino | convnext_base.fb_in22k_ft_in1k | 0.15 | 0.11 | 1.38 | 0.11 | 1.38 | 3/3 |  |
+| C6 | hetero | hscore | bloodmnist |  | vit_base_patch16_224.dino | convnext_base.fb_in22k_ft_in1k | 0.19 | 0.12 | 1.63 | 0.04 | 4.36 | 3/3 |  |
+| C6 | hetero | logme | bloodmnist |  | vit_base_patch16_224.dino | convnext_base.fb_in22k_ft_in1k | 0.19 | 0.12 | 1.63 | 0.04 | 4.36 | 3/3 |  |
+| C6 | hetero | reference | bloodmnist |  | vit_base_patch16_224.dino | convnext_base.fb_in22k_ft_in1k | 0.19 | 0.12 | 1.63 | 0.04 | 4.36 | 3/3 |  |
+
+| result | zoo or regime | estimator | rankings | failures | below 1 SD | below 2 SD | mean regret [interval]; leave-one-target-out range | the same, ties as zero | median seed SD (cells) |
+|---|---|---|---|---|---|---|---|---|---|
+| C6 | hetero | hscore | 4 | 3 | 1 | 3 | 0.09 [0.02, 0.16]; 0.06 to 0.12 | 0.08 [0.00, 0.16]; 0.04 to 0.11 | 0.14 (48) |
+| C6 | hetero | logme | 4 | 3 | 1 | 3 | 0.09 [0.02, 0.16]; 0.06 to 0.12 | 0.08 [0.00, 0.16]; 0.04 to 0.11 | 0.14 (48) |
+| C6 | hetero | reference | 4 | 4 | 2 | 4 | 0.15 [0.12, 0.18]; 0.14 to 0.17 | 0.13 [0.04, 0.18]; 0.11 to 0.17 | 0.14 (48) |
+| C6 | standard | hscore | 4 | 1 | 1 | 1 | 0.01 [0.00, 0.03]; 0.00 to 0.01 | 0.00 [0.00, 0.00]; 0.00 to 0.00 | 0.15 (44) |
+| C6 | standard | logme | 4 | 2 | 1 | 1 | 0.19 [0.00, 0.54]; 0.01 to 0.26 | 0.18 [0.00, 0.54]; 0.00 to 0.24 | 0.15 (44) |
+| C6 | standard | reference | 4 | 3 | 0 | 1 | 0.46 [0.03, 1.20]; 0.09 to 0.62 | 0.45 [0.00, 1.19]; 0.07 to 0.60 | 0.15 (44) |
+
+##### Final gold: D2 on C6: target-level intervals for the headline numbers (mean gold)
+
+Cluster bootstrap over the 4 targets of a zoo (analysis/intervals.py cluster_ci, 20,000 resamples, random.Random(0), equal-tail 95%), then the leave-one-target-out range. With 4 targets there are 35 distinct resamples, so the intervals are coarse; an interval that spans zero is inconclusive. Regret in accuracy points.
+
+| zoo | estimator | quantity | value [interval]; leave-one-target-out range | targets | dropped resamples |
+|---|---|---|---|---|---|
+| standard | hscore | rho_tuned | +0.6243 [+0.3477, +0.7682]; +0.5748 to +0.7627 | 4 | 0 |
+| standard | hscore | top1 | 0.7500 [0.2500, 1.0000]; 0.6667 to 1.0000 | 4 | 0 |
+| standard | hscore | regret | 0.01 [0.00, 0.03]; 0.00 to 0.01 | 4 | 0 |
+| standard | hscore | rho_frozen | +0.5696 [+0.4605, +0.7091]; +0.5019 to +0.6171 | 4 | 0 |
+| standard | hscore | gap | -0.0547 [-0.2684, +0.1840]; -0.1759 to +0.0423 | 4 | 0 |
+| standard | logme | rho_tuned | +0.5184 [+0.2505, +0.7864]; +0.4185 to +0.6609 | 4 | 0 |
+| standard | logme | top1 | 0.5000 [0.0000, 1.0000]; 0.3333 to 0.6667 | 4 | 0 |
+| standard | logme | regret | 0.19 [0.00, 0.54]; 0.01 to 0.26 | 4 | 0 |
+| standard | logme | rho_frozen | +0.3831 [+0.1753, +0.5909]; +0.2866 to +0.4835 | 4 | 0 |
+| standard | logme | gap | -0.1353 [-0.2194, -0.0432]; -0.1774 to -0.0986 | 4 | 0 |
+| standard | reference | rho_tuned | +0.6085 [+0.3852, +0.8318]; +0.5053 to +0.7144 | 4 | 0 |
+| standard | reference | top1 | 0.2500 [0.0000, 0.7500]; 0.0000 to 0.3333 | 4 | 0 |
+| standard | reference | regret | 0.46 [0.03, 1.20]; 0.09 to 0.62 | 4 | 0 |
+| hetero | hscore | rho_tuned | +0.4336 [+0.0211, +0.8462]; +0.2938 to +0.6109 | 4 | 0 |
+| hetero | hscore | top1 | 0.2500 [0.0000, 0.7500]; 0.0000 to 0.3333 | 4 | 0 |
+| hetero | hscore | regret | 0.09 [0.02, 0.16]; 0.06 to 0.12 | 4 | 0 |
+| hetero | hscore | rho_frozen | +0.8916 [+0.8566, +0.9266]; +0.8765 to +0.9044 | 4 | 0 |
+| hetero | hscore | gap | +0.4580 [+0.0420, +0.8740]; +0.2656 to +0.6036 | 4 | 0 |
+| hetero | logme | rho_tuned | +0.4519 [+0.0088, +0.8951]; +0.2926 to +0.6096 | 4 | 0 |
+| hetero | logme | top1 | 0.2500 [0.0000, 0.7500]; 0.0000 to 0.3333 | 4 | 0 |
+| hetero | logme | regret | 0.09 [0.02, 0.16]; 0.06 to 0.12 | 4 | 0 |
+| hetero | logme | rho_frozen | +0.8916 [+0.8357, +0.9336]; +0.8765 to +0.9207 | 4 | 0 |
+| hetero | logme | gap | +0.4397 [+0.0175, +0.8618]; +0.2669 to +0.5979 | 4 | 0 |
+| hetero | reference | rho_tuned | +0.5529 [+0.2771, +0.8287]; +0.4411 to +0.6986 | 4 | 0 |
+| hetero | reference | top1 | 0.0000 [0.0000, 0.0000]; 0.0000 to 0.0000 | 4 | 0 |
+| hetero | reference | regret | 0.15 [0.12, 0.18]; 0.14 to 0.17 | 4 | 0 |
+
+##### Final gold: Recorded and final values
+
+| task | zoo | estimator | quantity | recorded gold | final gold |
+|---|---|---|---|---|---|
+| D1 | hetero | hscore | mean_regret | 0.08 | 0.09 |
+| D1 | hetero | hscore | mean_regret0 | 0.05 | 0.08 |
+| D1 | hetero | hscore | failures | 3 | 3 |
+| D1 | hetero | hscore | below1 | 2 | 1 |
+| D1 | hetero | hscore | below2 | 3 | 3 |
+| D1 | hetero | logme | mean_regret | 0.08 | 0.09 |
+| D1 | hetero | logme | mean_regret0 | 0.05 | 0.08 |
+| D1 | hetero | logme | failures | 3 | 3 |
+| D1 | hetero | logme | below1 | 2 | 1 |
+| D1 | hetero | logme | below2 | 3 | 3 |
+| D1 | hetero | reference | mean_regret | 0.15 | 0.15 |
+| D1 | hetero | reference | mean_regret0 | 0.12 | 0.13 |
+| D1 | hetero | reference | failures | 4 | 4 |
+| D1 | hetero | reference | below1 | 2 | 2 |
+| D1 | hetero | reference | below2 | 4 | 4 |
+| D1 | standard | hscore | mean_regret | 0.01 | 0.01 |
+| D1 | standard | hscore | mean_regret0 | 0.00 | 0.00 |
+| D1 | standard | hscore | failures | 2 | 1 |
+| D1 | standard | hscore | below1 | 1 | 1 |
+| D1 | standard | hscore | below2 | 2 | 1 |
+| D1 | standard | logme | mean_regret | 0.19 | 0.19 |
+| D1 | standard | logme | mean_regret0 | 0.18 | 0.18 |
+| D1 | standard | logme | failures | 3 | 2 |
+| D1 | standard | logme | below1 | 1 | 1 |
+| D1 | standard | logme | below2 | 2 | 1 |
+| D1 | standard | reference | mean_regret | 0.46 | 0.46 |
+| D1 | standard | reference | mean_regret0 | 0.44 | 0.45 |
+| D1 | standard | reference | failures | 3 | 3 |
+| D1 | standard | reference | below1 | 0 | 0 |
+| D1 | standard | reference | below2 | 0 | 1 |
+| D2 | standard | hscore | rho_tuned | +0.5607 | +0.6243 |
+| D2 | standard | hscore | top1 | 0.5000 | 0.7500 |
+| D2 | standard | hscore | regret | 0.01 | 0.01 |
+| D2 | standard | hscore | rho_frozen | +0.5696 | +0.5696 |
+| D2 | standard | hscore | gap | +0.0090 | -0.0547 |
+| D2 | standard | logme | rho_tuned | +0.4525 | +0.5184 |
+| D2 | standard | logme | top1 | 0.2500 | 0.5000 |
+| D2 | standard | logme | regret | 0.19 | 0.19 |
+| D2 | standard | logme | rho_frozen | +0.3831 | +0.3831 |
+| D2 | standard | logme | gap | -0.0694 | -0.1353 |
+| D2 | standard | reference | rho_tuned | +0.5710 | +0.6085 |
+| D2 | standard | reference | top1 | 0.2500 | 0.2500 |
+| D2 | standard | reference | regret | 0.46 | 0.46 |
+| D2 | hetero | hscore | rho_tuned | +0.4924 | +0.4336 |
+| D2 | hetero | hscore | top1 | 0.2500 | 0.2500 |
+| D2 | hetero | hscore | regret | 0.08 | 0.09 |
+| D2 | hetero | hscore | rho_frozen | +0.8916 | +0.8916 |
+| D2 | hetero | hscore | gap | +0.3992 | +0.4580 |
+| D2 | hetero | logme | rho_tuned | +0.5134 | +0.4519 |
+| D2 | hetero | logme | top1 | 0.2500 | 0.2500 |
+| D2 | hetero | logme | regret | 0.08 | 0.09 |
+| D2 | hetero | logme | rho_frozen | +0.8916 | +0.8916 |
+| D2 | hetero | logme | gap | +0.3782 | +0.4397 |
+| D2 | hetero | reference | rho_tuned | +0.5556 | +0.5529 |
+| D2 | hetero | reference | top1 | 0.0000 | 0.0000 |
+| D2 | hetero | reference | regret | 0.15 | 0.15 |
+
+Every value, recorded and final: 3c_final_gold.tsv 342f44e28404e5fb9878637dc2d3de60.
+
+How to read the report: its column 'recorded gold' is the gold as recorded in 14.14, before
+correction 15.27. 9 of the 92 cases have another rate than that; two of them are the corrections of
+15.27 (vit_base_patch16_clip_224.laion2b and convnext_base.clip_laion2b on BloodMNIST) and 7 come
+from Experiment 1. The reading below compares with the corrected values. Definitions: the final gold
+is read by final_gold() of analysis/paperB_c6_final_gold.py (line 62), which stops if a gold differs
+at an unchanged rate; the hypothesis counts are comparisons() and reading() of
+analysis/paperB_c6_vision.py (lines 203 and 222), the 6-of-8 rule reading() of
+analysis/paperB_c7_estimators.py (line 169), 14.19 outcomes() of analysis/paperB_e1_partb.py (line
+72), 14.20 c6_d1(), d1_summary() and c6_d2() of analysis/paperB_stats_new.py (lines 88, 210 and
+228). The H-score and LogME parts were recomputed once without project code and agree; the other
+estimators and PARC were not. Limits: 3 seeds and 4 targets per zoo; the counts are not significance
+claims; the new targets are not in these analyses (five of the seven estimators on them: 14.29; PED
+and LEAD were not run there). The earlier sections stay as recorded;
+analysis/make_paperB_f1_vision.py still reads the recorded table of 14.14. How the result enters
+Paper B is Prof. Hazra's decision.
+
+E3 rows (columns and quote rule of 14.24) for this section:
+
+| section | part | class | pre-specified | evidence in RESULTS.md |
+|---|---|---|---|---|
+| 14.33 | 3c, the analyses of 14.14, 14.15, 14.19 and 14.20 on the final gold | pre-specified rerun with the recorded definitions (each keeps the class of its section) | yes | "Evidence class: a pre-specified rerun; each analysis keeps the class of its section," |
+
+_Read: on the final gold the readings of 14.14 stand (H1 Mixed, H2 Supported in both zoos), one
+reading of 14.15 changes (TransRate goes from 'the gap holds' to mixed), and so does one of 14.20
+(the LogME gap of the standard zoo goes from inconclusive to below zero). 'Was' below is the value
+after correction 15.27. 14.14. For H1 the shift comparison still holds on 1/4 targets (Pets), and
+the opposite on 1/4 (CIFAR-100; was 2/4). On the mean gold the shift is larger in the heterogeneous
+zoo on 3 of 4 targets, but on EuroSAT and BloodMNIST in only 1 of 3 seeds, so neither direction
+holds there. On EuroSAT the heterogeneous rho_ref falls from 0.7123 to 0.4386, below the 0.4795 of
+the standard zoo. For H2 in the standard zoo 7/8 gap comparisons hold (was 6/8). On heterogeneous
+BloodMNIST rho_ref is 0.1156 (was -0.0595). Without convnextv2_base.fcmae (post hoc) H1 stays Mixed,
+and the shift comparison holds on 3/4 targets (was 2/4). 14.15. The gap holds for H-score (6 of 8
+cells), SFDA (7), PED (6, was 7), GBC (7, was 6) and LEAD (7, was 6). TransRate has 4 (was 6): its
+gap turns negative on standard Pets (+0.0455 to -0.0091) and on heterogeneous EuroSAT (+0.0424 to
+-0.5120). LogME stays mixed with 3 (was 4). H-score and PED are at the threshold; PED has 5, 5 and 6
+cells on the single seeds and loses heterogeneous EuroSAT (+0.1873 to -0.1285). The hypothesis
+counts of the added estimators move by one or two targets: H1 holds for TransRate on 3/4 (was 4/4),
+and H2 holds in the heterogeneous zoo for PED on 2/4 (was 3/4) and for LEAD on 3/4 (was 2/4), and in
+the standard zoo for LEAD on 4/4 (was 3/4). 14.20. In the heterogeneous zoo the mean gap over the 4
+targets is above zero for both scores, +0.4580 [+0.0420, +0.8740] for H-score (was +0.3790) and
++0.4397 [+0.0175, +0.8618] for LogME (was +0.3344); all four H-score gaps are positive, so that
+interval cannot reach zero. In the standard zoo the H-score gap is inconclusive (-0.0547 [-0.2684,
++0.1840]), as before, and the LogME gap is now below zero (-0.1353 [-0.2194, -0.0432], was -0.0694
+[-0.2023, +0.1011]). These are the values of 14.29. Over all 7 heterogeneous targets the H-score gap
+is inconclusive and the LogME gap above zero (14.29), and neither passes the test against seed noise
+(14.30). H-score now misses the best model on 1 of 4 standard targets (was 2) and LogME on 2 (was
+3); in the heterogeneous zoo both still miss it on 3, and their loss on EuroSAT, 0.13 points, is now
+beyond the 0.1-point margin, so the mean regret with ties as zero is 0.08 (was 0.05). 14.19. Nothing
+changes on CIFAR-100. On Pets the weighted tau against our gold moves for every variant, and for two
+of the four NLEEP settings the sign changes (-0.1501 to +0.0282 and -0.0424 to +0.1340). PARC with
+standardized components has +0.6898 on CIFAR-100 and -0.1530 on Pets against our gold; against the
+LogME Table 5 golds it has +0.7361 and +0.4259, not within 0.1 of the published PARC values. With it
+in the place of our PARC in the rule of 14.19, that comparison cannot judge it either._
 
 ### 15.1 Paper B corrections (sections 12.3 to 12.21, 13, 14)
 
