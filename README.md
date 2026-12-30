@@ -46,9 +46,9 @@ studentbert/
 │   └── generators/         # gen_*.sh that emit one-condition-x-seed sbatch batches
 ├── tools/                  # cluster helpers: drip_submit / drip_multi, tg1_final_build,
 │   │                       #   reversal_pipeline, move_failed_logs, check_inputs (exit 1 on a
-│   │                       #   failed check), probe_rerun_info, run_finish_all, run_c6x and c6x_refits
-│   │                       #   (Paper B vision extension), pilot gates, NLP rerun checks,
-│   │                       #   split_results_by_paper, strip_skill_table
+│   │                       #   failed check), probe_rerun_info, run_finish_all, run_c6x, c6x_refits and
+│   │                       #   run_c6x_seeds (Paper B vision extension), pilot gates, NLP rerun
+│   │                       #   checks, split_results_by_paper, strip_skill_table
 │   └── patches/            # audited one-shot patches to scripts, generators, .gitignore and
 │                           #   RESULTS.md sections (kept for provenance)
 ├── configs/                # Paper B encoder recipes log; Task 4, C6, C7 and E1 published tables
