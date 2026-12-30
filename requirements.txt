@@ -2,8 +2,9 @@
 # Not listed here: the Hugging Face scripts (scripts/task4_extract.py, scripts/task4_early_ft.py,
 # scripts/task4_early_ft_det.py, scripts/c3_layer_mean_nlp_extract.py) need transformers and datasets,
 # and analysis/nlp_option1_supplement.py needs datasets; they run in the separate t4 env;
-# the vision scripts (scripts/c6_*.py, scripts/c5_vision.py, analysis/qt_*.py) need timm, torchvision
-# and Pillow and run in the separate qt env; scripts/check_setup.py imports transformers (listed in
+# the vision scripts (scripts/c6_*.py, scripts/c6x_*.py, scripts/c5_vision.py,
+# analysis/paperB_vision_*.py, analysis/qt_*.py) need timm, torchvision and Pillow and run in the
+# separate qt env; scripts/check_setup.py imports transformers (listed in
 # environment.yml only).
 # GPU note: install torch as 2.5.1+cu121 on the cluster; cu130 wheels fall back to CPU.
 numpy
