@@ -12,6 +12,7 @@ KT_NLP = {("KT per ranking", "hscore"): ("0.16", "+0.02"),
           ("NLP", "hscore"): ("0.55", "+0.25"), ("NLP", "logme"): ("0.56", "+0.18")}
 HEAD_KT = "#### Outcome 4: F1 on the same rankings"
 HEAD_VIS = "#### Outcome 4. F1 vision bars (mean gold; definition of RESULTS.md 14.7)"
+HEAD_FINAL = "##### Final gold: Outcome 4. F1 vision bars (mean gold; definition of RESULTS.md 14.7)"
 
 
 def vision_rows() -> list[str]:
@@ -45,7 +46,11 @@ def fixture(kt_lines: list[str] | None = None, vis_lines: list[str] | None = Non
         "### 14.10 C2. Next", "", "### 14.14 C6. Vision", "", HEAD_VIS, "",
         "| zoo | target | estimator | shift | estimation | shift normalized | estimation normalized |",
         "|---|---|---|---|---|---|---|", *vis_lines, "",
-        "#### Outcome 5. Published accuracies", "", "| a | b |", "|---|---|", "| 1 | 2 |", ""])
+        "#### Outcome 5. Published accuracies", "", "| a | b |", "|---|---|", "| 1 | 2 |", "",
+        "### 14.33 Final gold", "", HEAD_FINAL, "",
+        "| zoo | target | estimator | shift | estimation | shift normalized | estimation normalized |",
+        "|---|---|---|---|---|---|---|", *(ln.replace("0.0", "0.5") for ln in vis_lines), "",
+        "##### Final gold: Outcome 5. Published accuracies", ""])
 
 
 def pins_for(text: str) -> dict:
@@ -136,6 +141,25 @@ def test_real_results_has_every_row():
         assert r["value"] in texts[r["key"]], r
 
 
+def test_final_gold_section():
+    text = fixture()
+    recs, texts = f1.parse(text, pins_for(text), "14.33")
+    got = by_key(recs)
+    assert list(texts) == ["14.9", "14.33"] and len(got) == 40
+    assert got[("standard cifar100", "hscore", "shift")] == "0.50011"
+    recs, _ = f1.parse((REPO / "RESULTS.md").read_text(encoding="utf-8"), key="14.33")
+    got = by_key(recs)
+    assert got[("hetero bloodmnist", "hscore", "shift")] == "1.1215"
+    assert got[("standard bloodmnist", "logme", "estimation")] == "-1.0132"
+    assert got[("NLP", "logme", "estimation")] == "+0.18"
+    with tempfile.TemporaryDirectory() as tmp:
+        prefix = Path(tmp) / "f1"
+        f1.main(["--results", str(REPO / "RESULTS.md"), "--out", str(prefix), "--vision", "14.33"])
+        for name in ("f1.tsv", "f1_caption.txt"):
+            out = (Path(tmp) / name).read_text()
+            assert "39129b1e3531fd64d8897de0a3fb13ad" in out and "14.14" not in out, name
+
+
 def test_main_writes_outputs_and_refuses_overwrite():
     with tempfile.TemporaryDirectory() as tmp:
         prefix = str(Path(tmp) / "fig" / "f1_vision")
@@ -155,7 +179,8 @@ def test_main_writes_outputs_and_refuses_overwrite():
 def main() -> None:
     tests = [test_parse_fixture, test_abort_on_missing_row, test_abort_on_duplicate_row,
              test_abort_on_changed_section_md5, test_every_plotted_value_is_in_its_section,
-             test_real_results_has_every_row, test_main_writes_outputs_and_refuses_overwrite]
+             test_real_results_has_every_row, test_final_gold_section,
+             test_main_writes_outputs_and_refuses_overwrite]
     failed = 0
     for t in tests:
         try:
