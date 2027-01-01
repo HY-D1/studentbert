@@ -1,6 +1,6 @@
 # Paper C: trajectories, compute, Quick-Tune, multi-fidelity and selective trust
 
-Generated from RESULTS.md (md5 dff00b83e0406220735f312af182b634) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 761010a44950ab3c831123ecc20cbf16) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 12.22: 6392724f81af44ab39099997ca3282d3
 - 12.23: 93b91e8062ad824a3ccfde33ef9b5980
@@ -16,7 +16,7 @@ Generated from RESULTS.md (md5 dff00b83e0406220735f312af182b634) by tools/split_
 - 15.2: 790b4223bcb977a1dc097691ce348e27
 - 15.7: 1976822dc878fc4fb0450d5c7f7495ec
 - 15.20: e49852849dc32077d2cfeb119038d98c
-- 15.28: 71e198c6587a48e198ed1bf0f1420197
+- 15.28: 5be413f87197368d89972c1d89d1d537
 
 ---
 
@@ -2690,3 +2690,4 @@ model of a task is picked from noisy reference medians, some from 2 runs, so eve
 here probably includes noise that no method can remove; its size was not measured. Curves and
 outcome use the same validation images, which the estimators may also have seen. StudentBERT has 7
 targets. Quick-Tune's hardware is not recorded, so ratio 1 is an assumption._
+

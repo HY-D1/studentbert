@@ -16160,3 +16160,168 @@ model of a task is picked from noisy reference medians, some from 2 runs, so eve
 here probably includes noise that no method can remove; its size was not measured. Curves and
 outcome use the same validation images, which the estimators may also have seen. StudentBERT has 7
 targets. Quick-Tune's hardware is not recorded, so ratio 1 is an assumption._
+
+### 15.29 Papers B and C: saved models, one-class runs among the NLP reruns (12.33), and a correction of 12.22
+
+Task: Prof. Hazra (document "Paper C: First Four Tasks", received 2027-01-01), Task 1 (what was
+saved, and whether the scoring times include feature extraction) and Task 4 (the 20 NLP pairs of
+12.33 with the largest differences, and whether a run predicts only one class). The sentence of
+12.22 on reruns was found wrong on the way and is corrected here. No model was trained or run.
+
+Evidence class: descriptive. The list of the 20 pairs has its design in
+docs/paperC_evaluation_split_design.md (commit d1acf67, script f1527be) and ran in job 13189010, the
+job of 15.28. The second check has its own design, docs/paperC_saved_run_checks_design.md (commit
+0cb5c63), one commit before the script and its test (1d4dfa2), which were already written by then.
+That design states what was known: the 336 model files, the list, the 12 of 20 read from it, and,
+from a trial of part A on the Mac, one job per run, 36 older copies and equal hours. The any-epoch
+column of the list had been read before too. The class counts and the numbers for all 630 pairs were
+not. Run: job 13190207 (CPU, 2027-01-01, COMPLETED 0:0, 19 s), once, after its 4 tests passed. Both
+reports were rebuilt on the Mac from the printed output with the same md5, and the two agree on the
+20 pairs, their accuracies and largest class shares.
+
+Files (md5): docs/paperC_saved_run_checks_design.md 50eea629c3e93be81943f590825fa1a4,
+analysis/paperC_saved_run_checks.py fa8f55501a4fa7fda10dd5383be190f7,
+tests/test_paperC_saved_run_checks.py dfc3fba4d477f9e33b78f7d04f316946,
+docs/paperC_evaluation_split_design.md da3b8505857d65ccb7dec07f32a90c2a, tools/ft_rerun_top.py
+329e8408ce51947497f88effcf061793, tests/test_ft_rerun_top.py 25fb0689422861b235f57b72dc3f3f29,
+scripts/finetune_edubert.py 6e2f70315b430e873c2e94f032309aed, scripts/task4_early_ft.py
+9c87a401c955fc90aca772e5c17cbf08, analysis/regret_compute.py fd4288700ffd9af74fe92911371935ae,
+analysis/kt_finetune_cost.py f0470c7cd0b60990e8955bb9439d846d, paperC_saved_run_checks_report.md
+292632c6c5119560cd3143b39cc8a103, paperC_ft_rerun_top20.md 197f79284ff2b93291ffc4fd03650516. The
+data files are listed in the reports.
+
+Sources for what was saved: scripts/finetune_edubert.py prints the training loss and validation AUC
+of every epoch (line 275) and saves the model when the validation AUC is above every earlier one
+(lines 278 to 283), one file per run name (the versions used for the 336 runs are older and save by
+the same rule); scripts/task4_early_ft.py records training loss, validation accuracy, validation
+loss and times per epoch (lines 173 to 175) and saves no model. Scoring time is extraction plus
+scoring in analysis/regret_compute.py, line 177 for StudentBERT and line 211 for NLP.
+
+paperC_saved_run_checks_report.md as written by analysis/paperC_saved_run_checks.py (headings lowered three levels):
+
+#### Saved StudentBERT models and one-class NLP runs
+
+Design: docs/paperC_saved_run_checks_design.md. Checks passed: the GPU hours of 12.22; for every pair the md5 of the validation rows, the share of the largest class and the recorded difference. Inputs: executions.tsv 92a3e5250b50727f911fe6f09d4b225b, kt_finetune_cost.tsv 8d48cdbf826faab22a1cccce4fd81d89, ft_rerun_gap.tsv cf318c68a1ae06a1f72739fda71cc5ee. Run files (md5 of the sorted list of md5s and names): early_ft10 210 files 06740c8c6a6deb544e97c4a443a1406f, early_ft 210 files 47daa1e9a33cc94bdd7d33bd699f80ea, early_ft10_fresh 210 files 56e900bb4b3dac7d3f24a1e398716fa2, early_ft_fresh 210 files b78d89cc37b2021c6332031e36e78639, early_ft10_p3 210 files 9de247c7d9f1cc241d9238cfbbbb9736, early_ft_p3 210 files 8f00732d85e6e1fd087c5672e0d409e3.
+
+##### A. StudentBERT runs and models
+
+- Runs (target, candidate, seed): 336, run names: 336.
+- Jobs per run: 1 (336 runs).
+- Campaign: TG1 (264 runs), N3000P (72 runs).
+- Rows per run in executions.tsv, by metric: test_auc and test_ece (336 runs).
+- Runs with an older, excluded copy under the same name: 36 (campaign W6 36).
+- Model files that exist and are not empty: 336 of 336. Their contents were not checked.
+- GPU hours with each job counted once equal the recorded table of 12.22 on all 7 targets; total 32.8.
+
+##### B. One-class runs
+
+A run counts as one-class at an epoch if its number of correct validation rows equals the number of rows of one class. Predictions were not saved, so this is a sign, not a proof.
+
+###### The 20 largest differences
+
+| # | task | encoder | pooling | seed | epoch | gap | earlier run | rerun | rows per class | earlier run one-class | rerun one-class |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | mnli | roberta-base | mean | 42 | 3 | 47.30 | 31.70 | 79.00 | 709, 634, 657 | neutral (smaller) | no |
+| 2 | mnli | roberta-base | cls | 42 | 2 | 46.00 | 31.70 | 77.70 | 709, 634, 657 | neutral (smaller) | no |
+| 3 | mnli | roberta-base | mean | 5 | 3 | 44.75 | 33.70 | 78.45 | 673, 653, 674 | contradiction (largest) | no |
+| 4 | mnli | roberta-base | mean | 3 | 3 | 44.30 | 76.40 | 32.10 | 704, 642, 654 | no | neutral (smaller) |
+| 5 | qnli | roberta-base | cls | 4 | 1 | 38.50 | 48.65 | 87.15 | 973, 1027 | entailment (smaller) | no |
+| 6 | rte | roberta-base | cls | 7 | 3 | 20.94 | 68.23 | 47.29 | 146, 131 | no | not_entailment (smaller) |
+| 7 | qnli | cardiffnlp/twitter-roberta-base | cls | 6 | 1 | 20.65 | 59.35 | 80.00 | 1002, 998 | no | no |
+| 8 | rte | cardiffnlp/twitter-roberta-base | cls | 5 | 3 | 15.16 | 47.29 | 62.45 | 146, 131 | not_entailment (smaller) | no |
+| 9 | rte | cardiffnlp/twitter-roberta-base | cls | 2 | 3 | 14.80 | 47.29 | 62.09 | 146, 131 | not_entailment (smaller) | no |
+| 10 | rte | roberta-base | mean | 42 | 2 | 14.08 | 48.74 | 62.82 | 146, 131 | no | no |
+| 11 | rte | dmis-lab/biobert-v1.1 | mean | 8 | 1 | 12.27 | 59.57 | 47.29 | 146, 131 | no | not_entailment (smaller) |
+| 12 | rte | roberta-base | cls | 4 | 3 | 11.55 | 47.29 | 58.84 | 146, 131 | not_entailment (smaller) | no |
+| 13 | rte | cardiffnlp/twitter-roberta-base | mean | 5 | 3 | 11.55 | 68.59 | 57.04 | 146, 131 | no | no |
+| 14 | rte | roberta-base | cls | 6 | 1 | 10.83 | 47.29 | 58.12 | 146, 131 | not_entailment (smaller) | no |
+| 15 | rte | cardiffnlp/twitter-roberta-base | cls | 1 | 3 | 10.83 | 52.71 | 63.54 | 146, 131 | entailment (largest) | no |
+| 16 | rte | roberta-base | mean | 7 | 1 | 10.11 | 46.93 | 57.04 | 146, 131 | no | no |
+| 17 | rte | cardiffnlp/twitter-roberta-base | mean | 7 | 2 | 9.03 | 54.51 | 63.54 | 146, 131 | no | no |
+| 18 | rte | dmis-lab/biobert-v1.1 | mean | 3 | 3 | 9.03 | 58.48 | 67.51 | 146, 131 | no | no |
+| 19 | rte | roberta-base | mean | 1 | 1 | 8.66 | 62.82 | 54.15 | 146, 131 | no | no |
+| 20 | rte | cardiffnlp/twitter-roberta-base | cls | 7 | 1 | 8.30 | 57.40 | 49.10 | 146, 131 | no | no |
+
+Exactly one of the two runs is one-class in 12 of 20, both in 0. Of these runs, 2 match the largest class and 10 a smaller one.
+
+###### All pairs, at the epoch of their largest difference
+
+| pairs | number | neither | exactly one | both |
+|---|---|---|---|---|
+| the 20 largest | 20 | 8 | 12 | 0 |
+| the others | 610 | 598 | 5 | 7 |
+| agnews | 126 | 126 | 0 | 0 |
+| airline | 126 | 126 | 0 | 0 |
+| mnli | 126 | 121 | 4 | 1 |
+| qnli | 126 | 125 | 1 | 0 |
+| rte | 126 | 108 | 12 | 6 |
+
+paperC_ft_rerun_top20.md as written by tools/ft_rerun_top.py (headings lowered three levels):
+
+#### The 20 runs with the largest differences between the two NLP campaigns
+
+Of 630 pairs (earlier 3-epoch run, 10-epoch rerun). Gap: the largest difference in validation accuracy at epochs 1 to 3, in points, and its epoch. One class: the run's accuracy equals the share of the largest class; predictions were not saved, so this is the sign of a run that predicts one class, not a proof.
+
+| # | task | encoder | pooling | seed | epoch | gap | earlier run | rerun | largest class | one class at that epoch | one class at any of epochs 1 to 3 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | mnli | roberta-base | mean | 42 | 3 | 47.30 | 31.70 | 79.00 | 35.45 | neither | earlier run |
+| 2 | mnli | roberta-base | cls | 42 | 2 | 46.00 | 31.70 | 77.70 | 35.45 | neither | earlier run |
+| 3 | mnli | roberta-base | mean | 5 | 3 | 44.75 | 33.70 | 78.45 | 33.70 | earlier run | earlier run |
+| 4 | mnli | roberta-base | mean | 3 | 3 | 44.30 | 76.40 | 32.10 | 35.20 | neither | rerun |
+| 5 | qnli | roberta-base | cls | 4 | 1 | 38.50 | 48.65 | 87.15 | 51.35 | neither | earlier run |
+| 6 | rte | roberta-base | cls | 7 | 3 | 20.94 | 68.23 | 47.29 | 52.71 | neither | rerun |
+| 7 | qnli | cardiffnlp/twitter-roberta-base | cls | 6 | 1 | 20.65 | 59.35 | 80.00 | 50.10 | neither | neither |
+| 8 | rte | cardiffnlp/twitter-roberta-base | cls | 5 | 3 | 15.16 | 47.29 | 62.45 | 52.71 | neither | earlier run |
+| 9 | rte | cardiffnlp/twitter-roberta-base | cls | 2 | 3 | 14.80 | 47.29 | 62.09 | 52.71 | neither | both |
+| 10 | rte | roberta-base | mean | 42 | 2 | 14.08 | 48.74 | 62.82 | 52.71 | neither | neither |
+| 11 | rte | dmis-lab/biobert-v1.1 | mean | 8 | 1 | 12.27 | 59.57 | 47.29 | 52.71 | neither | neither |
+| 12 | rte | roberta-base | cls | 4 | 3 | 11.55 | 47.29 | 58.84 | 52.71 | neither | neither |
+| 13 | rte | cardiffnlp/twitter-roberta-base | mean | 5 | 3 | 11.55 | 68.59 | 57.04 | 52.71 | neither | neither |
+| 14 | rte | roberta-base | cls | 6 | 1 | 10.83 | 47.29 | 58.12 | 52.71 | neither | neither |
+| 15 | rte | cardiffnlp/twitter-roberta-base | cls | 1 | 3 | 10.83 | 52.71 | 63.54 | 52.71 | earlier run | earlier run |
+| 16 | rte | roberta-base | mean | 7 | 1 | 10.11 | 46.93 | 57.04 | 52.71 | neither | neither |
+| 17 | rte | cardiffnlp/twitter-roberta-base | mean | 7 | 2 | 9.03 | 54.51 | 63.54 | 52.71 | neither | neither |
+| 18 | rte | dmis-lab/biobert-v1.1 | mean | 3 | 3 | 9.03 | 58.48 | 67.51 | 52.71 | neither | neither |
+| 19 | rte | roberta-base | mean | 1 | 1 | 8.66 | 62.82 | 54.15 | 52.71 | neither | neither |
+| 20 | rte | cardiffnlp/twitter-roberta-base | cls | 7 | 1 | 8.30 | 57.40 | 49.10 | 52.71 | neither | neither |
+
+- task: rte 14, mnli 4, qnli 2
+- model: roberta-base 11, cardiffnlp/twitter-roberta-base 7, dmis-lab/biobert-v1.1 2
+- pooling: cls 10, mean 10
+- seed: 7 4, 42 3, 5 3, 1 2, 3 2, 4 2, 6 2, 2 1, 8 1
+- epoch: 3 10, 1 7, 2 3
+- at_epoch: neither 18, earlier run 2
+- any_epoch: neither 11, earlier run 6, rerun 2, both 1
+
+Checked equal in every listed pair: model, task, pooling, seed, n_train, n_val, train_idx_md5, val_idx_md5, lr, batch_size, max_length.
+Pairs that differ in torch, transformers, gpu: 0 of 20.
+Data order: drawn from a generator seeded with the run's seed (scripts/task4_early_ft.py), so equal by the code; the order itself was not saved.
+
+Input: ft_rerun_gap.tsv cf318c68a1ae06a1f72739fda71cc5ee
+
+_Read: saved files. No prediction per example was saved at any epoch for the 336 StudentBERT runs of
+12.22 or the NLP runs of 12.33. All 336 StudentBERT runs have a model file, from the epoch with the
+best validation AUC; the NLP runs have none. The contents of the files were not checked. For the 36
+runs with an older copy of campaign W6 under the same name, one file is left, and which run wrote it
+was not checked. The scoring cost in 12.27 includes feature extraction on both benchmarks.
+Correction of 12.22: the sentence "Every target, candidate and seed was run twice (campaigns TG1 and
+N3000P)" is wrong. Each of the 336 runs is one job, 264 in TG1 and 72 in N3000P, listed once for
+test AUC and once for calibration error; the 2 in the column "copies per run" of 12.22 counts these
+rows, and the docstring of analysis/kt_finetune_cost.py has the same error. The median of its copies
+in 12.22 is the time of that one job. The costs of 12.22 stand: with each job counted once the hours
+are equal on all 7 targets (total 32.8). NLP reruns: the 20 largest differences are between 47.30
+and 8.30 points. 14 are on rte, 4 on mnli and 2 on qnli; 11 are roberta-base, 7 twitter-roberta-base
+and 2 biobert. In 12 of the 20, the six largest included, exactly one of the two runs has the
+accuracy of a run that predicts one class at that epoch; in the other 610 pairs this is so in 5, and
+both runs have it in 7. In 10 of the 12 the class is a smaller one. With the largest class only, as
+in 12.33, 2 of the 20 show it at that epoch and 8 at any of epochs 1 to 3, the rule of 12.33; these
+8 are the pairs of its "only 8 of the 32 large gaps", which leaves out 4 of the 12 pairs here (rows
+9, 11, 12 and 14). The other pairs of those 32 are not listed separately here. No agnews or airline
+pair shows the sign at that epoch. Limits: equal accuracy is a sign and not a proof, and a normal
+run can hit a class count by chance, most easily on rte (146 and 131 rows). The 20 were chosen by
+the size of the difference, which favors pairs with one poor run, and taking the epoch of the
+largest difference can add to this. 126 of the 610 have no difference at epochs 1 to 3 (12.29); they
+are taken at epoch 1 and cannot have exactly one. This describes the differences and does not show
+their cause; 15.17 (4 of the 630 settings) shows that GPU nondeterminism alone can give large gaps,
+not that it gave these, and a change of data or encoder files between the campaigns is still not
+ruled out._
