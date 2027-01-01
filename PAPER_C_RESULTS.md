@@ -1,6 +1,6 @@
 # Paper C: trajectories, compute, Quick-Tune, multi-fidelity and selective trust
 
-Generated from RESULTS.md (md5 761010a44950ab3c831123ecc20cbf16) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 6a82d8a20848d8c6139f3d6b8f393fac) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 12.22: 6392724f81af44ab39099997ca3282d3
 - 12.23: 93b91e8062ad824a3ccfde33ef9b5980
@@ -17,6 +17,8 @@ Generated from RESULTS.md (md5 761010a44950ab3c831123ecc20cbf16) by tools/split_
 - 15.7: 1976822dc878fc4fb0450d5c7f7495ec
 - 15.20: e49852849dc32077d2cfeb119038d98c
 - 15.28: 5be413f87197368d89972c1d89d1d537
+- 15.30: 78bdca884060307fc86c0c11ac2df91f
+- 15.31: 61464c564a44663481035b06f6339791
 
 ---
 
@@ -2691,3 +2693,1228 @@ here probably includes noise that no method can remove; its size was not measure
 outcome use the same validation images, which the estimators may also have seen. StudentBERT has 7
 targets. Quick-Tune's hardware is not recorded, so ratio 1 is an assumption._
 
+### 15.30 Paper C: a score combined with early results, with a weight learned from other tasks
+
+Task: Prof. Hazra (document "Paper C: First Four Tasks", received 2027-01-01), Task 3: does a score
+help when it is combined with early results using a weight learned from other tasks? Halving on w S
++ (1 - w) V is compared with halving on the early result V alone and with a fixed weight of 0.5.
+
+Design: docs/paperC_learned_weight_design.md (commit 8ea6f08), one commit before the scripts and
+tests (6fe70f3), which were already written by then and had been tried on simulated data only, and
+before the run, all on 2027-01-01. Evidence class: pre-specified analysis of known data: every
+curve, outcome and score was recorded before, and so were the results of 12.27, 12.34 and 15.28. No
+model was trained. NLP is provisional (12.29).
+
+Run: cluster job 13191398 (CPU, 2027-01-01, COMPLETED 0:0, 1 h 47 min, shared with 15.31), once,
+after its 14 tests and the one test of analysis/paperC_pca_logme.py passed. That script computed the
+1,842 LogME values on 128 principal components (file paperC_qt_logme_pca128.jsonl, md5
+d574700b0d36e26e1432b9685e5bb370) and they reproduce the three pca128 LogME rows of 12.26. On the
+Mac the means, shares and differences of every budget row were computed again from
+paperC_learned_weight.tsv with separate code, and the intervals with other random resamples; they
+agree.
+
+Files (md5): docs/paperC_learned_weight_design.md 768377892eebe8149ab27d4d1c0172d7,
+analysis/paperC_learned_weight.py 5f166a968af63e169c06545323e977fe, analysis/paperC_pca_logme.py
+166e5f7dc72d48d7387c2455498a76f2, tests/test_paperC_learned_weight.py
+ca26b65468c13aecf9c9ae6231c2a137, tests/test_paperC_pca_logme.py d0aa5dcceb65cfa7e6a4b31a96a608c3,
+analysis/paperC_split_eval.py 46d5f8e472b6b21dd22d31235100d748, analysis/prior_informed_halving.py
+9e8f31704210e0ef6bf2e8fe6c171200, analysis/nlp_budget_extension.py 39d08a0959e4f99f5c01510912b2b840,
+paperC_learned_weight_report.md 28488cba34476483c52e40ad85527fe1. The data files are listed in the
+report.
+
+Report as written by analysis/paperC_learned_weight.py (headings lowered two levels):
+
+Design: docs/paperC_learned_weight_design.md. Checks passed: the simulated data below; V alone gives the U rows of 12.34 (StudentBERT, NLP) and the halving rows of the corrected 12.27 (StudentBERT, and Quick-Tune with means); the H-score records are those of 12.27; the 10-epoch NLP runs match their recorded runs; the reference runs give the outcomes. Random orders for ties: 1000. Inputs: trajectories.tsv e93329cbc69ae8a3af843c544d43793b, reversal_pairs.tsv 8f57558d142869b3e34a35ad18d095f7, early_ft_epochs.tsv 602d8f8e997384835453edcc45e8e6da, tg1_task2_kt_algebra2005.jsonl 268ff75c4c59a23b2fa4d9bcc85b60aa, tg1_task2_kt_algebra2006.jsonl d0f758940ee42bfdd8275e00ff12fe49, tg1_task2_kt_assist2009.jsonl 5823dd2999f96921409b9cce5272d924, tg1_task2_kt_assist2017.jsonl f8a29e8c85e022e3306350ee159e31ff, tg1_task2_kt_bridge2006.jsonl 38235d16b5d18d72d97bb9d8b9a9a0e0, tg1_task2_kt_ednet.jsonl 59096f8a8941896c18ca60515ffdd9f2, tg1_task2_kt_junyi.jsonl bc1af53d5d042f25d57057952795dad0, tg1_layerdiag7_kt_algebra2005.jsonl ecbbf30f57b56f161db30f9c821d8a8f, tg1_layerdiag7_kt_algebra2006.jsonl d8cfac6ef74cdf7d0490dff70d263e94, tg1_layerdiag7_kt_assist2009.jsonl 0a61fd7bc75c508e7dceb64ba404457c, tg1_layerdiag7_kt_assist2017.jsonl 3c9c8916de6c7d903b4d4cec7cb5b668, tg1_layerdiag7_kt_bridge2006.jsonl 8cc27fea6b99bced665e313fc9515a16, tg1_layerdiag7_kt_ednet.jsonl 20320c12174d9dc7e90f707665518caf, tg1_layerdiag7_kt_junyi.jsonl 29bb71a86174307385c52fbf50bbcefd, nlp_head_pairs.tsv d023dd9346eb1020afa11d1dacbaf579, p2_head_pairs.tsv 9123ad27c17496af7f5f51cdb1987bc1, p3_head_pairs.tsv 9bad0afce43c426c8105473a6b8f918c, task4_scores.jsonl 9dfe5d930681ec04d79cb52c149bbc4e, task4_scores_fresh.jsonl 20c403eb43ade91bac987af41538299e, task4_scores_p3.jsonl 34ef47d06f1e7d155c585547a51f9220, paperC_split_eval.tsv 78b4227f395fb46f5e1f28f9c836d798, prior_informed_halving_r3.tsv 5a9ce3dccc911e96524e3c2cc692d9c9, qt_scores.jsonl b7f48f2f5c6ee9c45ce17201a6d2f9ea, extract_log.jsonl 50ea8a9ba8fd20713c25211fd30c6f8e, paperC_qt_logme_pca128.jsonl d574700b0d36e26e1432b9685e5bb370, unnormalized_args_table.csv ae6347588476031b1a4c3d7d90ee464a, eval_top1.json 3a6a9423328d49aa0e24b9ef3a49d839, train_time.json 9e9a7f4709143249f08ddcaa04081606, eval_time.json 5deca7e8e41dcf78fdf15a9994641424; 630 NLP 10-epoch runs (manifest md5 b9301dfc082b1e045459546c26521f56).
+
+Negative differences favor the learned weight.
+
+#### Simulated data
+
+| data shape | score | mean w | 10th to 90th percentile |
+|---|---|---|---|
+| studentbert | useless | 0.014 | 0.000 to 0.046 |
+| studentbert | good | 0.460 | 0.281 to 0.619 |
+| nlp | useless | 0.026 | 0.000 to 0.073 |
+| nlp | good | 0.502 | 0.296 to 0.704 |
+| quicktune | useless | 0.001 | 0.000 to 0.003 |
+| quicktune | good | 0.484 | 0.440 to 0.536 |
+
+Passed (200 simulated data sets per row).
+
+#### studentbert (test AUC)
+
+##### plain H-score
+
+21 decisions, 7 tasks, 8 to 8 models.
+
+| budget | learned: regret | learned: GPU-h (share) | V alone: regret | V alone: GPU-h (share) | fixed 0.5: regret | fixed 0.5: GPU-h (share) | learned - V alone [95% CI] | learned - fixed 0.5 [95% CI] | fixed 0.5, step 2 scale: regret | fixed 0.5, step 2 scale: GPU-h (share) | learned - it [95% CI] |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 15% | 0.0009 | 0.086 (11.8%) | 0.0009 | 0.077 (9.6%) | 0.0004 | 0.085 (11.6%) | -0.0000 [-0.0005, 0.0004] | 0.0005 [-0.0001, 0.0017] | 0.0009 | 0.076 (10.7%) | -0.0000 [-0.0001, 0.0000] |
+| 20% | 0.0011 | 0.125 (14.0%) | 0.0009 | 0.077 (9.6%) | 0.0004 | 0.085 (11.6%) | 0.0001 [-0.0002, 0.0004] | 0.0007 [-0.0000, 0.0019] | 0.0009 | 0.076 (10.7%) | 0.0001 [-0.0001, 0.0004] |
+| 30% | 0.0011 | 0.125 (14.0%) | 0.0013 | 0.080 (11.2%) | 0.0004 | 0.085 (11.6%) | -0.0002 [-0.0010, 0.0004] | 0.0007 [-0.0000, 0.0019] | 0.0009 | 0.076 (10.7%) | 0.0001 [-0.0001, 0.0004] |
+| 40% | 0.0011 | 0.125 (14.0%) | 0.0013 | 0.080 (11.2%) | 0.0004 | 0.085 (11.6%) | -0.0002 [-0.0010, 0.0004] | 0.0007 [-0.0000, 0.0019] | 0.0009 | 0.076 (10.7%) | 0.0001 [-0.0001, 0.0004] |
+| 50% | 0.0011 | 0.125 (14.0%) | 0.0013 | 0.080 (11.2%) | 0.0004 | 0.085 (11.6%) | -0.0002 [-0.0010, 0.0004] | 0.0007 [-0.0000, 0.0019] | 0.0009 | 0.076 (10.7%) | 0.0001 [-0.0001, 0.0004] |
+
+Budgets without a schedule that fits for all three methods and every left-out task: 10%.
+
+Weight of the score, over the left-out tasks:
+
+| start epoch | epoch | mean w | lowest | highest | w = 0 | why no scale or not positive | decisions without first-round spread |
+|---|---|---|---|---|---|---|---|
+| 1 | 1 | 0.695 | 0.662 | 0.735 | 0/7 |  | 0/21 |
+| 1 | 2 | 0.523 | 0.437 | 0.626 | 0/7 |  | 0/21 |
+| 1 | 3 | 0.373 | 0.305 | 0.470 | 0/7 |  | 0/21 |
+| 1 | 4 | 0.336 | 0.271 | 0.408 | 0/7 |  | 0/21 |
+| 2 | 2 | 0.487 | 0.387 | 0.600 | 0/7 |  | 0/21 |
+| 2 | 4 | 0.374 | 0.304 | 0.469 | 0/7 |  | 0/21 |
+| 2 | 6 | 0.464 | 0.389 | 0.601 | 0/7 |  | 0/21 |
+| 2 | 8 | 0.505 | 0.413 | 0.669 | 0/7 |  | 0/21 |
+| 5 | 5 | 0.279 | 0.178 | 0.380 | 0/7 |  | 0/21 |
+| 5 | 10 | 0.806 | 0.681 | 0.925 | 0/7 |  | 0/21 |
+| 5 | 15 | 0.805 | 0.665 | 0.917 | 0/7 |  | 0/21 |
+| 5 | 20 | 0.753 | 0.611 | 0.868 | 0/7 |  | 0/21 |
+
+##### LogME
+
+21 decisions, 7 tasks, 8 to 8 models.
+
+| budget | learned: regret | learned: GPU-h (share) | V alone: regret | V alone: GPU-h (share) | fixed 0.5: regret | fixed 0.5: GPU-h (share) | learned - V alone [95% CI] | learned - fixed 0.5 [95% CI] | fixed 0.5, step 2 scale: regret | fixed 0.5, step 2 scale: GPU-h (share) | learned - it [95% CI] |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 15% | 0.0005 | 0.089 (12.4%) | 0.0009 | 0.077 (9.6%) | 0.0004 | 0.089 (12.4%) | -0.0005 [-0.0015, 0.0002] | 0.0000 [-0.0003, 0.0004] | 0.0004 | 0.089 (12.4%) | 0.0000 [-0.0002, 0.0004] |
+| 20% | 0.0010 | 0.090 (13.5%) | 0.0009 | 0.077 (9.6%) | 0.0004 | 0.089 (12.4%) | 0.0001 [-0.0002, 0.0004] | 0.0006 [-0.0002, 0.0018] | 0.0004 | 0.089 (12.4%) | 0.0006 [-0.0002, 0.0018] |
+| 30% | 0.0010 | 0.090 (13.5%) | 0.0013 | 0.080 (11.2%) | 0.0004 | 0.089 (12.4%) | -0.0003 [-0.0011, 0.0004] | 0.0006 [-0.0002, 0.0018] | 0.0004 | 0.089 (12.4%) | 0.0006 [-0.0002, 0.0018] |
+| 40% | 0.0010 | 0.090 (13.5%) | 0.0013 | 0.080 (11.2%) | 0.0004 | 0.089 (12.4%) | -0.0003 [-0.0011, 0.0004] | 0.0006 [-0.0002, 0.0018] | 0.0004 | 0.089 (12.4%) | 0.0006 [-0.0002, 0.0018] |
+| 50% | 0.0010 | 0.090 (13.5%) | 0.0013 | 0.080 (11.2%) | 0.0004 | 0.089 (12.4%) | -0.0003 [-0.0011, 0.0004] | 0.0006 [-0.0002, 0.0018] | 0.0004 | 0.089 (12.4%) | 0.0006 [-0.0002, 0.0018] |
+
+Budgets without a schedule that fits for all three methods and every left-out task: 10%.
+
+Weight of the score, over the left-out tasks:
+
+| start epoch | epoch | mean w | lowest | highest | w = 0 | why no scale or not positive | decisions without first-round spread |
+|---|---|---|---|---|---|---|---|
+| 1 | 1 | 0.432 | 0.334 | 0.526 | 0/7 |  | 0/21 |
+| 1 | 2 | 0.330 | 0.228 | 0.434 | 0/7 |  | 0/21 |
+| 1 | 3 | 0.220 | 0.154 | 0.296 | 0/7 |  | 0/21 |
+| 1 | 4 | 0.186 | 0.123 | 0.242 | 0/7 |  | 0/21 |
+| 2 | 2 | 0.291 | 0.183 | 0.396 | 0/7 |  | 0/21 |
+| 2 | 4 | 0.206 | 0.136 | 0.263 | 0/7 |  | 0/21 |
+| 2 | 6 | 0.276 | 0.192 | 0.392 | 0/7 |  | 0/21 |
+| 2 | 8 | 0.313 | 0.241 | 0.475 | 0/7 |  | 0/21 |
+| 5 | 5 | 0.128 | 0.047 | 0.196 | 0/7 |  | 0/21 |
+| 5 | 10 | 0.629 | 0.502 | 0.834 | 0/7 |  | 0/21 |
+| 5 | 15 | 0.631 | 0.461 | 0.821 | 0/7 |  | 0/21 |
+| 5 | 20 | 0.567 | 0.410 | 0.762 | 0/7 |  | 0/21 |
+
+#### nlp (validation accuracy at epoch 10, points; provisional, 12.29)
+
+##### plain H-score
+
+90 decisions, 5 tasks, 7 to 7 models.
+
+| budget | learned: regret | learned: GPU-h (share) | V alone: regret | V alone: GPU-h (share) | fixed 0.5: regret | fixed 0.5: GPU-h (share) | learned - V alone [95% CI] | learned - fixed 0.5 [95% CI] | fixed 0.5, step 2 scale: regret | fixed 0.5, step 2 scale: GPU-h (share) | learned - it [95% CI] |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 20% | 1.75 | 0.151 (18.0%) | 1.57 | 0.150 (17.1%) | 2.04 | 0.151 (18.0%) | 0.18 [-0.24, 0.88] | -0.29 [-0.65, 0.04] | 1.92 | 0.151 (18.0%) | -0.17 [-0.46, 0.05] |
+| 30% | 1.76 | 0.174 (20.7%) | 1.57 | 0.170 (19.7%) | 1.87 | 0.188 (22.3%) | 0.19 [-0.23, 0.70] | -0.11 [-0.39, 0.16] | 1.67 | 0.187 (22.3%) | 0.09 [-0.16, 0.32] |
+| 40% | 1.76 | 0.174 (20.7%) | 1.70 | 0.224 (26.6%) | 1.87 | 0.188 (22.3%) | 0.05 [-0.42, 0.57] | -0.11 [-0.39, 0.16] | 1.67 | 0.187 (22.3%) | 0.09 [-0.16, 0.32] |
+| 50% | 1.86 | 0.252 (30.3%) | 1.32 | 0.364 (43.3%) | 1.87 | 0.188 (22.3%) | 0.55 [0.11, 1.03] | -0.00 [-0.37, 0.45] | 1.67 | 0.187 (22.3%) | 0.19 [-0.13, 0.56] |
+
+Budgets without a schedule that fits for all three methods and every left-out task: 10%, 15%.
+
+Weight of the score, over the left-out tasks:
+
+| start epoch | epoch | mean w | lowest | highest | w = 0 | why no scale or not positive | decisions without first-round spread |
+|---|---|---|---|---|---|---|---|
+| 1 | 1 | 0.287 | 0.207 | 0.388 | 0/5 |  | 0/90 |
+| 1 | 2 | 0.299 | 0.202 | 0.363 | 0/5 |  | 0/90 |
+| 1 | 3 | 0.275 | 0.203 | 0.336 | 0/5 |  | 0/90 |
+| 1 | 4 | 0.302 | 0.209 | 0.381 | 0/5 |  | 0/90 |
+| 2 | 2 | 0.245 | 0.170 | 0.300 | 0/5 |  | 0/90 |
+| 2 | 4 | 0.297 | 0.206 | 0.389 | 0/5 |  | 0/90 |
+| 2 | 6 | 0.308 | 0.217 | 0.397 | 0/5 |  | 0/90 |
+| 2 | 8 | 0.301 | 0.202 | 0.366 | 0/5 |  | 0/90 |
+| 3 | 3 | 0.230 | 0.171 | 0.287 | 0/5 |  | 0/90 |
+| 3 | 6 | 0.320 | 0.222 | 0.416 | 0/5 |  | 0/90 |
+| 3 | 9 | 0.419 | 0.244 | 0.533 | 0/5 |  | 0/90 |
+| 3 | 10 | 0.414 | 0.218 | 0.529 | 0/5 |  | 0/90 |
+
+##### plain H-score, without RTE and Airline
+
+54 decisions, 3 tasks, 7 to 7 models.
+
+| budget | learned: regret | learned: GPU-h (share) | V alone: regret | V alone: GPU-h (share) | fixed 0.5: regret | fixed 0.5: GPU-h (share) | learned - V alone [95% CI] | learned - fixed 0.5 [95% CI] | fixed 0.5, step 2 scale: regret | fixed 0.5, step 2 scale: GPU-h (share) | learned - it [95% CI] |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 20% | 1.97 | 0.193 (17.9%) | 1.26 | 0.155 (14.4%) | 2.11 | 0.193 (17.8%) | 0.70 [-0.05, 2.05] | -0.15 [-0.40, 0.02] | 1.94 | 0.193 (17.9%) | 0.03 [-0.06, 0.12] |
+| 30% | 1.74 | 0.224 (20.9%) | 1.26 | 0.155 (14.4%) | 2.00 | 0.250 (23.1%) | 0.48 [-0.19, 1.68] | -0.26 [-0.60, 0.01] | 1.92 | 0.239 (22.2%) | -0.18 [-0.38, 0.03] |
+| 40% | 1.74 | 0.224 (20.9%) | 1.52 | 0.232 (22.2%) | 2.00 | 0.250 (23.1%) | 0.22 [-0.19, 0.90] | -0.26 [-0.60, 0.01] | 1.92 | 0.239 (22.2%) | -0.18 [-0.38, 0.03] |
+| 50% | 1.74 | 0.224 (20.9%) | 1.53 | 0.251 (24.2%) | 2.00 | 0.250 (23.1%) | 0.21 [-0.19, 0.87] | -0.26 [-0.60, 0.01] | 1.92 | 0.239 (22.2%) | -0.18 [-0.38, 0.03] |
+
+Budgets without a schedule that fits for all three methods and every left-out task: 10%, 15%.
+
+Weight of the score, over the left-out tasks:
+
+| start epoch | epoch | mean w | lowest | highest | w = 0 | why no scale or not positive | decisions without first-round spread |
+|---|---|---|---|---|---|---|---|
+| 1 | 1 | 0.238 | 0.093 | 0.361 | 0/3 |  | 0/54 |
+| 1 | 2 | 0.296 | 0.125 | 0.393 | 0/3 |  | 0/54 |
+| 1 | 3 | 0.235 | 0.103 | 0.305 | 0/3 |  | 0/54 |
+| 1 | 4 | 0.260 | 0.083 | 0.359 | 0/3 |  | 0/54 |
+| 2 | 2 | 0.237 | 0.106 | 0.311 | 0/3 |  | 0/54 |
+| 2 | 4 | 0.247 | 0.078 | 0.353 | 0/3 |  | 0/54 |
+| 2 | 6 | 0.251 | 0.084 | 0.350 | 0/3 |  | 0/54 |
+| 2 | 8 | 0.296 | 0.118 | 0.390 | 0/3 |  | 0/54 |
+| 3 | 3 | 0.200 | 0.096 | 0.265 | 0/3 |  | 0/54 |
+| 3 | 6 | 0.250 | 0.081 | 0.356 | 0/3 |  | 0/54 |
+| 3 | 9 | 0.281 | 0.104 | 0.384 | 0/3 |  | 0/54 |
+| 3 | 10 | 0.227 | 0.073 | 0.324 | 0/3 |  | 0/54 |
+
+##### LogME
+
+90 decisions, 5 tasks, 7 to 7 models.
+
+| budget | learned: regret | learned: GPU-h (share) | V alone: regret | V alone: GPU-h (share) | fixed 0.5: regret | fixed 0.5: GPU-h (share) | learned - V alone [95% CI] | learned - fixed 0.5 [95% CI] | fixed 0.5, step 2 scale: regret | fixed 0.5, step 2 scale: GPU-h (share) | learned - it [95% CI] |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 20% | 1.87 | 0.157 (18.7%) | 1.57 | 0.150 (17.1%) | 1.66 | 0.157 (18.7%) | 0.30 [-0.30, 1.18] | 0.21 [-0.04, 0.59] | 1.85 | 0.157 (18.7%) | 0.02 [-0.01, 0.06] |
+| 30% | 1.73 | 0.194 (23.1%) | 1.57 | 0.170 (19.7%) | 1.57 | 0.193 (23.0%) | 0.16 [-0.44, 0.99] | 0.16 [-0.16, 0.62] | 1.70 | 0.193 (23.0%) | 0.03 [-0.06, 0.12] |
+| 40% | 1.73 | 0.194 (23.1%) | 1.70 | 0.224 (26.6%) | 1.57 | 0.193 (23.0%) | 0.03 [-0.66, 0.84] | 0.16 [-0.16, 0.62] | 1.70 | 0.193 (23.0%) | 0.03 [-0.06, 0.12] |
+| 50% | 1.73 | 0.194 (23.1%) | 1.32 | 0.364 (43.3%) | 1.57 | 0.193 (23.0%) | 0.41 [-0.10, 1.00] | 0.16 [-0.16, 0.62] | 1.80 | 0.213 (26.7%) | -0.07 [-0.30, 0.10] |
+
+Budgets without a schedule that fits for all three methods and every left-out task: 10%, 15%.
+
+Weight of the score, over the left-out tasks:
+
+| start epoch | epoch | mean w | lowest | highest | w = 0 | why no scale or not positive | decisions without first-round spread |
+|---|---|---|---|---|---|---|---|
+| 1 | 1 | 0.352 | 0.174 | 0.522 | 0/5 |  | 0/90 |
+| 1 | 2 | 0.348 | 0.249 | 0.465 | 0/5 |  | 0/90 |
+| 1 | 3 | 0.321 | 0.229 | 0.442 | 0/5 |  | 0/90 |
+| 1 | 4 | 0.353 | 0.257 | 0.493 | 0/5 |  | 0/90 |
+| 2 | 2 | 0.289 | 0.199 | 0.397 | 0/5 |  | 0/90 |
+| 2 | 4 | 0.349 | 0.229 | 0.506 | 0/5 |  | 0/90 |
+| 2 | 6 | 0.357 | 0.247 | 0.511 | 0/5 |  | 0/90 |
+| 2 | 8 | 0.352 | 0.252 | 0.475 | 0/5 |  | 0/90 |
+| 3 | 3 | 0.271 | 0.168 | 0.388 | 0/5 |  | 0/90 |
+| 3 | 6 | 0.370 | 0.263 | 0.533 | 0/5 |  | 0/90 |
+| 3 | 9 | 0.466 | 0.298 | 0.643 | 0/5 |  | 0/90 |
+| 3 | 10 | 0.464 | 0.271 | 0.644 | 0/5 |  | 0/90 |
+
+##### LogME, without RTE and Airline
+
+54 decisions, 3 tasks, 7 to 7 models.
+
+| budget | learned: regret | learned: GPU-h (share) | V alone: regret | V alone: GPU-h (share) | fixed 0.5: regret | fixed 0.5: GPU-h (share) | learned - V alone [95% CI] | learned - fixed 0.5 [95% CI] | fixed 0.5, step 2 scale: regret | fixed 0.5, step 2 scale: GPU-h (share) | learned - it [95% CI] |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 20% | 2.01 | 0.199 (18.5%) | 1.26 | 0.155 (14.4%) | 2.30 | 0.199 (18.4%) | 0.74 [0.00, 2.12] | -0.29 [-0.67, -0.02] | 2.19 | 0.199 (18.4%) | -0.18 [-0.39, 0.04] |
+| 30% | 1.86 | 0.214 (20.0%) | 1.26 | 0.155 (14.4%) | 2.19 | 0.230 (21.5%) | 0.60 [0.00, 1.68] | -0.33 [-0.97, -0.01] | 2.09 | 0.246 (22.8%) | -0.23 [-0.52, 0.08] |
+| 40% | 1.86 | 0.214 (20.0%) | 1.52 | 0.232 (22.2%) | 2.19 | 0.230 (21.5%) | 0.34 [0.00, 0.90] | -0.33 [-0.97, -0.01] | 2.09 | 0.246 (22.8%) | -0.23 [-0.52, 0.08] |
+| 50% | 1.84 | 0.299 (27.1%) | 1.53 | 0.251 (24.2%) | 2.25 | 0.298 (27.8%) | 0.31 [-0.05, 0.87] | -0.41 [-0.97, -0.06] | 2.09 | 0.246 (22.8%) | -0.24 [-0.52, 0.03] |
+
+Budgets without a schedule that fits for all three methods and every left-out task: 10%, 15%.
+
+Weight of the score, over the left-out tasks:
+
+| start epoch | epoch | mean w | lowest | highest | w = 0 | why no scale or not positive | decisions without first-round spread |
+|---|---|---|---|---|---|---|---|
+| 1 | 1 | 0.169 | 0.033 | 0.276 | 0/3 |  | 0/54 |
+| 1 | 2 | 0.228 | 0.063 | 0.331 | 0/3 |  | 0/54 |
+| 1 | 3 | 0.179 | 0.053 | 0.256 | 0/3 |  | 0/54 |
+| 1 | 4 | 0.198 | 0.034 | 0.282 | 0/3 |  | 0/54 |
+| 2 | 2 | 0.178 | 0.053 | 0.254 | 0/3 |  | 0/54 |
+| 2 | 4 | 0.183 | 0.033 | 0.274 | 0/3 |  | 0/54 |
+| 2 | 6 | 0.190 | 0.039 | 0.274 | 0/3 |  | 0/54 |
+| 2 | 8 | 0.227 | 0.058 | 0.322 | 0/3 |  | 0/54 |
+| 3 | 3 | 0.148 | 0.050 | 0.200 | 0/3 |  | 0/54 |
+| 3 | 6 | 0.189 | 0.037 | 0.281 | 0/3 |  | 0/54 |
+| 3 | 9 | 0.216 | 0.053 | 0.303 | 0/3 |  | 0/54 |
+| 3 | 10 | 0.165 | 0.028 | 0.250 | 0/3 |  | 0/54 |
+
+#### quicktune (top-1 points)
+
+##### plain H-score
+
+90 decisions, 30 tasks, 17 to 21 models.
+
+| budget | learned: regret | learned: GPU-h (share) | V alone: regret | V alone: GPU-h (share) | fixed 0.5: regret | fixed 0.5: GPU-h (share) | learned - V alone [95% CI] | learned - fixed 0.5 [95% CI] | fixed 0.5, step 2 scale: regret | fixed 0.5, step 2 scale: GPU-h (share) | learned - it [95% CI] |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 10% | 17.52 | 0.651 (6.7%) | 19.87 | 0.501 (5.1%) | 18.29 | 0.608 (6.3%) | -2.34 [-5.89, 0.77] | -0.77 [-2.12, 0.00] | 18.12 | 0.620 (6.4%) | -0.59 [-1.58, 0.00] |
+| 15% | 17.52 | 0.651 (6.7%) | 22.74 | 0.590 (6.1%) | 20.50 | 0.675 (6.9%) | -5.22 [-9.63, -1.29] | -2.98 [-6.24, -0.57] | 18.12 | 0.620 (6.4%) | -0.59 [-1.58, 0.00] |
+| 20% | 18.10 | 0.692 (7.2%) | 19.18 | 1.637 (16.9%) | 20.50 | 0.675 (6.9%) | -1.08 [-5.26, 2.80] | -2.40 [-5.56, -0.20] | 18.12 | 0.620 (6.4%) | -0.02 [-0.59, 0.54] |
+| 30% | 19.38 | 0.728 (7.6%) | 19.18 | 1.637 (16.9%) | 20.06 | 1.794 (18.7%) | 0.21 [-2.85, 3.36] | -0.68 [-2.22, 0.78] | 20.06 | 1.728 (18.0%) | -0.68 [-1.55, -0.04] |
+| 40% | 19.38 | 0.728 (7.6%) | 19.18 | 1.637 (16.9%) | 20.06 | 1.794 (18.7%) | 0.21 [-2.85, 3.36] | -0.68 [-2.22, 0.78] | 20.06 | 1.728 (18.0%) | -0.68 [-1.55, -0.04] |
+| 50% | 19.38 | 0.728 (7.6%) | 19.18 | 1.637 (16.9%) | 20.06 | 1.794 (18.7%) | 0.21 [-2.85, 3.36] | -0.68 [-2.22, 0.78] | 20.06 | 1.728 (18.0%) | -0.68 [-1.55, -0.04] |
+
+Budgets without a schedule that fits for all three methods and every left-out task: none.
+
+Weight of the score, over the left-out tasks:
+
+| start epoch | epoch | mean w | lowest | highest | w = 0 | why no scale or not positive | decisions without first-round spread |
+|---|---|---|---|---|---|---|---|
+| 1 | 1 | 0.811 | 0.776 | 0.847 | 0/30 |  | 0/90 |
+| 1 | 2 | 0.617 | 0.594 | 0.651 | 0/30 |  | 0/90 |
+| 1 | 3 | 0.518 | 0.493 | 0.550 | 0/30 |  | 0/90 |
+| 1 | 4 | 0.462 | 0.432 | 0.499 | 0/30 |  | 0/90 |
+| 1 | 8 | 0.413 | 0.377 | 0.450 | 0/30 |  | 0/90 |
+| 1 | 9 | 0.386 | 0.356 | 0.417 | 0/30 |  | 0/90 |
+| 1 | 16 | 0.368 | 0.339 | 0.405 | 0/30 |  | 0/90 |
+| 2 | 2 | 0.555 | 0.529 | 0.589 | 0/30 |  | 0/90 |
+| 2 | 4 | 0.413 | 0.385 | 0.446 | 0/30 |  | 0/90 |
+| 2 | 6 | 0.383 | 0.334 | 0.414 | 0/30 |  | 0/90 |
+| 2 | 8 | 0.373 | 0.329 | 0.406 | 0/30 |  | 0/90 |
+| 2 | 16 | 0.353 | 0.292 | 0.386 | 0/30 |  | 0/90 |
+| 2 | 18 | 0.334 | 0.288 | 0.364 | 0/30 |  | 0/90 |
+| 2 | 32 | 0.374 | 0.337 | 0.415 | 0/30 |  | 0/90 |
+| 3 | 3 | 0.451 | 0.431 | 0.481 | 0/30 |  | 0/90 |
+| 3 | 6 | 0.356 | 0.323 | 0.385 | 0/30 |  | 0/90 |
+| 3 | 9 | 0.316 | 0.276 | 0.341 | 0/30 |  | 0/90 |
+| 3 | 12 | 0.322 | 0.279 | 0.349 | 0/30 |  | 0/90 |
+| 3 | 24 | 0.321 | 0.290 | 0.352 | 0/30 |  | 0/90 |
+| 3 | 27 | 0.344 | 0.309 | 0.378 | 0/30 |  | 0/90 |
+| 3 | 48 | 0.346 | 0.317 | 0.381 | 0/30 |  | 0/90 |
+
+##### regularized H-score
+
+90 decisions, 30 tasks, 17 to 21 models.
+
+| budget | learned: regret | learned: GPU-h (share) | V alone: regret | V alone: GPU-h (share) | fixed 0.5: regret | fixed 0.5: GPU-h (share) | learned - V alone [95% CI] | learned - fixed 0.5 [95% CI] | fixed 0.5, step 2 scale: regret | fixed 0.5, step 2 scale: GPU-h (share) | learned - it [95% CI] |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 10% | 20.47 | 0.763 (7.8%) | 19.87 | 0.501 (5.1%) | 18.69 | 0.901 (9.3%) | 0.60 [-4.13, 5.62] | 1.77 [-2.01, 6.36] | 19.57 | 0.630 (6.5%) | 0.89 [-4.49, 6.55] |
+| 15% | 21.29 | 0.784 (8.0%) | 22.74 | 0.590 (6.1%) | 17.52 | 1.322 (13.6%) | -1.45 [-6.82, 4.20] | 3.77 [-1.10, 9.37] | 22.00 | 0.707 (7.2%) | -0.71 [-5.46, 4.06] |
+| 20% | 21.17 | 1.705 (17.5%) | 19.18 | 1.637 (16.9%) | 18.68 | 1.844 (19.0%) | 1.99 [-3.28, 7.98] | 2.49 [-2.19, 7.69] | 23.28 | 0.797 (8.2%) | -2.12 [-7.34, 3.08] |
+| 30% | 16.60 | 2.753 (28.4%) | 19.18 | 1.637 (16.9%) | 15.24 | 1.978 (20.3%) | -2.58 [-7.28, 1.72] | 1.36 [-2.33, 6.16] | 13.64 | 2.767 (28.5%) | 2.96 [0.21, 7.42] |
+| 40% | 16.60 | 2.753 (28.4%) | 19.18 | 1.637 (16.9%) | 15.24 | 1.978 (20.3%) | -2.58 [-7.28, 1.72] | 1.36 [-2.33, 6.16] | 13.64 | 2.767 (28.5%) | 2.96 [0.21, 7.42] |
+| 50% | 16.60 | 2.753 (28.4%) | 19.18 | 1.637 (16.9%) | 15.24 | 1.978 (20.3%) | -2.58 [-7.28, 1.72] | 1.36 [-2.33, 6.16] | 13.64 | 2.767 (28.5%) | 2.96 [0.21, 7.42] |
+
+Budgets without a schedule that fits for all three methods and every left-out task: none.
+
+Weight of the score, over the left-out tasks:
+
+| start epoch | epoch | mean w | lowest | highest | w = 0 | why no scale or not positive | decisions without first-round spread |
+|---|---|---|---|---|---|---|---|
+| 1 | 1 | 0.827 | 0.791 | 0.862 | 0/30 |  | 0/90 |
+| 1 | 2 | 0.630 | 0.594 | 0.667 | 0/30 |  | 0/90 |
+| 1 | 3 | 0.532 | 0.505 | 0.579 | 0/30 |  | 0/90 |
+| 1 | 4 | 0.475 | 0.445 | 0.530 | 0/30 |  | 0/90 |
+| 1 | 8 | 0.425 | 0.399 | 0.480 | 0/30 |  | 0/90 |
+| 1 | 9 | 0.398 | 0.367 | 0.447 | 0/30 |  | 0/90 |
+| 1 | 16 | 0.378 | 0.347 | 0.433 | 0/30 |  | 0/90 |
+| 2 | 2 | 0.568 | 0.536 | 0.604 | 0/30 |  | 0/90 |
+| 2 | 4 | 0.426 | 0.395 | 0.477 | 0/30 |  | 0/90 |
+| 2 | 6 | 0.395 | 0.345 | 0.445 | 0/30 |  | 0/90 |
+| 2 | 8 | 0.385 | 0.339 | 0.436 | 0/30 |  | 0/90 |
+| 2 | 16 | 0.362 | 0.298 | 0.413 | 0/30 |  | 0/90 |
+| 2 | 18 | 0.343 | 0.293 | 0.391 | 0/30 |  | 0/90 |
+| 2 | 32 | 0.385 | 0.346 | 0.444 | 0/30 |  | 0/90 |
+| 3 | 3 | 0.464 | 0.430 | 0.507 | 0/30 |  | 0/90 |
+| 3 | 6 | 0.368 | 0.333 | 0.415 | 0/30 |  | 0/90 |
+| 3 | 9 | 0.326 | 0.284 | 0.368 | 0/30 |  | 0/90 |
+| 3 | 12 | 0.330 | 0.286 | 0.375 | 0/30 |  | 0/90 |
+| 3 | 24 | 0.330 | 0.296 | 0.378 | 0/30 |  | 0/90 |
+| 3 | 27 | 0.354 | 0.317 | 0.406 | 0/30 |  | 0/90 |
+| 3 | 48 | 0.356 | 0.325 | 0.408 | 0/30 |  | 0/90 |
+
+##### LogME on 128 principal components
+
+90 decisions, 30 tasks, 17 to 21 models.
+
+| budget | learned: regret | learned: GPU-h (share) | V alone: regret | V alone: GPU-h (share) | fixed 0.5: regret | fixed 0.5: GPU-h (share) | learned - V alone [95% CI] | learned - fixed 0.5 [95% CI] | fixed 0.5, step 2 scale: regret | fixed 0.5, step 2 scale: GPU-h (share) | learned - it [95% CI] |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 10% | 16.79 | 0.831 (8.6%) | 19.87 | 0.501 (5.1%) | 18.72 | 0.842 (8.7%) | -3.08 [-6.96, 0.59] | -1.94 [-5.74, 1.09] | 19.59 | 0.607 (6.3%) | -2.81 [-8.01, 1.34] |
+| 15% | 18.20 | 0.890 (9.3%) | 22.74 | 0.590 (6.1%) | 20.11 | 0.983 (10.2%) | -4.54 [-9.36, -0.17] | -1.91 [-6.45, 2.10] | 20.81 | 1.174 (12.0%) | -2.61 [-7.56, 1.35] |
+| 20% | 19.31 | 1.073 (11.2%) | 19.18 | 1.637 (16.9%) | 17.15 | 1.802 (18.6%) | 0.14 [-4.78, 4.68] | 2.17 [-1.78, 6.09] | 16.35 | 1.854 (19.1%) | 2.96 [-0.59, 6.74] |
+| 30% | 19.31 | 1.073 (11.2%) | 19.18 | 1.637 (16.9%) | 17.54 | 1.830 (18.9%) | 0.14 [-4.78, 4.68] | 1.77 [-2.09, 5.61] | 16.45 | 2.692 (27.8%) | 2.87 [-0.25, 6.08] |
+| 40% | 19.31 | 1.073 (11.2%) | 19.18 | 1.637 (16.9%) | 17.54 | 1.830 (18.9%) | 0.14 [-4.78, 4.68] | 1.77 [-2.09, 5.61] | 16.45 | 2.692 (27.8%) | 2.87 [-0.25, 6.08] |
+| 50% | 19.31 | 1.073 (11.2%) | 19.18 | 1.637 (16.9%) | 17.54 | 1.830 (18.9%) | 0.14 [-4.78, 4.68] | 1.77 [-2.09, 5.61] | 16.45 | 2.692 (27.8%) | 2.87 [-0.25, 6.08] |
+
+Budgets without a schedule that fits for all three methods and every left-out task: none.
+
+Weight of the score, over the left-out tasks:
+
+| start epoch | epoch | mean w | lowest | highest | w = 0 | why no scale or not positive | decisions without first-round spread |
+|---|---|---|---|---|---|---|---|
+| 1 | 1 | 0.879 | 0.851 | 0.908 | 0/30 |  | 0/90 |
+| 1 | 2 | 0.715 | 0.678 | 0.748 | 0/30 |  | 0/90 |
+| 1 | 3 | 0.621 | 0.592 | 0.661 | 0/30 |  | 0/90 |
+| 1 | 4 | 0.568 | 0.535 | 0.617 | 0/30 |  | 0/90 |
+| 1 | 8 | 0.518 | 0.489 | 0.568 | 0/30 |  | 0/90 |
+| 1 | 9 | 0.492 | 0.467 | 0.536 | 0/30 |  | 0/90 |
+| 1 | 16 | 0.473 | 0.450 | 0.522 | 0/30 |  | 0/90 |
+| 2 | 2 | 0.659 | 0.627 | 0.695 | 0/30 |  | 0/90 |
+| 2 | 4 | 0.521 | 0.491 | 0.567 | 0/30 |  | 0/90 |
+| 2 | 6 | 0.488 | 0.444 | 0.535 | 0/30 |  | 0/90 |
+| 2 | 8 | 0.478 | 0.437 | 0.525 | 0/30 |  | 0/90 |
+| 2 | 16 | 0.456 | 0.400 | 0.503 | 0/30 |  | 0/90 |
+| 2 | 18 | 0.436 | 0.395 | 0.480 | 0/30 |  | 0/90 |
+| 2 | 32 | 0.479 | 0.449 | 0.530 | 0/30 |  | 0/90 |
+| 3 | 3 | 0.557 | 0.529 | 0.596 | 0/30 |  | 0/90 |
+| 3 | 6 | 0.460 | 0.431 | 0.505 | 0/30 |  | 0/90 |
+| 3 | 9 | 0.418 | 0.380 | 0.457 | 0/30 |  | 0/90 |
+| 3 | 12 | 0.422 | 0.384 | 0.464 | 0/30 |  | 0/90 |
+| 3 | 24 | 0.422 | 0.396 | 0.467 | 0/30 |  | 0/90 |
+| 3 | 27 | 0.448 | 0.418 | 0.494 | 0/30 |  | 0/90 |
+| 3 | 48 | 0.450 | 0.425 | 0.497 | 0/30 |  | 0/90 |
+
+##### plain LogME, models that have it
+
+90 decisions, 30 tasks, 9 to 13 models.
+
+| budget | learned: regret | learned: GPU-h (share) | V alone: regret | V alone: GPU-h (share) | fixed 0.5: regret | fixed 0.5: GPU-h (share) | learned - V alone [95% CI] | learned - fixed 0.5 [95% CI] | fixed 0.5, step 2 scale: regret | fixed 0.5, step 2 scale: GPU-h (share) | learned - it [95% CI] |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 10% | 14.89 | 0.243 (6.4%) | 12.77 | 0.374 (9.7%) | 14.62 | 0.233 (6.2%) | 2.12 [-3.74, 9.00] | 0.27 [-0.31, 1.04] | 12.34 | 0.224 (5.9%) | 2.55 [-1.56, 7.87] |
+| 15% | 14.17 | 0.456 (12.1%) | 12.77 | 0.374 (9.7%) | 13.96 | 0.481 (12.8%) | 1.40 [-3.06, 7.02] | 0.21 [-2.34, 2.55] | 13.59 | 0.438 (11.6%) | 0.58 [-4.89, 6.38] |
+| 20% | 14.50 | 0.474 (12.6%) | 13.00 | 0.378 (9.8%) | 13.81 | 0.673 (17.8%) | 1.50 [-2.91, 7.13] | 0.69 [-1.99, 3.18] | 14.09 | 0.458 (12.1%) | 0.41 [-5.05, 6.17] |
+| 30% | 14.50 | 0.474 (12.6%) | 13.00 | 0.378 (9.8%) | 13.81 | 0.673 (17.8%) | 1.50 [-2.91, 7.13] | 0.69 [-1.99, 3.18] | 14.09 | 0.458 (12.1%) | 0.41 [-5.05, 6.17] |
+| 40% | 14.50 | 0.474 (12.6%) | 13.00 | 0.378 (9.8%) | 13.81 | 0.673 (17.8%) | 1.50 [-2.91, 7.13] | 0.69 [-1.99, 3.18] | 14.09 | 0.458 (12.1%) | 0.41 [-5.05, 6.17] |
+| 50% | 14.50 | 0.474 (12.6%) | 13.00 | 0.378 (9.8%) | 13.81 | 0.673 (17.8%) | 1.50 [-2.91, 7.13] | 0.69 [-1.99, 3.18] | 14.09 | 0.458 (12.1%) | 0.41 [-5.05, 6.17] |
+
+Budgets without a schedule that fits for all three methods and every left-out task: none.
+
+Weight of the score, over the left-out tasks:
+
+| start epoch | epoch | mean w | lowest | highest | w = 0 | why no scale or not positive | decisions without first-round spread |
+|---|---|---|---|---|---|---|---|
+| 1 | 1 | 0.777 | 0.703 | 0.844 | 0/30 |  | 0/90 |
+| 1 | 2 | 0.591 | 0.509 | 0.698 | 0/30 |  | 0/90 |
+| 1 | 3 | 0.540 | 0.451 | 0.669 | 0/30 |  | 0/90 |
+| 1 | 4 | 0.476 | 0.395 | 0.590 | 0/30 |  | 0/90 |
+| 1 | 8 | 0.392 | 0.316 | 0.485 | 0/30 |  | 0/90 |
+| 1 | 9 | 0.340 | 0.277 | 0.419 | 0/30 |  | 0/90 |
+| 2 | 2 | 0.543 | 0.468 | 0.619 | 0/30 |  | 0/90 |
+| 2 | 4 | 0.416 | 0.358 | 0.493 | 0/30 |  | 0/90 |
+| 2 | 6 | 0.356 | 0.310 | 0.423 | 0/30 |  | 0/90 |
+| 2 | 8 | 0.356 | 0.311 | 0.419 | 0/30 |  | 0/90 |
+| 2 | 16 | 0.336 | 0.294 | 0.392 | 0/30 |  | 0/90 |
+| 2 | 18 | 0.332 | 0.288 | 0.387 | 0/30 |  | 0/90 |
+| 3 | 3 | 0.471 | 0.408 | 0.538 | 0/30 |  | 0/90 |
+| 3 | 6 | 0.344 | 0.290 | 0.403 | 0/30 |  | 0/90 |
+| 3 | 9 | 0.296 | 0.254 | 0.352 | 0/30 |  | 0/90 |
+| 3 | 12 | 0.315 | 0.275 | 0.373 | 0/30 |  | 0/90 |
+| 3 | 24 | 0.350 | 0.310 | 0.405 | 0/30 |  | 0/90 |
+| 3 | 27 | 0.356 | 0.315 | 0.410 | 0/30 |  | 0/90 |
+
+##### 20 more random splits
+
+| score | budget | difference | splits | lowest | median | highest | below zero |
+|---|---|---|---|---|---|---|---|
+| plain H-score | 10% | learned - V alone | 20 | -9.35 | -1.73 | 0.62 | 18 |
+| plain H-score | 10% | learned - fixed 0.5 | 20 | -3.54 | -0.58 | 2.38 | 12 |
+| plain H-score | 15% | learned - V alone | 20 | -7.44 | -1.64 | 4.27 | 16 |
+| plain H-score | 15% | learned - fixed 0.5 | 20 | -1.50 | 0.53 | 2.33 | 8 |
+| plain H-score | 20% | learned - V alone | 20 | -7.93 | -1.45 | 5.96 | 13 |
+| plain H-score | 20% | learned - fixed 0.5 | 20 | -1.24 | 0.84 | 2.63 | 4 |
+| plain H-score | 30% | learned - V alone | 20 | -7.95 | -1.38 | 5.96 | 12 |
+| plain H-score | 30% | learned - fixed 0.5 | 20 | -1.91 | 0.55 | 6.14 | 5 |
+| plain H-score | 40% | learned - V alone | 20 | -7.95 | -1.36 | 6.60 | 12 |
+| plain H-score | 40% | learned - fixed 0.5 | 20 | -1.91 | 0.50 | 6.80 | 4 |
+| plain H-score | 50% | learned - V alone | 20 | -7.95 | -1.36 | 6.60 | 12 |
+| plain H-score | 50% | learned - fixed 0.5 | 20 | -1.91 | 0.50 | 6.80 | 4 |
+| regularized H-score | 10% | learned - V alone | 20 | -6.55 | -1.33 | 4.51 | 17 |
+| regularized H-score | 10% | learned - fixed 0.5 | 20 | -5.55 | -0.99 | 4.03 | 13 |
+| regularized H-score | 15% | learned - V alone | 20 | -7.27 | -1.54 | 2.23 | 17 |
+| regularized H-score | 15% | learned - fixed 0.5 | 20 | -8.60 | -0.57 | 3.02 | 12 |
+| regularized H-score | 20% | learned - V alone | 20 | -9.80 | -2.11 | 2.93 | 15 |
+| regularized H-score | 20% | learned - fixed 0.5 | 20 | -6.88 | -0.99 | 2.90 | 13 |
+| regularized H-score | 30% | learned - V alone | 20 | -9.23 | -2.21 | 1.92 | 15 |
+| regularized H-score | 30% | learned - fixed 0.5 | 20 | -5.60 | -0.12 | 3.88 | 11 |
+| regularized H-score | 40% | learned - V alone | 20 | -9.23 | -2.21 | 1.92 | 15 |
+| regularized H-score | 40% | learned - fixed 0.5 | 20 | -5.60 | -0.08 | 4.54 | 11 |
+| regularized H-score | 50% | learned - V alone | 20 | -9.23 | -2.21 | 1.92 | 15 |
+| regularized H-score | 50% | learned - fixed 0.5 | 20 | -5.60 | -0.08 | 4.54 | 11 |
+| LogME on 128 principal components | 10% | learned - V alone | 20 | -5.03 | -2.92 | 2.54 | 17 |
+| LogME on 128 principal components | 10% | learned - fixed 0.5 | 20 | -2.87 | 0.35 | 3.90 | 9 |
+| LogME on 128 principal components | 15% | learned - V alone | 20 | -8.53 | -2.93 | 3.03 | 16 |
+| LogME on 128 principal components | 15% | learned - fixed 0.5 | 20 | -3.45 | 0.12 | 3.89 | 9 |
+| LogME on 128 principal components | 20% | learned - V alone | 20 | -8.29 | -3.35 | 3.08 | 17 |
+| LogME on 128 principal components | 20% | learned - fixed 0.5 | 20 | -5.65 | 0.36 | 2.21 | 8 |
+| LogME on 128 principal components | 30% | learned - V alone | 20 | -6.99 | -3.96 | 1.54 | 18 |
+| LogME on 128 principal components | 30% | learned - fixed 0.5 | 20 | -7.81 | -0.07 | 2.32 | 11 |
+| LogME on 128 principal components | 40% | learned - V alone | 20 | -6.99 | -3.96 | 1.54 | 18 |
+| LogME on 128 principal components | 40% | learned - fixed 0.5 | 20 | -7.81 | -0.07 | 2.32 | 11 |
+| LogME on 128 principal components | 50% | learned - V alone | 20 | -6.99 | -3.96 | 1.54 | 18 |
+| LogME on 128 principal components | 50% | learned - fixed 0.5 | 20 | -7.81 | -0.07 | 2.32 | 11 |
+
+Files: paperC_learned_weight.tsv 49d74e32b0a41d1e02dd7bc8652966f0
+
+Definitions, functions of analysis/paperC_learned_weight.py: products over pairs of models moments()
+(line 118), the weight solve() (line 134), the combined value fuse() (line 155), the schedule choice
+per left-out task evaluate() (line 247), the simulated check simulated_check() (line 345). From the
+table: the mean share of a method is within the budget in every row, but on single left-out
+decisions it can be above it, as the design allows, for the three methods at most in 40 of 90 in the
+main rows (learned weight, regularized H-score, Quick-Tune, budget 30%). On Quick-Tune, V alone
+changes its schedule between the 10% and 15% budgets on 5 of the 30 tasks (factor 3, start 1 to
+start 2) and has a higher regret on each of them.
+
+_Read: in these data a score with a learned weight is not shown to help over the early result alone.
+StudentBERT: in all 10 rows the interval of learned minus V alone includes zero; the differences are
+-0.0005 to 0.0001 AUC. NLP (provisional): the learned weight has the higher mean regret in all 8
+main rows, by 0.03 to 0.55 points, and 7 of the 8 intervals include zero. The other one, plain
+H-score at 50% (0.55 [0.11, 1.03]), compares 30.3% of the full training time with 43.3% for V alone.
+Without RTE and Airline it is higher in all 8 rows too (0.21 to 0.74); 5 of these intervals include
+zero, and the 3 LogME intervals printed from 0.00 start just above zero, because the learned weight
+is worse on each of the 3 tasks. Quick-Tune: 2 of the 18 main intervals are below zero, both at the
+15% budget: plain H-score -5.22 [-9.63, -1.29] and LogME on 128 principal components -4.54 [-9.36,
+-0.17]; 16 include zero. Both depend on the schedules chosen for V alone, which is worse at 15%
+(22.74) than at 10% (19.87). For plain H-score the learned rows are the same at both budgets, so the
+change from -2.34 [-5.89, 0.77] at 10% comes from V alone only. LogME has -3.08 [-6.96, 0.59] at
+10%. In both gains the learned weight uses more compute than V alone (6.7% and 9.3% of the full time
+against 6.1%). For regularized H-score all 6 intervals include zero. Plain LogME, on the models that
+have it, is higher in all 6 rows (1.40 to 2.12), all inconclusive. Over 20 more splits the median
+difference is below zero in all 18 rows (-1.33 to -3.96), and 12 to 18 of the 20 splits are below
+zero. These splits reuse the same tasks and runs and have no interval, so they show a direction and
+are not a test. Learned against fixed 0.5: no main interval excludes zero on StudentBERT (the
+learned weight has the higher mean in every row) or NLP, and 2 of 18 do on Quick-Tune (plain
+H-score, 15%: -2.98 [-6.24, -0.57]; 20%: -2.40 [-5.56, -0.20]); over the 20 splits the medians are
+-0.99 to 0.84. With the fixed weight on the scale of step 2 these two differences are -0.59 [-1.58,
+0.00] and -0.02 [-0.59, 0.54], and 6 of the 18 main Quick-Tune intervals exclude zero in opposite
+directions, each at 30%, 40% and 50%: plain H-score -0.68 [-1.55, -0.04] and regularized H-score
+2.96 [0.21, 7.42]. So whether learning the weight is better than a fixed one depends on the score
+and the scale, and no general gain is shown. In a side row with 3 tasks (NLP LogME without RTE and
+Airline) the learned weight is below fixed 0.5 in 4 of 4 rows but above V alone. Weights: w was
+never 0, every scale was defined and every first round had spread. The means over the left-out tasks
+are 0.128 to 0.806 on StudentBERT, 0.230 to 0.466 in the main NLP rows and 0.316 to 0.879 in the
+main Quick-Tune rows, against 0.001 to 0.026 for a useless score in the simulated data. So the mean
+weight is above that level without a clear gain in regret; single weights can be small (0.047 on
+StudentBERT), and with 4 training tasks a small weight on NLP says little. On Quick-Tune w is
+highest at epoch 1. On StudentBERT it does not fall steadily: with start epoch 5 and H-score it is
+0.279 at epoch 5 and 0.806 at epoch 10. Compute: a budget is an upper limit, and the methods use
+different shares of it. With plain H-score at 20% to 50% on Quick-Tune the learned weight uses 7.2%
+to 7.6% and V alone 16.9%, with differences of -1.08 to 0.21 that include zero; this is not a saving
+from the score, because V alone has 19.87 at 5.1% under the 10% budget. In other rows the learned
+weight uses more, for example regularized H-score at 30% to 50% (28.4% against 16.9%). Neighboring
+budgets often give the same schedules, so the rows are not independent. Limits: StudentBERT has 7
+tasks and NLP 5; the intervals keep weights and schedules fixed; several scores and budgets are
+compared without a multiplicity correction; on NLP both V and the final result are validation
+accuracy, which favors V; on Quick-Tune the best model is picked from noisy reference results
+(15.28) and the hardware is not recorded._
+
+### 15.31 Paper C: 12.34 with separate selection and reference runs and every cost counted
+
+Task: Prof. Hazra (document "Paper C: First Four Tasks", received 2027-01-01), Task 2 step 4: after
+12.27 (15.28), do the same for 12.34. StudentBERT uses the other five seeds as the outcome.
+Quick-Tune uses 2 selection runs, all counted in the cost, the other complete runs as the outcome,
+and counts scoring. Plain and regularized H-score are added on Quick-Tune. NLP is not repeated: its
+outcome in 12.34 is the published result, which shares no run with the early results, and its
+scoring time was already counted.
+
+Design: docs/paperC_halving_split_design.md (commit 8ea6f08), one commit before the script and its
+test (6fe70f3), which were already written by then, and before the run, all on 2027-01-01. Evidence
+class: pre-specified repeat of a known analysis; the results of 12.34 and 15.28, with the uninformed
+rows, were known, no informed variant with the split was.
+
+Run: cluster job 13191398 (the job of 15.30), once, after its 3 tests passed. The script first
+reproduces every StudentBERT and Quick-Tune row of 12.34 and stops if one differs. On the Mac every
+regret, interval and frontier mark was compared with paperC_halving_split.tsv and every difference
+at matched compute was computed again from it; they agree.
+
+Files (md5): docs/paperC_halving_split_design.md 7b6c4e0892ceefd94fac4be45a2c8ccb,
+analysis/paperC_halving_split.py 5519a7ed717fa1b62c42ee7303e18c71,
+tests/test_paperC_halving_split.py e2e7229eb8050e2765101b7e22a5e7ae, analysis/paperC_split_eval.py
+46d5f8e472b6b21dd22d31235100d748, analysis/prior_informed_halving.py
+9e8f31704210e0ef6bf2e8fe6c171200, paperC_halving_split_report.md 2e4f1ce7becb35eeffcc2328e79c7f93.
+The data files are listed in the report.
+
+Report as written by analysis/paperC_halving_split.py (headings lowered two levels):
+
+Design: docs/paperC_halving_split_design.md. Checks passed: the same code gives every StudentBERT and Quick-Tune row of 12.34 on the recorded decisions, and the U rows of StudentBERT are the halving rows of the corrected 12.27. On Quick-Tune the largest difference from those rows is 0.02 points, from other random orders. Random orders: 1000. Inputs: trajectories.tsv e93329cbc69ae8a3af843c544d43793b, reversal_pairs.tsv 8f57558d142869b3e34a35ad18d095f7, early_ft_epochs.tsv 602d8f8e997384835453edcc45e8e6da, tg1_task2_kt_algebra2005.jsonl 268ff75c4c59a23b2fa4d9bcc85b60aa, tg1_task2_kt_algebra2006.jsonl d0f758940ee42bfdd8275e00ff12fe49, tg1_task2_kt_assist2009.jsonl 5823dd2999f96921409b9cce5272d924, tg1_task2_kt_assist2017.jsonl f8a29e8c85e022e3306350ee159e31ff, tg1_task2_kt_bridge2006.jsonl 38235d16b5d18d72d97bb9d8b9a9a0e0, tg1_task2_kt_ednet.jsonl 59096f8a8941896c18ca60515ffdd9f2, tg1_task2_kt_junyi.jsonl bc1af53d5d042f25d57057952795dad0, paperC_split_eval.tsv 78b4227f395fb46f5e1f28f9c836d798, prior_informed_halving_r3.tsv 5a9ce3dccc911e96524e3c2cc692d9c9, qt_scores.jsonl b7f48f2f5c6ee9c45ce17201a6d2f9ea, extract_log.jsonl 50ea8a9ba8fd20713c25211fd30c6f8e, unnormalized_args_table.csv ae6347588476031b1a4c3d7d90ee464a, eval_top1.json 3a6a9423328d49aa0e24b9ef3a49d839, train_time.json 9e9a7f4709143249f08ddcaa04081606, eval_time.json 5deca7e8e41dcf78fdf15a9994641424.
+
+Negative differences favor the score.
+
+#### studentbert, plain H-score (test AUC)
+
+21 decisions, 7 tasks. Variants: U uninformed (random order); I0 tie-break only; I1a prune to ceil(n/2); I1b prune to ceil(n/4); I2 prior in the ranking; I3 protected pick.
+
+| variant | schedule | compute (GPU-h) | regret [95% CI] | regret in 12.34 | on the frontier |
+|---|---|---|---|---|---|
+| U | factor 2, start 1 | 0.078 | 0.0007 [0.0002, 0.0013] | 0.0007 | yes |
+| U | factor 2, start 2 | 0.157 | 0.0007 [0.0001, 0.0015] | 0.0007 |  |
+| U | factor 2, start 5 | 0.394 | 0.0013 [0.0004, 0.0025] | 0.0013 |  |
+| U | factor 3, start 1 | 0.068 | 0.0008 [0.0001, 0.0018] | 0.0008 |  |
+| U | factor 3, start 2 | 0.138 | 0.0015 [0.0002, 0.0035] | 0.0014 |  |
+| U | factor 3, start 5 | 0.344 | 0.0009 [0.0004, 0.0015] | 0.0009 |  |
+| I0 | factor 2, start 1 | 0.085 | 0.0007 [0.0002, 0.0013] | 0.0007 |  |
+| I0 | factor 2, start 2 | 0.165 | 0.0007 [0.0001, 0.0015] | 0.0007 |  |
+| I0 | factor 2, start 5 | 0.402 | 0.0013 [0.0004, 0.0025] | 0.0013 |  |
+| I0 | factor 3, start 1 | 0.076 | 0.0008 [0.0001, 0.0018] | 0.0008 |  |
+| I0 | factor 3, start 2 | 0.146 | 0.0015 [0.0002, 0.0035] | 0.0014 |  |
+| I0 | factor 3, start 5 | 0.351 | 0.0009 [0.0004, 0.0015] | 0.0009 |  |
+| I1a | factor 2, start 1 | 0.037 | 0.0013 [0.0001, 0.0028] | 0.0013 |  |
+| I1a | factor 2, start 2 | 0.065 | 0.0011 [0.0002, 0.0026] | 0.0011 |  |
+| I1a | factor 2, start 5 | 0.152 | 0.0015 [0.0003, 0.0028] | 0.0014 |  |
+| I1a | factor 3, start 1 | 0.046 | 0.0008 [0.0001, 0.0016] | 0.0007 | yes |
+| I1a | factor 3, start 2 | 0.085 | 0.0014 [0.0002, 0.0034] | 0.0013 |  |
+| I1a | factor 3, start 5 | 0.200 | 0.0010 [0.0004, 0.0016] | 0.0010 |  |
+| I1b | factor 2, start 1 | 0.017 | 0.0015 [0.0006, 0.0024] | 0.0015 | yes |
+| I1b | factor 2, start 2 | 0.027 | 0.0013 [0.0001, 0.0034] | 0.0013 | yes |
+| I1b | factor 2, start 5 | 0.056 | 0.0007 [0.0000, 0.0019] | 0.0007 | yes |
+| I1b | factor 3, start 1 | 0.017 | 0.0015 [0.0006, 0.0024] | 0.0015 | yes |
+| I1b | factor 3, start 2 | 0.027 | 0.0013 [0.0001, 0.0034] | 0.0013 | yes |
+| I1b | factor 3, start 5 | 0.056 | 0.0007 [0.0000, 0.0019] | 0.0007 | yes |
+| I2 | factor 2, start 1 | 0.086 | 0.0013 [0.0003, 0.0025] | 0.0012 |  |
+| I2 | factor 2, start 2 | 0.165 | 0.0013 [0.0003, 0.0025] | 0.0012 |  |
+| I2 | factor 2, start 5 | 0.399 | 0.0013 [0.0003, 0.0025] | 0.0012 |  |
+| I2 | factor 3, start 1 | 0.076 | 0.0007 [0.0001, 0.0016] | 0.0007 |  |
+| I2 | factor 3, start 2 | 0.146 | 0.0014 [0.0004, 0.0025] | 0.0013 |  |
+| I2 | factor 3, start 5 | 0.354 | 0.0014 [0.0004, 0.0025] | 0.0013 |  |
+| I3 | factor 2, start 1 | 0.086 | 0.0007 [0.0002, 0.0013] | 0.0007 |  |
+| I3 | factor 2, start 2 | 0.165 | 0.0005 [0.0000, 0.0013] | 0.0005 | yes |
+| I3 | factor 2, start 5 | 0.404 | 0.0013 [0.0004, 0.0024] | 0.0012 |  |
+| I3 | factor 3, start 1 | 0.076 | 0.0009 [0.0001, 0.0021] | 0.0008 |  |
+| I3 | factor 3, start 2 | 0.146 | 0.0012 [0.0002, 0.0029] | 0.0012 |  |
+| I3 | factor 3, start 5 | 0.352 | 0.0009 [0.0004, 0.0015] | 0.0009 |  |
+
+Regret at matched compute (informed minus the U configuration at the nearest compute):
+
+| variant | schedule | compute | nearest U | its compute | difference [95% CI] |
+|---|---|---|---|---|---|
+| I0 | factor 2, start 1 | 0.085 | factor 2, start 1 | 0.078 | 0.0000 [0.0000, 0.0000] |
+| I0 | factor 2, start 2 | 0.165 | factor 2, start 2 | 0.157 | -0.0000 [-0.0000, 0.0000] |
+| I0 | factor 2, start 5 | 0.402 | factor 2, start 5 | 0.394 | 0.0000 [0.0000, 0.0000] |
+| I0 | factor 3, start 1 | 0.076 | factor 2, start 1 | 0.078 | 0.0002 [-0.0003, 0.0008] |
+| I0 | factor 3, start 2 | 0.146 | factor 3, start 2 | 0.138 | 0.0000 [0.0000, 0.0000] |
+| I0 | factor 3, start 5 | 0.351 | factor 3, start 5 | 0.344 | 0.0000 [0.0000, 0.0000] |
+| I1a | factor 2, start 1 | 0.037 | factor 3, start 1 | 0.068 | 0.0005 [-0.0000, 0.0011] |
+| I1a | factor 2, start 2 | 0.065 | factor 3, start 1 | 0.068 | 0.0003 [-0.0004, 0.0011] |
+| I1a | factor 2, start 5 | 0.152 | factor 2, start 2 | 0.157 | 0.0007 [-0.0010, 0.0025] |
+| I1a | factor 3, start 1 | 0.046 | factor 3, start 1 | 0.068 | -0.0001 [-0.0006, 0.0004] |
+| I1a | factor 3, start 2 | 0.085 | factor 2, start 1 | 0.078 | 0.0007 [-0.0005, 0.0026] |
+| I1a | factor 3, start 5 | 0.200 | factor 2, start 2 | 0.157 | 0.0002 [-0.0009, 0.0013] |
+| I1b | factor 2, start 1 | 0.017 | factor 3, start 1 | 0.068 | 0.0007 [-0.0001, 0.0015] |
+| I1b | factor 2, start 2 | 0.027 | factor 3, start 1 | 0.068 | 0.0005 [-0.0005, 0.0018] |
+| I1b | factor 2, start 5 | 0.056 | factor 3, start 1 | 0.068 | -0.0001 [-0.0006, 0.0003] |
+| I1b | factor 3, start 1 | 0.017 | factor 3, start 1 | 0.068 | 0.0007 [-0.0001, 0.0015] |
+| I1b | factor 3, start 2 | 0.027 | factor 3, start 1 | 0.068 | 0.0005 [-0.0005, 0.0018] |
+| I1b | factor 3, start 5 | 0.056 | factor 3, start 1 | 0.068 | -0.0001 [-0.0006, 0.0003] |
+| I2 | factor 2, start 1 | 0.086 | factor 2, start 1 | 0.078 | 0.0006 [0.0000, 0.0014] |
+| I2 | factor 2, start 2 | 0.165 | factor 2, start 2 | 0.157 | 0.0006 [-0.0007, 0.0017] |
+| I2 | factor 2, start 5 | 0.399 | factor 2, start 5 | 0.394 | -0.0000 [-0.0018, 0.0017] |
+| I2 | factor 3, start 1 | 0.076 | factor 2, start 1 | 0.078 | 0.0001 [-0.0005, 0.0006] |
+| I2 | factor 3, start 2 | 0.146 | factor 3, start 2 | 0.138 | -0.0001 [-0.0015, 0.0012] |
+| I2 | factor 3, start 5 | 0.354 | factor 3, start 5 | 0.344 | 0.0005 [-0.0008, 0.0019] |
+| I3 | factor 2, start 1 | 0.086 | factor 2, start 1 | 0.078 | 0.0000 [0.0000, 0.0000] |
+| I3 | factor 2, start 2 | 0.165 | factor 2, start 2 | 0.157 | -0.0002 [-0.0007, 0.0000] |
+| I3 | factor 2, start 5 | 0.404 | factor 2, start 5 | 0.394 | -0.0001 [-0.0002, 0.0000] |
+| I3 | factor 3, start 1 | 0.076 | factor 2, start 1 | 0.078 | 0.0003 [-0.0003, 0.0011] |
+| I3 | factor 3, start 2 | 0.146 | factor 3, start 2 | 0.138 | -0.0002 [-0.0007, 0.0000] |
+| I3 | factor 3, start 5 | 0.352 | factor 3, start 5 | 0.344 | 0.0000 [0.0000, 0.0000] |
+
+Compute saved at matched regret (the cheapest configuration of a variant with a mean regret at most U's; the match is redone in each of the 10,000 resamples):
+
+| U | its compute | its regret | variant | cheapest match | its compute | saving (GPU-h) [95% CI] | resamples without a match |
+|---|---|---|---|---|---|---|---|
+| factor 2, start 1 | 0.078 | 0.0007 | I0 | factor 2, start 1 | 0.085 | -0.008 [-0.010, 0.009] | 0 |
+| factor 2, start 1 | 0.078 | 0.0007 | I1a | none | n/a | n/a [-0.183, 0.073] | 3036 |
+| factor 2, start 1 | 0.078 | 0.0007 | I1b | none | n/a | n/a [0.004, 0.115] | 5139 |
+| factor 2, start 1 | 0.078 | 0.0007 | I2 | none | n/a | n/a [-0.002, 0.010] | 6023 |
+| factor 2, start 1 | 0.078 | 0.0007 | I3 | factor 2, start 1 | 0.086 | -0.008 [-0.010, 0.009] | 0 |
+| factor 2, start 2 | 0.157 | 0.0007 | I0 | factor 2, start 1 | 0.085 | 0.071 [-0.010, 0.168] | 0 |
+| factor 2, start 2 | 0.157 | 0.0007 | I1a | none | n/a | n/a [-0.053, 0.251] | 3412 |
+| factor 2, start 2 | 0.157 | 0.0007 | I1b | factor 2, start 5 | 0.056 | 0.100 [0.028, 0.284] | 4687 |
+| factor 2, start 2 | 0.157 | 0.0007 | I2 | factor 3, start 1 | 0.076 | 0.081 [0.019, 0.177] | 4805 |
+| factor 2, start 2 | 0.157 | 0.0007 | I3 | factor 2, start 1 | 0.086 | 0.071 [-0.010, 0.168] | 0 |
+| factor 2, start 5 | 0.394 | 0.0013 | I0 | factor 3, start 1 | 0.076 | 0.319 [0.011, 0.683] | 0 |
+| factor 2, start 5 | 0.394 | 0.0013 | I1a | factor 2, start 1 | 0.037 | 0.358 [0.065, 0.767] | 629 |
+| factor 2, start 5 | 0.394 | 0.0013 | I1b | factor 2, start 2 | 0.027 | 0.367 [0.112, 0.815] | 2431 |
+| factor 2, start 5 | 0.394 | 0.0013 | I2 | factor 3, start 1 | 0.076 | 0.318 [0.105, 0.690] | 2068 |
+| factor 2, start 5 | 0.394 | 0.0013 | I3 | factor 3, start 1 | 0.076 | 0.318 [0.036, 0.682] | 0 |
+| factor 3, start 1 | 0.068 | 0.0008 | I0 | factor 3, start 1 | 0.076 | -0.008 [-0.011, -0.005] | 0 |
+| factor 3, start 1 | 0.068 | 0.0008 | I1a | factor 3, start 1 | 0.046 | 0.022 [-0.069, 0.052] | 699 |
+| factor 3, start 1 | 0.068 | 0.0008 | I1b | factor 2, start 5 | 0.056 | 0.011 [0.001, 0.091] | 2772 |
+| factor 3, start 1 | 0.068 | 0.0008 | I2 | factor 3, start 1 | 0.076 | -0.008 [-0.011, -0.004] | 4565 |
+| factor 3, start 1 | 0.068 | 0.0008 | I3 | factor 2, start 1 | 0.086 | -0.018 [-0.031, -0.006] | 41 |
+| factor 3, start 2 | 0.138 | 0.0015 | I0 | factor 3, start 1 | 0.076 | 0.062 [-0.009, 0.139] | 0 |
+| factor 3, start 2 | 0.138 | 0.0015 | I1a | factor 2, start 1 | 0.037 | 0.101 [0.021, 0.223] | 1228 |
+| factor 3, start 2 | 0.138 | 0.0015 | I1b | factor 2, start 2 | 0.027 | 0.111 [0.024, 0.257] | 424 |
+| factor 3, start 2 | 0.138 | 0.0015 | I2 | factor 3, start 1 | 0.076 | 0.062 [0.014, 0.141] | 2805 |
+| factor 3, start 2 | 0.138 | 0.0015 | I3 | factor 3, start 1 | 0.076 | 0.062 [-0.009, 0.139] | 0 |
+| factor 3, start 5 | 0.344 | 0.0009 | I0 | factor 3, start 1 | 0.076 | 0.268 [-0.008, 0.570] | 0 |
+| factor 3, start 5 | 0.344 | 0.0009 | I1a | factor 3, start 1 | 0.046 | 0.297 [0.048, 0.664] | 2125 |
+| factor 3, start 5 | 0.344 | 0.0009 | I1b | factor 2, start 5 | 0.056 | 0.287 [0.096, 0.691] | 3508 |
+| factor 3, start 5 | 0.344 | 0.0009 | I2 | factor 3, start 1 | 0.076 | 0.268 [0.088, 0.590] | 3601 |
+| factor 3, start 5 | 0.344 | 0.0009 | I3 | factor 2, start 1 | 0.086 | 0.258 [-0.008, 0.568] | 0 |
+
+The score alone has a mean regret of 0.0013 at 0.008 GPU-h. The cheapest U configuration that reaches it is factor 3, start 1 (0.0008) at 0.068 GPU-h. Interval of that compute [0.019, 0.144], no match in 137 resamples.
+
+#### quicktune, shrunk H-score (top-1 points)
+
+90 decisions, 30 tasks. Variants: U uninformed (random order); I0 tie-break only; I1a prune to ceil(n/2); I1b prune to ceil(n/4); I2 prior in the ranking; I3 protected pick.
+
+| variant | schedule | compute (GPU-h) | regret [95% CI] | regret in 12.34 | on the frontier |
+|---|---|---|---|---|---|
+| U | factor 2, start 1 | 0.697 | 24.60 [17.25, 32.63] | 11.15 |  |
+| U | factor 2, start 2 | 1.541 | 24.52 [16.63, 33.31] | 3.87 |  |
+| U | factor 2, start 3 | 2.364 | 21.02 [14.39, 28.37] | 2.88 |  |
+| U | factor 3, start 1 | 0.501 | 22.54 [15.94, 29.76] | 11.81 |  |
+| U | factor 3, start 2 | 1.131 | 19.88 [13.27, 27.18] | 5.58 | yes |
+| U | factor 3, start 3 | 1.681 | 20.08 [13.29, 27.52] | 3.62 |  |
+| I0 | factor 2, start 1 | 0.737 | 24.54 [17.11, 32.58] | 9.30 |  |
+| I0 | factor 2, start 2 | 1.580 | 24.52 [16.63, 33.31] | 2.51 |  |
+| I0 | factor 2, start 3 | 2.426 | 20.70 [13.98, 28.07] | 2.67 |  |
+| I0 | factor 3, start 1 | 0.543 | 22.38 [15.71, 29.60] | 11.65 |  |
+| I0 | factor 3, start 2 | 1.170 | 19.64 [12.91, 27.03] | 4.28 | yes |
+| I0 | factor 3, start 3 | 1.719 | 20.08 [13.29, 27.52] | 3.43 |  |
+| I1a | factor 2, start 1 | 0.427 | 27.87 [18.15, 38.25] | 13.17 |  |
+| I1a | factor 2, start 2 | 0.846 | 29.16 [19.24, 39.74] | 7.51 |  |
+| I1a | factor 2, start 3 | 1.265 | 24.01 [15.31, 33.63] | 5.13 |  |
+| I1a | factor 3, start 1 | 0.415 | 22.09 [13.82, 31.39] | 14.93 | yes |
+| I1a | factor 3, start 2 | 0.845 | 27.51 [17.75, 37.92] | 5.77 |  |
+| I1a | factor 3, start 3 | 1.250 | 22.81 [14.61, 31.81] | 5.12 |  |
+| I1b | factor 2, start 1 | 0.208 | 27.65 [17.66, 37.90] | 30.30 | yes |
+| I1b | factor 2, start 2 | 0.386 | 31.43 [20.45, 42.81] | 10.45 |  |
+| I1b | factor 2, start 3 | 0.561 | 25.07 [14.98, 36.09] | 7.83 |  |
+| I1b | factor 3, start 1 | 0.167 | 28.94 [18.87, 39.36] | 32.94 | yes |
+| I1b | factor 3, start 2 | 0.304 | 27.34 [17.08, 38.03] | 19.26 | yes |
+| I1b | factor 3, start 3 | 0.435 | 27.03 [16.77, 37.84] | 8.50 |  |
+| I2 | factor 2, start 1 | 0.939 | 42.36 [32.74, 51.75] | 42.73 |  |
+| I2 | factor 2, start 2 | 1.852 | 41.90 [32.74, 51.02] | 39.83 |  |
+| I2 | factor 2, start 3 | 2.862 | 42.89 [33.23, 52.59] | 40.08 |  |
+| I2 | factor 3, start 1 | 0.653 | 35.59 [25.90, 45.44] | 28.36 |  |
+| I2 | factor 3, start 2 | 1.313 | 39.91 [29.31, 50.33] | 29.48 |  |
+| I2 | factor 3, start 3 | 1.998 | 35.71 [24.77, 46.51] | 24.48 |  |
+| I3 | factor 2, start 1 | 0.761 | 24.41 [16.97, 32.41] | 9.30 |  |
+| I3 | factor 2, start 2 | 1.619 | 24.52 [16.63, 33.31] | 2.23 |  |
+| I3 | factor 2, start 3 | 2.462 | 20.70 [13.98, 28.07] | 2.67 |  |
+| I3 | factor 3, start 1 | 0.575 | 22.38 [15.71, 29.60] | 11.65 |  |
+| I3 | factor 3, start 2 | 1.225 | 19.64 [12.91, 27.03] | 3.56 |  |
+| I3 | factor 3, start 3 | 1.824 | 20.08 [13.29, 27.52] | 2.82 |  |
+
+Regret at matched compute (informed minus the U configuration at the nearest compute):
+
+| variant | schedule | compute | nearest U | its compute | difference [95% CI] |
+|---|---|---|---|---|---|
+| I0 | factor 2, start 1 | 0.737 | factor 2, start 1 | 0.697 | -0.06 [-0.46, 0.32] |
+| I0 | factor 2, start 2 | 1.580 | factor 2, start 2 | 1.541 | 0.00 [0.00, 0.00] |
+| I0 | factor 2, start 3 | 2.426 | factor 2, start 3 | 2.364 | -0.32 [-0.94, 0.00] |
+| I0 | factor 3, start 1 | 0.543 | factor 3, start 1 | 0.501 | -0.16 [-0.48, 0.00] |
+| I0 | factor 3, start 2 | 1.170 | factor 3, start 2 | 1.131 | -0.24 [-0.71, 0.00] |
+| I0 | factor 3, start 3 | 1.719 | factor 3, start 3 | 1.681 | 0.00 [0.00, 0.00] |
+| I1a | factor 2, start 1 | 0.427 | factor 3, start 1 | 0.501 | 5.33 [-3.97, 15.82] |
+| I1a | factor 2, start 2 | 0.846 | factor 2, start 1 | 0.697 | 4.56 [-4.78, 15.02] |
+| I1a | factor 2, start 3 | 1.265 | factor 3, start 2 | 1.131 | 4.13 [-1.26, 11.62] |
+| I1a | factor 3, start 1 | 0.415 | factor 3, start 1 | 0.501 | -0.44 [-8.21, 8.38] |
+| I1a | factor 3, start 2 | 0.845 | factor 2, start 1 | 0.697 | 2.92 [-7.49, 14.11] |
+| I1a | factor 3, start 3 | 1.250 | factor 3, start 2 | 1.131 | 2.93 [-2.12, 9.62] |
+| I1b | factor 2, start 1 | 0.208 | factor 3, start 1 | 0.501 | 5.11 [-3.76, 14.70] |
+| I1b | factor 2, start 2 | 0.386 | factor 3, start 1 | 0.501 | 8.89 [-1.19, 19.51] |
+| I1b | factor 2, start 3 | 0.561 | factor 3, start 1 | 0.501 | 2.53 [-7.65, 13.23] |
+| I1b | factor 3, start 1 | 0.167 | factor 3, start 1 | 0.501 | 6.40 [-1.86, 15.55] |
+| I1b | factor 3, start 2 | 0.304 | factor 3, start 1 | 0.501 | 4.80 [-4.46, 14.80] |
+| I1b | factor 3, start 3 | 0.435 | factor 3, start 1 | 0.501 | 4.50 [-4.82, 14.62] |
+| I2 | factor 2, start 1 | 0.939 | factor 3, start 2 | 1.131 | 22.48 [12.74, 32.84] |
+| I2 | factor 2, start 2 | 1.852 | factor 3, start 3 | 1.681 | 21.82 [12.66, 31.63] |
+| I2 | factor 2, start 3 | 2.862 | factor 2, start 3 | 2.364 | 21.86 [11.95, 32.41] |
+| I2 | factor 3, start 1 | 0.653 | factor 2, start 1 | 0.697 | 10.99 [0.59, 21.91] |
+| I2 | factor 3, start 2 | 1.313 | factor 3, start 2 | 1.131 | 20.04 [10.49, 30.19] |
+| I2 | factor 3, start 3 | 1.998 | factor 3, start 3 | 1.681 | 15.64 [5.38, 26.47] |
+| I3 | factor 2, start 1 | 0.761 | factor 2, start 1 | 0.697 | -0.19 [-0.61, 0.23] |
+| I3 | factor 2, start 2 | 1.619 | factor 3, start 3 | 1.681 | 4.45 [-0.31, 11.03] |
+| I3 | factor 2, start 3 | 2.462 | factor 2, start 3 | 2.364 | -0.32 [-0.94, 0.00] |
+| I3 | factor 3, start 1 | 0.575 | factor 3, start 1 | 0.501 | -0.16 [-0.48, 0.00] |
+| I3 | factor 3, start 2 | 1.225 | factor 3, start 2 | 1.131 | -0.24 [-0.71, 0.00] |
+| I3 | factor 3, start 3 | 1.824 | factor 3, start 3 | 1.681 | 0.00 [0.00, 0.00] |
+
+Compute saved at matched regret (the cheapest configuration of a variant with a mean regret at most U's; the match is redone in each of the 10,000 resamples):
+
+| U | its compute | its regret | variant | cheapest match | its compute | saving (GPU-h) [95% CI] | resamples without a match |
+|---|---|---|---|---|---|---|---|
+| factor 2, start 1 | 0.697 | 24.60 | I0 | factor 3, start 1 | 0.543 | 0.154 [-0.476, 0.196] | 3 |
+| factor 2, start 1 | 0.697 | 24.60 | I1a | factor 3, start 1 | 0.415 | 0.282 [-0.613, 0.332] | 1639 |
+| factor 2, start 1 | 0.697 | 24.60 | I1b | none | n/a | n/a [0.103, 0.591] | 5054 |
+| factor 2, start 1 | 0.697 | 24.60 | I2 | none | n/a | n/a [-1.389, 0.091] | 9705 |
+| factor 2, start 1 | 0.697 | 24.60 | I3 | factor 3, start 1 | 0.575 | 0.122 [-0.506, 0.165] | 2 |
+| factor 2, start 2 | 1.541 | 24.52 | I0 | factor 3, start 1 | 0.543 | 0.998 [0.306, 1.104] | 0 |
+| factor 2, start 2 | 1.541 | 24.52 | I1a | factor 3, start 1 | 0.415 | 1.126 [0.223, 1.250] | 1943 |
+| factor 2, start 2 | 1.541 | 24.52 | I1b | none | n/a | n/a [0.907, 1.503] | 5193 |
+| factor 2, start 2 | 1.541 | 24.52 | I2 | none | n/a | n/a [-0.526, 1.006] | 9589 |
+| factor 2, start 2 | 1.541 | 24.52 | I3 | factor 3, start 1 | 0.575 | 0.966 [0.249, 1.072] | 0 |
+| factor 2, start 3 | 2.364 | 21.02 | I0 | factor 3, start 2 | 1.170 | 1.194 [0.597, 1.938] | 0 |
+| factor 2, start 3 | 2.364 | 21.02 | I1a | none | n/a | n/a [1.043, 2.107] | 4426 |
+| factor 2, start 3 | 2.364 | 21.02 | I1b | none | n/a | n/a [1.667, 2.315] | 7601 |
+| factor 2, start 3 | 2.364 | 21.02 | I2 | none | n/a | n/a [0.300, 1.754] | 9983 |
+| factor 2, start 3 | 2.364 | 21.02 | I3 | factor 3, start 2 | 1.225 | 1.139 [0.485, 1.907] | 0 |
+| factor 3, start 1 | 0.501 | 22.54 | I0 | factor 3, start 1 | 0.543 | -0.042 [-0.047, -0.037] | 0 |
+| factor 3, start 1 | 0.501 | 22.54 | I1a | factor 3, start 1 | 0.415 | 0.087 [-0.821, 0.110] | 3046 |
+| factor 3, start 1 | 0.501 | 22.54 | I1b | none | n/a | n/a [-0.090, 0.364] | 6618 |
+| factor 3, start 1 | 0.501 | 22.54 | I2 | none | n/a | n/a [-1.586, -0.134] | 9872 |
+| factor 3, start 1 | 0.501 | 22.54 | I3 | factor 3, start 1 | 0.575 | -0.074 [-0.086, -0.063] | 0 |
+| factor 3, start 2 | 1.131 | 19.88 | I0 | factor 3, start 2 | 1.170 | -0.038 [-0.044, 0.630] | 0 |
+| factor 3, start 2 | 1.131 | 19.88 | I1a | none | n/a | n/a [-0.182, 0.786] | 6002 |
+| factor 3, start 2 | 1.131 | 19.88 | I1b | none | n/a | n/a [0.497, 1.022] | 8223 |
+| factor 3, start 2 | 1.131 | 19.88 | I2 | none | n/a | n/a n/a | 10000 |
+| factor 3, start 2 | 1.131 | 19.88 | I3 | factor 3, start 2 | 1.225 | -0.093 [-0.110, 0.598] | 0 |
+| factor 3, start 3 | 1.681 | 20.08 | I0 | factor 3, start 2 | 1.170 | 0.511 [-0.042, 1.193] | 0 |
+| factor 3, start 3 | 1.681 | 20.08 | I1a | none | n/a | n/a [0.383, 1.369] | 5797 |
+| factor 3, start 3 | 1.681 | 20.08 | I1b | none | n/a | n/a [1.020, 1.590] | 8099 |
+| factor 3, start 3 | 1.681 | 20.08 | I2 | none | n/a | n/a [-0.326, 1.025] | 9991 |
+| factor 3, start 3 | 1.681 | 20.08 | I3 | factor 3, start 2 | 1.225 | 0.456 [-0.172, 1.159] | 0 |
+
+The score alone has a mean regret of 41.01 at 0.037 GPU-h. The cheapest U configuration that reaches it is factor 3, start 1 (22.54) at 0.501 GPU-h. Interval of that compute [0.454, 0.548], no match in 0 resamples.
+
+#### quicktune, plain H-score (top-1 points)
+
+90 decisions, 30 tasks. Variants: U uninformed (random order); I0 tie-break only; I1a prune to ceil(n/2); I1b prune to ceil(n/4); I2 prior in the ranking; I3 protected pick.
+
+| variant | schedule | compute (GPU-h) | regret [95% CI] | regret in 12.34 | on the frontier |
+|---|---|---|---|---|---|
+| U | factor 2, start 1 | 0.697 | 24.60 [17.25, 32.63] |  |  |
+| U | factor 2, start 2 | 1.541 | 24.52 [16.63, 33.31] |  |  |
+| U | factor 2, start 3 | 2.364 | 21.02 [14.39, 28.37] |  |  |
+| U | factor 3, start 1 | 0.501 | 22.54 [15.94, 29.76] |  |  |
+| U | factor 3, start 2 | 1.131 | 19.88 [13.27, 27.18] |  |  |
+| U | factor 3, start 3 | 1.681 | 20.08 [13.29, 27.52] |  |  |
+| I0 | factor 2, start 1 | 0.734 | 24.38 [17.02, 32.42] |  |  |
+| I0 | factor 2, start 2 | 1.580 | 24.52 [16.63, 33.31] |  |  |
+| I0 | factor 2, start 3 | 2.422 | 20.70 [13.98, 28.07] |  |  |
+| I0 | factor 3, start 1 | 0.541 | 22.54 [15.94, 29.76] |  |  |
+| I0 | factor 3, start 2 | 1.171 | 19.96 [13.38, 27.26] |  |  |
+| I0 | factor 3, start 3 | 1.723 | 20.08 [13.29, 27.52] |  |  |
+| I1a | factor 2, start 1 | 0.451 | 27.18 [18.87, 36.33] |  |  |
+| I1a | factor 2, start 2 | 0.896 | 25.37 [16.94, 34.73] |  |  |
+| I1a | factor 2, start 3 | 1.385 | 20.32 [13.46, 27.71] |  |  |
+| I1a | factor 3, start 1 | 0.435 | 19.40 [12.95, 26.33] |  | yes |
+| I1a | factor 3, start 2 | 0.894 | 21.30 [13.61, 30.14] |  |  |
+| I1a | factor 3, start 3 | 1.331 | 21.45 [14.35, 29.30] |  |  |
+| I1b | factor 2, start 1 | 0.234 | 28.48 [20.03, 37.71] |  |  |
+| I1b | factor 2, start 2 | 0.435 | 26.39 [18.64, 34.75] |  | yes |
+| I1b | factor 2, start 3 | 0.640 | 23.77 [16.12, 31.97] |  |  |
+| I1b | factor 3, start 1 | 0.188 | 28.20 [19.96, 37.32] |  | yes |
+| I1b | factor 3, start 2 | 0.341 | 27.16 [19.43, 35.57] |  | yes |
+| I1b | factor 3, start 3 | 0.488 | 24.60 [17.44, 32.40] |  |  |
+| I2 | factor 2, start 1 | 1.016 | 26.50 [19.39, 34.11] |  |  |
+| I2 | factor 2, start 2 | 2.032 | 28.13 [21.21, 35.65] |  |  |
+| I2 | factor 2, start 3 | 3.053 | 28.93 [21.88, 36.45] |  |  |
+| I2 | factor 3, start 1 | 0.692 | 26.73 [19.53, 34.37] |  |  |
+| I2 | factor 3, start 2 | 1.367 | 27.89 [19.93, 36.47] |  |  |
+| I2 | factor 3, start 3 | 2.077 | 27.07 [19.37, 35.59] |  |  |
+| I3 | factor 2, start 1 | 0.771 | 24.04 [16.56, 32.11] |  |  |
+| I3 | factor 2, start 2 | 1.606 | 24.52 [16.63, 33.31] |  |  |
+| I3 | factor 2, start 3 | 2.439 | 20.41 [13.69, 27.83] |  |  |
+| I3 | factor 3, start 1 | 0.593 | 22.76 [16.15, 29.86] |  |  |
+| I3 | factor 3, start 2 | 1.224 | 19.79 [13.17, 27.16] |  |  |
+| I3 | factor 3, start 3 | 1.795 | 20.43 [13.69, 27.86] |  |  |
+
+Regret at matched compute (informed minus the U configuration at the nearest compute):
+
+| variant | schedule | compute | nearest U | its compute | difference [95% CI] |
+|---|---|---|---|---|---|
+| I0 | factor 2, start 1 | 0.734 | factor 2, start 1 | 0.697 | -0.22 [-0.56, 0.05] |
+| I0 | factor 2, start 2 | 1.580 | factor 2, start 2 | 1.541 | 0.00 [0.00, 0.00] |
+| I0 | factor 2, start 3 | 2.422 | factor 2, start 3 | 2.364 | -0.32 [-0.94, 0.00] |
+| I0 | factor 3, start 1 | 0.541 | factor 3, start 1 | 0.501 | -0.00 [-0.00, 0.00] |
+| I0 | factor 3, start 2 | 1.171 | factor 3, start 2 | 1.131 | 0.08 [0.00, 0.25] |
+| I0 | factor 3, start 3 | 1.723 | factor 3, start 3 | 1.681 | 0.00 [0.00, 0.00] |
+| I1a | factor 2, start 1 | 0.451 | factor 3, start 1 | 0.501 | 4.64 [-3.31, 13.43] |
+| I1a | factor 2, start 2 | 0.896 | factor 2, start 1 | 0.697 | 0.77 [-6.46, 8.81] |
+| I1a | factor 2, start 3 | 1.385 | factor 2, start 2 | 1.541 | -4.20 [-11.05, 0.95] |
+| I1a | factor 3, start 1 | 0.435 | factor 3, start 1 | 0.501 | -3.14 [-9.40, 2.96] |
+| I1a | factor 3, start 2 | 0.894 | factor 2, start 1 | 0.697 | -3.30 [-10.80, 4.64] |
+| I1a | factor 3, start 3 | 1.331 | factor 3, start 2 | 1.131 | 1.58 [-1.83, 5.67] |
+| I1b | factor 2, start 1 | 0.234 | factor 3, start 1 | 0.501 | 5.94 [-2.47, 15.01] |
+| I1b | factor 2, start 2 | 0.435 | factor 3, start 1 | 0.501 | 3.85 [-3.57, 11.29] |
+| I1b | factor 2, start 3 | 0.640 | factor 2, start 1 | 0.697 | -0.83 [-10.31, 8.31] |
+| I1b | factor 3, start 1 | 0.188 | factor 3, start 1 | 0.501 | 5.66 [-2.36, 14.60] |
+| I1b | factor 3, start 2 | 0.341 | factor 3, start 1 | 0.501 | 4.63 [-3.10, 12.96] |
+| I1b | factor 3, start 3 | 0.488 | factor 3, start 1 | 0.501 | 2.06 [-4.95, 9.04] |
+| I2 | factor 2, start 1 | 1.016 | factor 3, start 2 | 1.131 | 6.62 [-0.84, 14.22] |
+| I2 | factor 2, start 2 | 2.032 | factor 2, start 3 | 2.364 | 7.11 [-0.31, 14.65] |
+| I2 | factor 2, start 3 | 3.053 | factor 2, start 3 | 2.364 | 7.91 [0.15, 15.66] |
+| I2 | factor 3, start 1 | 0.692 | factor 2, start 1 | 0.697 | 2.13 [-6.56, 10.58] |
+| I2 | factor 3, start 2 | 1.367 | factor 2, start 2 | 1.541 | 3.37 [-6.31, 12.93] |
+| I2 | factor 3, start 3 | 2.077 | factor 2, start 3 | 2.364 | 6.05 [-1.90, 13.72] |
+| I3 | factor 2, start 1 | 0.771 | factor 2, start 1 | 0.697 | -0.56 [-1.40, 0.00] |
+| I3 | factor 2, start 2 | 1.606 | factor 2, start 2 | 1.541 | 0.00 [0.00, 0.00] |
+| I3 | factor 2, start 3 | 2.439 | factor 2, start 3 | 2.364 | -0.61 [-1.49, 0.00] |
+| I3 | factor 3, start 1 | 0.593 | factor 3, start 1 | 0.501 | 0.22 [-2.00, 3.43] |
+| I3 | factor 3, start 2 | 1.224 | factor 3, start 2 | 1.131 | -0.09 [-0.52, 0.25] |
+| I3 | factor 3, start 3 | 1.795 | factor 3, start 3 | 1.681 | 0.36 [0.00, 1.04] |
+
+Compute saved at matched regret (the cheapest configuration of a variant with a mean regret at most U's; the match is redone in each of the 10,000 resamples):
+
+| U | its compute | its regret | variant | cheapest match | its compute | saving (GPU-h) [95% CI] | resamples without a match |
+|---|---|---|---|---|---|---|---|
+| factor 2, start 1 | 0.697 | 24.60 | I0 | factor 3, start 1 | 0.541 | 0.156 [-0.048, 0.197] | 0 |
+| factor 2, start 1 | 0.697 | 24.60 | I1a | factor 3, start 1 | 0.435 | 0.261 [-0.642, 0.315] | 27 |
+| factor 2, start 1 | 0.697 | 24.60 | I1b | factor 2, start 3 | 0.640 | 0.057 [0.033, 0.561] | 4084 |
+| factor 2, start 1 | 0.697 | 24.60 | I2 | none | n/a | n/a [-1.427, 0.063] | 5700 |
+| factor 2, start 1 | 0.697 | 24.60 | I3 | factor 3, start 1 | 0.593 | 0.104 [-0.087, 0.148] | 0 |
+| factor 2, start 2 | 1.541 | 24.52 | I0 | factor 3, start 1 | 0.541 | 1.000 [0.285, 1.104] | 0 |
+| factor 2, start 2 | 1.541 | 24.52 | I1a | factor 3, start 1 | 0.435 | 1.105 [0.241, 1.226] | 41 |
+| factor 2, start 2 | 1.541 | 24.52 | I1b | factor 2, start 3 | 0.640 | 0.901 [0.844, 1.456] | 4042 |
+| factor 2, start 2 | 1.541 | 24.52 | I2 | none | n/a | n/a [-0.591, 0.957] | 5725 |
+| factor 2, start 2 | 1.541 | 24.52 | I3 | factor 3, start 1 | 0.593 | 0.948 [0.243, 1.051] | 0 |
+| factor 2, start 3 | 2.364 | 21.02 | I0 | factor 3, start 2 | 1.171 | 1.192 [0.569, 1.937] | 0 |
+| factor 2, start 3 | 2.364 | 21.02 | I1a | factor 3, start 1 | 0.435 | 1.928 [0.925, 2.088] | 655 |
+| factor 2, start 3 | 2.364 | 21.02 | I1b | none | n/a | n/a [1.613, 2.262] | 7496 |
+| factor 2, start 3 | 2.364 | 21.02 | I2 | none | n/a | n/a [0.244, 1.782] | 8787 |
+| factor 2, start 3 | 2.364 | 21.02 | I3 | factor 3, start 2 | 1.224 | 1.139 [-0.077, 1.871] | 0 |
+| factor 3, start 1 | 0.501 | 22.54 | I0 | factor 3, start 1 | 0.541 | -0.040 [-0.045, -0.036] | 0 |
+| factor 3, start 1 | 0.501 | 22.54 | I1a | factor 3, start 1 | 0.435 | 0.066 [-0.861, 0.091] | 345 |
+| factor 3, start 1 | 0.501 | 22.54 | I1b | none | n/a | n/a [-0.162, 0.335] | 5985 |
+| factor 3, start 1 | 0.501 | 22.54 | I2 | none | n/a | n/a [-1.637, -0.171] | 7659 |
+| factor 3, start 1 | 0.501 | 22.54 | I3 | factor 3, start 2 | 1.224 | -0.723 [-1.279, -0.073] | 1455 |
+| factor 3, start 2 | 1.131 | 19.88 | I0 | none | n/a | n/a [-0.657, 0.638] | 2817 |
+| factor 3, start 2 | 1.131 | 19.88 | I1a | factor 3, start 1 | 0.435 | 0.696 [-0.286, 0.768] | 2059 |
+| factor 3, start 2 | 1.131 | 19.88 | I1b | none | n/a | n/a [0.426, 0.980] | 8454 |
+| factor 3, start 2 | 1.131 | 19.88 | I2 | none | n/a | n/a [-0.965, 0.499] | 9294 |
+| factor 3, start 2 | 1.131 | 19.88 | I3 | factor 3, start 2 | 1.224 | -0.093 [-0.722, 0.569] | 1644 |
+| factor 3, start 3 | 1.681 | 20.08 | I0 | factor 3, start 2 | 1.171 | 0.510 [-0.046, 1.192] | 0 |
+| factor 3, start 3 | 1.681 | 20.08 | I1a | factor 3, start 1 | 0.435 | 1.246 [0.264, 1.346] | 1938 |
+| factor 3, start 3 | 1.681 | 20.08 | I1b | none | n/a | n/a [0.941, 1.540] | 8184 |
+| factor 3, start 3 | 1.681 | 20.08 | I2 | none | n/a | n/a [-0.426, 1.060] | 9212 |
+| factor 3, start 3 | 1.681 | 20.08 | I3 | factor 3, start 2 | 1.224 | 0.457 [-0.793, 1.132] | 2130 |
+
+The score alone has a mean regret of 28.10 at 0.037 GPU-h. The cheapest U configuration that reaches it is factor 3, start 1 (22.54) at 0.501 GPU-h. Interval of that compute [0.456, 1.160], no match in 69 resamples.
+
+#### quicktune, regularized H-score (top-1 points)
+
+90 decisions, 30 tasks. Variants: U uninformed (random order); I0 tie-break only; I1a prune to ceil(n/2); I1b prune to ceil(n/4); I2 prior in the ranking; I3 protected pick.
+
+| variant | schedule | compute (GPU-h) | regret [95% CI] | regret in 12.34 | on the frontier |
+|---|---|---|---|---|---|
+| U | factor 2, start 1 | 0.697 | 24.60 [17.25, 32.63] |  |  |
+| U | factor 2, start 2 | 1.541 | 24.52 [16.63, 33.31] |  |  |
+| U | factor 2, start 3 | 2.364 | 21.02 [14.39, 28.37] |  |  |
+| U | factor 3, start 1 | 0.501 | 22.54 [15.94, 29.76] |  |  |
+| U | factor 3, start 2 | 1.131 | 19.88 [13.27, 27.18] |  | yes |
+| U | factor 3, start 3 | 1.681 | 20.08 [13.29, 27.52] |  |  |
+| I0 | factor 2, start 1 | 0.737 | 24.54 [17.11, 32.58] |  |  |
+| I0 | factor 2, start 2 | 1.580 | 24.52 [16.63, 33.31] |  |  |
+| I0 | factor 2, start 3 | 2.426 | 20.70 [13.98, 28.07] |  |  |
+| I0 | factor 3, start 1 | 0.543 | 22.38 [15.71, 29.60] |  |  |
+| I0 | factor 3, start 2 | 1.173 | 19.64 [12.91, 27.03] |  | yes |
+| I0 | factor 3, start 3 | 1.720 | 20.08 [13.29, 27.52] |  |  |
+| I1a | factor 2, start 1 | 0.432 | 25.42 [16.32, 35.38] |  |  |
+| I1a | factor 2, start 2 | 0.858 | 26.60 [17.22, 36.75] |  |  |
+| I1a | factor 2, start 3 | 1.293 | 21.45 [13.56, 30.07] |  |  |
+| I1a | factor 3, start 1 | 0.420 | 19.96 [12.44, 28.46] |  | yes |
+| I1a | factor 3, start 2 | 0.867 | 24.95 [15.86, 34.81] |  |  |
+| I1a | factor 3, start 3 | 1.265 | 23.28 [15.07, 32.44] |  |  |
+| I1b | factor 2, start 1 | 0.209 | 29.90 [19.60, 40.27] |  |  |
+| I1b | factor 2, start 2 | 0.397 | 30.29 [19.60, 41.28] |  |  |
+| I1b | factor 2, start 3 | 0.579 | 24.51 [14.63, 35.29] |  |  |
+| I1b | factor 3, start 1 | 0.171 | 29.15 [18.81, 39.67] |  | yes |
+| I1b | factor 3, start 2 | 0.310 | 31.31 [20.90, 42.09] |  |  |
+| I1b | factor 3, start 3 | 0.445 | 27.27 [17.46, 37.74] |  |  |
+| I2 | factor 2, start 1 | 0.950 | 38.63 [29.31, 48.26] |  |  |
+| I2 | factor 2, start 2 | 1.910 | 37.24 [27.90, 46.84] |  |  |
+| I2 | factor 2, start 3 | 2.873 | 44.05 [34.39, 54.12] |  |  |
+| I2 | factor 3, start 1 | 0.663 | 38.94 [29.52, 48.50] |  |  |
+| I2 | factor 3, start 2 | 1.311 | 39.97 [30.00, 49.87] |  |  |
+| I2 | factor 3, start 3 | 1.982 | 37.53 [27.06, 47.73] |  |  |
+| I3 | factor 2, start 1 | 0.761 | 24.41 [16.97, 32.41] |  |  |
+| I3 | factor 2, start 2 | 1.616 | 24.52 [16.63, 33.31] |  |  |
+| I3 | factor 2, start 3 | 2.469 | 20.70 [13.98, 28.07] |  |  |
+| I3 | factor 3, start 1 | 0.579 | 22.09 [15.47, 29.37] |  |  |
+| I3 | factor 3, start 2 | 1.247 | 19.64 [12.91, 27.03] |  |  |
+| I3 | factor 3, start 3 | 1.868 | 20.03 [13.24, 27.48] |  |  |
+
+Regret at matched compute (informed minus the U configuration at the nearest compute):
+
+| variant | schedule | compute | nearest U | its compute | difference [95% CI] |
+|---|---|---|---|---|---|
+| I0 | factor 2, start 1 | 0.737 | factor 2, start 1 | 0.697 | -0.06 [-0.46, 0.32] |
+| I0 | factor 2, start 2 | 1.580 | factor 2, start 2 | 1.541 | 0.00 [0.00, 0.00] |
+| I0 | factor 2, start 3 | 2.426 | factor 2, start 3 | 2.364 | -0.32 [-0.94, 0.00] |
+| I0 | factor 3, start 1 | 0.543 | factor 3, start 1 | 0.501 | -0.16 [-0.48, 0.00] |
+| I0 | factor 3, start 2 | 1.173 | factor 3, start 2 | 1.131 | -0.24 [-0.71, 0.00] |
+| I0 | factor 3, start 3 | 1.720 | factor 3, start 3 | 1.681 | 0.00 [0.00, 0.00] |
+| I1a | factor 2, start 1 | 0.432 | factor 3, start 1 | 0.501 | 2.88 [-5.54, 12.16] |
+| I1a | factor 2, start 2 | 0.858 | factor 2, start 1 | 0.697 | 2.00 [-6.12, 11.03] |
+| I1a | factor 2, start 3 | 1.293 | factor 3, start 2 | 1.131 | 1.57 [-1.79, 6.65] |
+| I1a | factor 3, start 1 | 0.420 | factor 3, start 1 | 0.501 | -2.58 [-9.19, 4.42] |
+| I1a | factor 3, start 2 | 0.867 | factor 2, start 1 | 0.697 | 0.35 [-9.00, 9.97] |
+| I1a | factor 3, start 3 | 1.265 | factor 3, start 2 | 1.131 | 3.40 [-1.74, 10.05] |
+| I1b | factor 2, start 1 | 0.209 | factor 3, start 1 | 0.501 | 7.36 [-1.59, 16.70] |
+| I1b | factor 2, start 2 | 0.397 | factor 3, start 1 | 0.501 | 7.76 [-2.10, 18.14] |
+| I1b | factor 2, start 3 | 0.579 | factor 3, start 1 | 0.501 | 1.97 [-8.00, 12.47] |
+| I1b | factor 3, start 1 | 0.171 | factor 3, start 1 | 0.501 | 6.61 [-2.31, 16.22] |
+| I1b | factor 3, start 2 | 0.310 | factor 3, start 1 | 0.501 | 8.77 [-1.05, 19.08] |
+| I1b | factor 3, start 3 | 0.445 | factor 3, start 1 | 0.501 | 4.74 [-3.95, 14.03] |
+| I2 | factor 2, start 1 | 0.950 | factor 3, start 2 | 1.131 | 18.76 [10.26, 27.79] |
+| I2 | factor 2, start 2 | 1.910 | factor 3, start 3 | 1.681 | 17.17 [8.62, 26.33] |
+| I2 | factor 2, start 3 | 2.873 | factor 2, start 3 | 2.364 | 23.03 [12.65, 34.06] |
+| I2 | factor 3, start 1 | 0.663 | factor 2, start 1 | 0.697 | 14.34 [3.94, 24.78] |
+| I2 | factor 3, start 2 | 1.311 | factor 3, start 2 | 1.131 | 20.09 [11.06, 29.56] |
+| I2 | factor 3, start 3 | 1.982 | factor 3, start 3 | 1.681 | 17.46 [8.72, 26.79] |
+| I3 | factor 2, start 1 | 0.761 | factor 2, start 1 | 0.697 | -0.19 [-0.61, 0.23] |
+| I3 | factor 2, start 2 | 1.616 | factor 3, start 3 | 1.681 | 4.45 [-0.31, 11.03] |
+| I3 | factor 2, start 3 | 2.469 | factor 2, start 3 | 2.364 | -0.32 [-0.94, 0.00] |
+| I3 | factor 3, start 1 | 0.579 | factor 3, start 1 | 0.501 | -0.44 [-1.17, 0.00] |
+| I3 | factor 3, start 2 | 1.247 | factor 3, start 2 | 1.131 | -0.24 [-0.71, 0.00] |
+| I3 | factor 3, start 3 | 1.868 | factor 3, start 3 | 1.681 | -0.04 [-0.13, 0.00] |
+
+Compute saved at matched regret (the cheapest configuration of a variant with a mean regret at most U's; the match is redone in each of the 10,000 resamples):
+
+| U | its compute | its regret | variant | cheapest match | its compute | saving (GPU-h) [95% CI] | resamples without a match |
+|---|---|---|---|---|---|---|---|
+| factor 2, start 1 | 0.697 | 24.60 | I0 | factor 3, start 1 | 0.543 | 0.154 [-0.481, 0.196] | 3 |
+| factor 2, start 1 | 0.697 | 24.60 | I1a | factor 3, start 1 | 0.420 | 0.277 [-0.128, 0.328] | 820 |
+| factor 2, start 1 | 0.697 | 24.60 | I1b | factor 2, start 3 | 0.579 | 0.118 [0.078, 0.577] | 4571 |
+| factor 2, start 1 | 0.697 | 24.60 | I2 | none | n/a | n/a [-1.319, 0.063] | 9917 |
+| factor 2, start 1 | 0.697 | 24.60 | I3 | factor 3, start 1 | 0.579 | 0.118 [-0.500, 0.164] | 2 |
+| factor 2, start 2 | 1.541 | 24.52 | I0 | factor 3, start 1 | 0.543 | 0.998 [0.303, 1.104] | 0 |
+| factor 2, start 2 | 1.541 | 24.52 | I1a | factor 3, start 1 | 0.420 | 1.121 [0.600, 1.244] | 1042 |
+| factor 2, start 2 | 1.541 | 24.52 | I1b | factor 2, start 3 | 0.579 | 0.962 [0.880, 1.480] | 4722 |
+| factor 2, start 2 | 1.541 | 24.52 | I2 | none | n/a | n/a [-0.553, 0.933] | 9934 |
+| factor 2, start 2 | 1.541 | 24.52 | I3 | factor 3, start 1 | 0.579 | 0.962 [0.228, 1.069] | 0 |
+| factor 2, start 3 | 2.364 | 21.02 | I0 | factor 3, start 2 | 1.173 | 1.190 [0.595, 1.938] | 0 |
+| factor 2, start 3 | 2.364 | 21.02 | I1a | factor 3, start 1 | 0.420 | 1.943 [1.055, 2.115] | 2779 |
+| factor 2, start 3 | 2.364 | 21.02 | I1b | none | n/a | n/a [1.656, 2.302] | 7148 |
+| factor 2, start 3 | 2.364 | 21.02 | I2 | none | n/a | n/a n/a | 10000 |
+| factor 2, start 3 | 2.364 | 21.02 | I3 | factor 3, start 2 | 1.247 | 1.117 [0.454, 1.907] | 0 |
+| factor 3, start 1 | 0.501 | 22.54 | I0 | factor 3, start 1 | 0.543 | -0.042 [-0.047, -0.037] | 0 |
+| factor 3, start 1 | 0.501 | 22.54 | I1a | factor 3, start 1 | 0.420 | 0.081 [-0.763, 0.105] | 1751 |
+| factor 3, start 1 | 0.501 | 22.54 | I1b | none | n/a | n/a [-0.111, 0.363] | 6174 |
+| factor 3, start 1 | 0.501 | 22.54 | I2 | none | n/a | n/a [-1.516, -0.152] | 9972 |
+| factor 3, start 1 | 0.501 | 22.54 | I3 | factor 3, start 1 | 0.579 | -0.078 [-0.091, -0.065] | 0 |
+| factor 3, start 2 | 1.131 | 19.88 | I0 | factor 3, start 2 | 1.173 | -0.042 [-0.048, 0.630] | 0 |
+| factor 3, start 2 | 1.131 | 19.88 | I1a | none | n/a | n/a [-0.192, 0.785] | 4203 |
+| factor 3, start 2 | 1.131 | 19.88 | I1b | none | n/a | n/a [0.477, 0.996] | 7933 |
+| factor 3, start 2 | 1.131 | 19.88 | I2 | none | n/a | n/a n/a | 10000 |
+| factor 3, start 2 | 1.131 | 19.88 | I3 | factor 3, start 2 | 1.247 | -0.115 [-0.135, 0.596] | 0 |
+| factor 3, start 3 | 1.681 | 20.08 | I0 | factor 3, start 2 | 1.173 | 0.508 [-0.043, 1.193] | 0 |
+| factor 3, start 3 | 1.681 | 20.08 | I1a | factor 3, start 1 | 0.420 | 1.261 [0.370, 1.374] | 4006 |
+| factor 3, start 3 | 1.681 | 20.08 | I1b | none | n/a | n/a [1.002, 1.577] | 7798 |
+| factor 3, start 3 | 1.681 | 20.08 | I2 | none | n/a | n/a n/a | 10000 |
+| factor 3, start 3 | 1.681 | 20.08 | I3 | factor 3, start 2 | 1.247 | 0.434 [-0.220, 1.161] | 0 |
+
+The score alone has a mean regret of 39.75 at 0.037 GPU-h. The cheapest U configuration that reaches it is factor 3, start 1 (22.54) at 0.501 GPU-h. Interval of that compute [0.454, 0.549], no match in 0 resamples.
+
+#### quicktune: scoring cost ratios
+
+Seconds on Quick-Tune's hardware for one second on the H200. Counts of configurations by the interval of the regret difference at matched compute.
+
+| score | ratio | variant | below zero | includes zero | above zero |
+|---|---|---|---|---|---|
+| shrunk H-score | 0 | I0 | 0 | 6 | 0 |
+| shrunk H-score | 0 | I1a | 0 | 6 | 0 |
+| shrunk H-score | 0 | I1b | 0 | 6 | 0 |
+| shrunk H-score | 0 | I2 | 0 | 0 | 6 |
+| shrunk H-score | 0 | I3 | 0 | 6 | 0 |
+| shrunk H-score | 0.5 | I0 | 0 | 6 | 0 |
+| shrunk H-score | 0.5 | I1a | 0 | 6 | 0 |
+| shrunk H-score | 0.5 | I1b | 0 | 6 | 0 |
+| shrunk H-score | 0.5 | I2 | 0 | 0 | 6 |
+| shrunk H-score | 0.5 | I3 | 0 | 6 | 0 |
+| shrunk H-score | 1 | I0 | 0 | 6 | 0 |
+| shrunk H-score | 1 | I1a | 0 | 6 | 0 |
+| shrunk H-score | 1 | I1b | 0 | 6 | 0 |
+| shrunk H-score | 1 | I2 | 0 | 0 | 6 |
+| shrunk H-score | 1 | I3 | 0 | 6 | 0 |
+| shrunk H-score | 2 | I0 | 0 | 6 | 0 |
+| shrunk H-score | 2 | I1a | 0 | 6 | 0 |
+| shrunk H-score | 2 | I1b | 0 | 6 | 0 |
+| shrunk H-score | 2 | I2 | 0 | 0 | 6 |
+| shrunk H-score | 2 | I3 | 0 | 6 | 0 |
+| shrunk H-score | 4 | I0 | 0 | 6 | 0 |
+| shrunk H-score | 4 | I1a | 0 | 5 | 1 |
+| shrunk H-score | 4 | I1b | 0 | 6 | 0 |
+| shrunk H-score | 4 | I2 | 0 | 0 | 6 |
+| shrunk H-score | 4 | I3 | 0 | 6 | 0 |
+| shrunk H-score | 8 | I0 | 1 | 5 | 0 |
+| shrunk H-score | 8 | I1a | 0 | 5 | 1 |
+| shrunk H-score | 8 | I1b | 0 | 6 | 0 |
+| shrunk H-score | 8 | I2 | 0 | 0 | 6 |
+| shrunk H-score | 8 | I3 | 1 | 5 | 0 |
+| plain H-score | 0 | I0 | 0 | 6 | 0 |
+| plain H-score | 0 | I1a | 0 | 6 | 0 |
+| plain H-score | 0 | I1b | 0 | 6 | 0 |
+| plain H-score | 0 | I2 | 0 | 4 | 2 |
+| plain H-score | 0 | I3 | 0 | 6 | 0 |
+| plain H-score | 0.5 | I0 | 0 | 6 | 0 |
+| plain H-score | 0.5 | I1a | 0 | 6 | 0 |
+| plain H-score | 0.5 | I1b | 0 | 6 | 0 |
+| plain H-score | 0.5 | I2 | 0 | 4 | 2 |
+| plain H-score | 0.5 | I3 | 0 | 6 | 0 |
+| plain H-score | 1 | I0 | 0 | 6 | 0 |
+| plain H-score | 1 | I1a | 0 | 6 | 0 |
+| plain H-score | 1 | I1b | 0 | 6 | 0 |
+| plain H-score | 1 | I2 | 0 | 5 | 1 |
+| plain H-score | 1 | I3 | 0 | 6 | 0 |
+| plain H-score | 2 | I0 | 0 | 6 | 0 |
+| plain H-score | 2 | I1a | 0 | 6 | 0 |
+| plain H-score | 2 | I1b | 0 | 6 | 0 |
+| plain H-score | 2 | I2 | 0 | 5 | 1 |
+| plain H-score | 2 | I3 | 0 | 6 | 0 |
+| plain H-score | 4 | I0 | 0 | 6 | 0 |
+| plain H-score | 4 | I1a | 0 | 6 | 0 |
+| plain H-score | 4 | I1b | 0 | 6 | 0 |
+| plain H-score | 4 | I2 | 0 | 5 | 1 |
+| plain H-score | 4 | I3 | 0 | 6 | 0 |
+| plain H-score | 8 | I0 | 0 | 6 | 0 |
+| plain H-score | 8 | I1a | 0 | 6 | 0 |
+| plain H-score | 8 | I1b | 0 | 6 | 0 |
+| plain H-score | 8 | I2 | 0 | 5 | 1 |
+| plain H-score | 8 | I3 | 1 | 5 | 0 |
+| regularized H-score | 0 | I0 | 0 | 6 | 0 |
+| regularized H-score | 0 | I1a | 0 | 6 | 0 |
+| regularized H-score | 0 | I1b | 0 | 6 | 0 |
+| regularized H-score | 0 | I2 | 0 | 0 | 6 |
+| regularized H-score | 0 | I3 | 0 | 6 | 0 |
+| regularized H-score | 0.5 | I0 | 0 | 6 | 0 |
+| regularized H-score | 0.5 | I1a | 0 | 6 | 0 |
+| regularized H-score | 0.5 | I1b | 0 | 6 | 0 |
+| regularized H-score | 0.5 | I2 | 0 | 0 | 6 |
+| regularized H-score | 0.5 | I3 | 0 | 6 | 0 |
+| regularized H-score | 1 | I0 | 0 | 6 | 0 |
+| regularized H-score | 1 | I1a | 0 | 6 | 0 |
+| regularized H-score | 1 | I1b | 0 | 6 | 0 |
+| regularized H-score | 1 | I2 | 0 | 0 | 6 |
+| regularized H-score | 1 | I3 | 0 | 6 | 0 |
+| regularized H-score | 2 | I0 | 0 | 6 | 0 |
+| regularized H-score | 2 | I1a | 0 | 6 | 0 |
+| regularized H-score | 2 | I1b | 0 | 6 | 0 |
+| regularized H-score | 2 | I2 | 0 | 0 | 6 |
+| regularized H-score | 2 | I3 | 0 | 6 | 0 |
+| regularized H-score | 4 | I0 | 0 | 6 | 0 |
+| regularized H-score | 4 | I1a | 0 | 6 | 0 |
+| regularized H-score | 4 | I1b | 0 | 6 | 0 |
+| regularized H-score | 4 | I2 | 0 | 0 | 6 |
+| regularized H-score | 4 | I3 | 1 | 5 | 0 |
+| regularized H-score | 8 | I0 | 1 | 5 | 0 |
+| regularized H-score | 8 | I1a | 0 | 6 | 0 |
+| regularized H-score | 8 | I1b | 0 | 6 | 0 |
+| regularized H-score | 8 | I2 | 0 | 0 | 6 |
+| regularized H-score | 8 | I3 | 1 | 5 | 0 |
+
+#### quicktune: 20 more random splits
+
+Regret difference at matched compute.
+
+| score | variant | schedule | lowest | median | highest | splits below zero |
+|---|---|---|---|---|---|---|
+| shrunk H-score | I0 | factor 2, start 1 | -2.44 | -0.03 | 0.61 | 10/20 |
+| shrunk H-score | I0 | factor 2, start 2 | -1.49 | 0.00 | 1.60 | 9/20 |
+| shrunk H-score | I0 | factor 2, start 3 | -1.04 | 0.00 | 1.30 | 7/20 |
+| shrunk H-score | I0 | factor 3, start 1 | -2.35 | -0.07 | 1.01 | 11/20 |
+| shrunk H-score | I0 | factor 3, start 2 | -0.34 | 0.00 | 0.34 | 5/20 |
+| shrunk H-score | I0 | factor 3, start 3 | -0.49 | 0.00 | 1.34 | 4/20 |
+| shrunk H-score | I1a | factor 2, start 1 | -7.84 | -1.49 | 3.18 | 14/20 |
+| shrunk H-score | I1a | factor 2, start 2 | -8.65 | -3.83 | 2.36 | 18/20 |
+| shrunk H-score | I1a | factor 2, start 3 | -7.40 | -2.38 | 1.68 | 18/20 |
+| shrunk H-score | I1a | factor 3, start 1 | -8.76 | -1.83 | 4.40 | 13/20 |
+| shrunk H-score | I1a | factor 3, start 2 | -7.02 | -2.87 | 3.45 | 15/20 |
+| shrunk H-score | I1a | factor 3, start 3 | -10.32 | -2.43 | 4.36 | 16/20 |
+| shrunk H-score | I1b | factor 2, start 1 | -3.97 | 2.75 | 8.91 | 5/20 |
+| shrunk H-score | I1b | factor 2, start 2 | -5.97 | 0.13 | 8.07 | 10/20 |
+| shrunk H-score | I1b | factor 2, start 3 | -6.23 | 0.86 | 7.74 | 9/20 |
+| shrunk H-score | I1b | factor 3, start 1 | -1.83 | 5.80 | 12.74 | 1/20 |
+| shrunk H-score | I1b | factor 3, start 2 | -4.51 | 1.95 | 7.88 | 8/20 |
+| shrunk H-score | I1b | factor 3, start 3 | -8.59 | -0.23 | 6.35 | 11/20 |
+| shrunk H-score | I2 | factor 2, start 1 | 6.30 | 16.83 | 22.18 | 0/20 |
+| shrunk H-score | I2 | factor 2, start 2 | 9.80 | 16.86 | 23.80 | 0/20 |
+| shrunk H-score | I2 | factor 2, start 3 | 11.60 | 17.35 | 23.39 | 0/20 |
+| shrunk H-score | I2 | factor 3, start 1 | 5.33 | 10.68 | 18.81 | 0/20 |
+| shrunk H-score | I2 | factor 3, start 2 | 0.12 | 11.35 | 18.62 | 0/20 |
+| shrunk H-score | I2 | factor 3, start 3 | -0.57 | 11.89 | 18.96 | 1/20 |
+| shrunk H-score | I3 | factor 2, start 1 | -2.44 | 0.00 | 1.31 | 9/20 |
+| shrunk H-score | I3 | factor 2, start 2 | -6.11 | -0.68 | 2.11 | 14/20 |
+| shrunk H-score | I3 | factor 2, start 3 | -2.64 | 0.00 | 1.30 | 8/20 |
+| shrunk H-score | I3 | factor 3, start 1 | -2.76 | -0.06 | 0.72 | 10/20 |
+| shrunk H-score | I3 | factor 3, start 2 | -2.21 | -0.05 | 1.38 | 11/20 |
+| shrunk H-score | I3 | factor 3, start 3 | -1.11 | 0.00 | 1.34 | 5/20 |
+| plain H-score | I0 | factor 2, start 1 | -1.88 | 0.00 | 0.61 | 9/20 |
+| plain H-score | I0 | factor 2, start 2 | -1.49 | 0.00 | 1.60 | 8/20 |
+| plain H-score | I0 | factor 2, start 3 | -0.23 | 0.00 | 1.30 | 8/20 |
+| plain H-score | I0 | factor 3, start 1 | -0.88 | -0.04 | 1.01 | 12/20 |
+| plain H-score | I0 | factor 3, start 2 | -0.34 | 0.00 | 0.34 | 5/20 |
+| plain H-score | I0 | factor 3, start 3 | -0.49 | 0.00 | 1.34 | 3/20 |
+| plain H-score | I1a | factor 2, start 1 | -9.30 | -2.38 | 4.01 | 15/20 |
+| plain H-score | I1a | factor 2, start 2 | -9.72 | -3.10 | 2.53 | 17/20 |
+| plain H-score | I1a | factor 2, start 3 | -9.74 | -1.94 | 4.69 | 14/20 |
+| plain H-score | I1a | factor 3, start 1 | -7.12 | -2.26 | 5.99 | 15/20 |
+| plain H-score | I1a | factor 3, start 2 | -9.57 | -2.80 | 3.50 | 17/20 |
+| plain H-score | I1a | factor 3, start 3 | -10.47 | -2.20 | 5.44 | 17/20 |
+| plain H-score | I1b | factor 2, start 1 | -6.61 | 1.20 | 6.99 | 8/20 |
+| plain H-score | I1b | factor 2, start 2 | -12.38 | -2.84 | 4.76 | 14/20 |
+| plain H-score | I1b | factor 2, start 3 | -7.25 | -3.12 | 3.00 | 17/20 |
+| plain H-score | I1b | factor 3, start 1 | -3.00 | 2.51 | 11.25 | 6/20 |
+| plain H-score | I1b | factor 3, start 2 | -7.69 | -1.07 | 6.28 | 13/20 |
+| plain H-score | I1b | factor 3, start 3 | -10.19 | -3.26 | 3.73 | 17/20 |
+| plain H-score | I2 | factor 2, start 1 | -1.60 | 5.68 | 9.68 | 1/20 |
+| plain H-score | I2 | factor 2, start 2 | -2.77 | 5.80 | 9.67 | 3/20 |
+| plain H-score | I2 | factor 2, start 3 | -1.96 | 6.41 | 8.71 | 1/20 |
+| plain H-score | I2 | factor 3, start 1 | -8.03 | 2.23 | 9.80 | 6/20 |
+| plain H-score | I2 | factor 3, start 2 | -2.66 | 1.87 | 7.12 | 6/20 |
+| plain H-score | I2 | factor 3, start 3 | -8.03 | 3.44 | 8.64 | 3/20 |
+| plain H-score | I3 | factor 2, start 1 | -2.75 | -0.57 | 1.22 | 14/20 |
+| plain H-score | I3 | factor 2, start 2 | -5.77 | -0.03 | 2.11 | 11/20 |
+| plain H-score | I3 | factor 2, start 3 | -1.02 | 0.00 | 1.32 | 7/20 |
+| plain H-score | I3 | factor 3, start 1 | -2.85 | -0.75 | 0.92 | 16/20 |
+| plain H-score | I3 | factor 3, start 2 | -2.64 | 0.00 | 0.56 | 8/20 |
+| plain H-score | I3 | factor 3, start 3 | -0.53 | 0.00 | 1.34 | 7/20 |
+| regularized H-score | I0 | factor 2, start 1 | -2.44 | 0.00 | 0.61 | 9/20 |
+| regularized H-score | I0 | factor 2, start 2 | -1.49 | -0.02 | 1.60 | 10/20 |
+| regularized H-score | I0 | factor 2, start 3 | -1.56 | -0.01 | 0.53 | 10/20 |
+| regularized H-score | I0 | factor 3, start 1 | -2.35 | -0.07 | 1.01 | 11/20 |
+| regularized H-score | I0 | factor 3, start 2 | -0.34 | 0.00 | 0.34 | 4/20 |
+| regularized H-score | I0 | factor 3, start 3 | -0.49 | 0.00 | 1.34 | 3/20 |
+| regularized H-score | I1a | factor 2, start 1 | -7.11 | -1.53 | 3.97 | 14/20 |
+| regularized H-score | I1a | factor 2, start 2 | -9.54 | -3.20 | 0.31 | 19/20 |
+| regularized H-score | I1a | factor 2, start 3 | -8.02 | -2.38 | 1.86 | 16/20 |
+| regularized H-score | I1a | factor 3, start 1 | -7.38 | -1.15 | 2.47 | 12/20 |
+| regularized H-score | I1a | factor 3, start 2 | -6.82 | -2.44 | 1.28 | 15/20 |
+| regularized H-score | I1a | factor 3, start 3 | -10.12 | -1.93 | 3.61 | 15/20 |
+| regularized H-score | I1b | factor 2, start 1 | 0.68 | 4.19 | 9.46 | 0/20 |
+| regularized H-score | I1b | factor 2, start 2 | -5.23 | 1.62 | 8.66 | 6/20 |
+| regularized H-score | I1b | factor 2, start 3 | -9.24 | -0.50 | 5.09 | 11/20 |
+| regularized H-score | I1b | factor 3, start 1 | 2.04 | 5.99 | 12.82 | 0/20 |
+| regularized H-score | I1b | factor 3, start 2 | -3.98 | 2.86 | 9.68 | 3/20 |
+| regularized H-score | I1b | factor 3, start 3 | -6.68 | 0.66 | 6.57 | 9/20 |
+| regularized H-score | I2 | factor 2, start 1 | 11.07 | 17.63 | 23.33 | 0/20 |
+| regularized H-score | I2 | factor 2, start 2 | 10.35 | 18.20 | 22.84 | 0/20 |
+| regularized H-score | I2 | factor 2, start 3 | 13.66 | 18.87 | 24.48 | 0/20 |
+| regularized H-score | I2 | factor 3, start 1 | 2.96 | 13.52 | 19.69 | 0/20 |
+| regularized H-score | I2 | factor 3, start 2 | 4.68 | 13.09 | 20.75 | 0/20 |
+| regularized H-score | I2 | factor 3, start 3 | 1.59 | 12.81 | 19.53 | 0/20 |
+| regularized H-score | I3 | factor 2, start 1 | -2.44 | -0.21 | 1.88 | 12/20 |
+| regularized H-score | I3 | factor 2, start 2 | -6.11 | -0.46 | 2.11 | 12/20 |
+| regularized H-score | I3 | factor 2, start 3 | -2.64 | -0.02 | 1.30 | 11/20 |
+| regularized H-score | I3 | factor 3, start 1 | -2.04 | -0.07 | 1.09 | 11/20 |
+| regularized H-score | I3 | factor 3, start 2 | -0.44 | 0.00 | 2.00 | 7/20 |
+| regularized H-score | I3 | factor 3, start 3 | -0.62 | 0.00 | 1.34 | 4/20 |
+
+Files: paperC_halving_split.tsv c682e80f654aa1e55db5a1e38ad912e8
+
+Definitions: the variants, the match at the nearest compute matched_compute() (line 146), the match
+at equal regret matched_regret() (line 160) and its resamples boot_matched() (line 191) are those of
+analysis/prior_informed_halving.py. In analysis/paperC_halving_split.py: the tables part() (line
+100), the cost ratios at_ratio() (line 82), the other splits split_part() (line 156). At full
+precision the largest change of a StudentBERT mean regret from 12.34 is 0.00012 AUC (I3, factor 3,
+start 1).
+
+_Read: with separate runs no score-informed halving is shown to be better than the uninformed
+configuration (U) at the nearest compute. StudentBERT hardly changes: no mean regret moves by more
+than about 0.0001 AUC, and again none of the 30 informed configurations has a lower regret than the
+nearest U with an interval that excludes zero. Of the two that were higher in 12.34, I1a at factor
+2, start 1 now includes zero (0.0005 [-0.0000, 0.0011]) and I2 starts at 0.0000 as printed (0.0006
+[0.0000, 0.0014]). Against U's cheapest configuration, the saving of I1b is 0.011 GPU-h [0.001,
+0.091], but this interval covers only the resamples with a match, and 2772 of 10,000 now have none
+(216 in 12.34), so a saving is not shown. Quick-Tune changes a lot: U has 2.88 to 11.81 points in
+12.34 and 19.88 to 24.60 here. At cost ratio 1 none of the 90 informed configurations (3 scores) has
+a regret below the nearest U with an interval that excludes zero. I2, which ranks by score and early
+result together, is worse in 13 of 18 (6 of 6 with shrunk, 6 of 6 with regularized and 1 of 6 with
+plain H-score); all other intervals include zero. The two gains of 12.34 on Quick-Tune (I1a at start
+2, -3.63 and -5.38) are not shown on the main split: they are now 4.56 [-4.78, 15.02] and 2.92
+[-7.49, 14.11]. Over the 20 other splits the medians of the same two are -3.83 and -2.87 (18 and 15
+of 20 below zero), and 4.56 is above the highest value of the first (2.36), so the main split is
+unusual for it. With regularized H-score the same two (-2.87 and -4.89 in 15.20) are now 2.00
+[-6.12, 11.03] and 0.35 [-9.00, 9.97], with medians of -3.20 and -2.44. The intervals of I1b at
+start 1 and of I1a at factor 3, start 1, above zero in 12.34, now include zero too. Intervals below
+zero appear only at cost ratios 4 and 8, in 6 cases of I0 and I3. There the added scoring cost pairs
+some of them with another U configuration; for example, U at factor 2, start 2 costs more than U at
+factor 3, start 2 and has the higher regret (24.52 against 19.88). So this is not evidence for the
+score. Compute at matched regret: many savings against U's other schedules are above zero, but U
+itself reaches those regrets at less compute with factor 3, start 1 or 2. Against U's cheapest
+configuration (factor 3, start 1, 0.501 GPU-h) no saving with a match on the full data is above
+zero: I0 and I3 cost more with every score (intervals below zero; I0 -0.042, -0.040 and -0.042) and
+I1a includes zero (for example plain H-score, 0.066 [-0.861, 0.091]). Against U's lowest regret
+(factor 3, start 2, 19.88), pruning to half by plain H-score (I1a, factor 3, start 1) has 19.40 at
+0.435 instead of 1.131 GPU-h, a saving of 0.696 [-0.286, 0.768] with 2059 resamples without a match,
+so it is inconclusive. Its regret against the nearest U is -3.14 [-9.40, 2.96]. The score alone has
+41.01 (shrunk), 28.10 (plain) and 39.75 (regularized) at 0.037 GPU-h; the cheapest U that reaches
+these needs 0.501 GPU-h (0.279 in 12.34, where one run per model was counted). Over 20 more splits
+the median difference of I1a is below zero in all 18 rows (-1.15 to -3.83, 12 to 19 of 20 splits
+below zero), while on the main split 13 of these 18 differences are above zero; the splits share
+tasks and runs and have no interval, so this is a direction and not a test. The median of I2 is
+above zero in all 18 rows (1.87 to 18.87). Limits: the nearest U can be cheaper or dearer; several
+variants, scores and schedules are compared without a multiplicity correction; StudentBERT has 7
+tasks; 2 selection runs are noisy, and the best model is picked from noisy reference results
+(15.28)._

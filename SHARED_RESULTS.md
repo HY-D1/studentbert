@@ -1,6 +1,6 @@
 # Shared by Papers B and C: methods, datasets and the transfer benchmark
 
-Generated from RESULTS.md (md5 761010a44950ab3c831123ecc20cbf16) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 6a82d8a20848d8c6139f3d6b8f393fac) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - head: 23174127c14fb3db99c019838a036369
 - 0: 010f46663f8c62aa75b4c3940d2e8f8a
@@ -13,7 +13,7 @@ Generated from RESULTS.md (md5 761010a44950ab3c831123ecc20cbf16) by tools/split_
 - 15.5: 79864e7a5cfeaaf09226c008091b7e2e
 - 15.10: 559b6b20b7613dba857f18ca99408386
 - 15.17: e9246ed5a733a3d16e3f0e6d68dc9a28
-- 15.29: ef37449b0187589d2f42bc69c4a7b4b6
+- 15.29: d8c13b476eb44d3d160d6b1d61f49ca7
 
 ---
 
@@ -820,3 +820,4 @@ are taken at epoch 1 and cannot have exactly one. This describes the differences
 their cause; 15.17 (4 of the 630 settings) shows that GPU nondeterminism alone can give large gaps,
 not that it gave these, and a change of data or encoder files between the campaigns is still not
 ruled out._
+
