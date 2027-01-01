@@ -1,6 +1,6 @@
 # Paper B: reliable transfer guidance (estimators, warning signal, fresh-seed validation)
 
-Generated from RESULTS.md (md5 8bb02c631d5f34040bc63e8a1ebb1ff1) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 dff00b83e0406220735f312af182b634) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 12.3: a990d4030a606f0669466ec1b8ceb3c4
 - 12.4: 9c1bf912b795dbb1c64da6500d423ae1
@@ -68,7 +68,7 @@ Generated from RESULTS.md (md5 8bb02c631d5f34040bc63e8a1ebb1ff1) by tools/split_
 - 15.18: a0ee816b84b9b58fad54588b68dda73d
 - 15.19: 0c4d9b64a73ad5e1746033231c650de5
 - 15.24: 969fda02e1bc7564c8ec77daef0d10dd
-- 15.27: c6999f60f7821f97e6c8b804e0165595
+- 15.27: 153549d53514c29d624d110edae962dc
 
 ---
 
@@ -10280,3 +10280,4 @@ mean gaps above 0) do not change; the Outcome 3 counts of 14.15 change for Trans
 mean gaps are smaller, +0.3790 for H-score (was +0.3992) and +0.3344 for LogME (was +0.3782). On
 this target two exact ties move rho_ref from -0.1333 to -0.0595 and TransRate's gap from +0.0301 to
 +0.2620, in line with the note in 14.14 that its golds are nearly equal._
+

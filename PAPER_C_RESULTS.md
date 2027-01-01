@@ -1,6 +1,6 @@
 # Paper C: trajectories, compute, Quick-Tune, multi-fidelity and selective trust
 
-Generated from RESULTS.md (md5 8bb02c631d5f34040bc63e8a1ebb1ff1) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
+Generated from RESULTS.md (md5 dff00b83e0406220735f312af182b634) by tools/split_results_by_paper.py. Do not edit: RESULTS.md stays the record, and every section below is copied from it unchanged. Sections, with the md5 of their text:
 
 - 12.22: 6392724f81af44ab39099997ca3282d3
 - 12.23: 93b91e8062ad824a3ccfde33ef9b5980
@@ -16,6 +16,7 @@ Generated from RESULTS.md (md5 8bb02c631d5f34040bc63e8a1ebb1ff1) by tools/split_
 - 15.2: 790b4223bcb977a1dc097691ce348e27
 - 15.7: 1976822dc878fc4fb0450d5c7f7495ec
 - 15.20: e49852849dc32077d2cfeb119038d98c
+- 15.28: 71e198c6587a48e198ed1bf0f1420197
 
 ---
 
@@ -2408,3 +2409,284 @@ pairs with a full-data match, the informed variant costs more, with an interval 
 t = 0). These are changes of point values and of intervals read one at a time; no interval was
 computed for the difference between the two forms._
 
+### 15.28 Paper C: 12.27 with separate selection and reference runs and every cost counted
+
+Task: Prof. Hazra (document "Paper C: First Four Tasks", received 2027-01-01), Task 2: split each
+Quick-Tune model's complete runs into selection and reference sets, count every selection run and
+the scoring time, use the other five seeds as the outcome on StudentBERT, and repeat 12.27. For
+12.27 it addresses the shared runs and the one-run cost named in 12.31 (items 5 and 6) and the
+selection seed in the outcome (raised for 12.30 in item 7). Design:
+docs/paperC_evaluation_split_design.md (commit d1acf67), one commit before the script and its test
+(f1527be), which were already written by then, and before the run, all on 2027-01-01. Evidence
+class: pre-specified follow-up of a known analysis; the results of 12.27 were known, no regret with
+a split was. The NLP rows of 12.27 are not repeated: their outcome is the published fine-tuned mean
+and shares no run with the curves. They keep the tie rule of 12.27, in which H-score's order breaks
+ties without being paid for. 12.34 is not repeated here.
+
+Run: cluster job 13189010 (CPU, 2027-01-01, COMPLETED 0:0, 3 min 36 s), once, after its 7 tests
+passed. The script first reproduces every StudentBERT and Quick-Tune row of 12.27 and stops if one
+differs. On the Mac the report was rebuilt from the printed output with the same md5, and its column
+"12.27" compared with 12.27 (no difference).
+
+Files (md5): docs/paperC_evaluation_split_design.md da3b8505857d65ccb7dec07f32a90c2a,
+analysis/paperC_split_eval.py 46d5f8e472b6b21dd22d31235100d748, tests/test_paperC_split_eval.py
+2b6b7e5bfc6b8e614d82077e89394539, analysis/regret_compute.py fd4288700ffd9af74fe92911371935ae,
+analysis/prior_informed_halving.py 9e8f31704210e0ef6bf2e8fe6c171200, paperC_split_eval_report.md
+20d19dd60869a9c43569288a4e7783f3. The data files are listed in the report.
+
+Report as written by analysis/paperC_split_eval.py (headings lowered two levels):
+
+Design: docs/paperC_evaluation_split_design.md. Checks passed: the recorded rules give every StudentBERT and Quick-Tune row of 12.27; the new loader gives its Quick-Tune decisions; the six-seed means give the recorded gold; selection and reference runs never overlap. Random orders for ties: 1000. Inputs: trajectories.tsv e93329cbc69ae8a3af843c544d43793b, reversal_pairs.tsv 8f57558d142869b3e34a35ad18d095f7, tg1_task2_kt_algebra2005.jsonl 268ff75c4c59a23b2fa4d9bcc85b60aa, tg1_task2_kt_algebra2006.jsonl d0f758940ee42bfdd8275e00ff12fe49, tg1_task2_kt_assist2009.jsonl 5823dd2999f96921409b9cce5272d924, tg1_task2_kt_assist2017.jsonl f8a29e8c85e022e3306350ee159e31ff, tg1_task2_kt_bridge2006.jsonl 38235d16b5d18d72d97bb9d8b9a9a0e0, tg1_task2_kt_ednet.jsonl 59096f8a8941896c18ca60515ffdd9f2, tg1_task2_kt_junyi.jsonl bc1af53d5d042f25d57057952795dad0, qt_scores.jsonl b7f48f2f5c6ee9c45ce17201a6d2f9ea, extract_log.jsonl 50ea8a9ba8fd20713c25211fd30c6f8e, early_ft_epochs.tsv 602d8f8e997384835453edcc45e8e6da, regret_compute.tsv d77242c6243450571be358a5661c5ca6, unnormalized_args_table.csv ae6347588476031b1a4c3d7d90ee464a, eval_top1.json 3a6a9423328d49aa0e24b9ef3a49d839, train_time.json 9e9a7f4709143249f08ddcaa04081606, eval_time.json 5deca7e8e41dcf78fdf15a9994641424.
+
+#### studentbert (test AUC)
+
+21 decisions; outcome: the five seeds other than the decision's. Static H-score is plain H-score here.
+
+| method | setting | compute per decision (GPU-h) | chosen | mean regret [95% CI] | zero regret | on the frontier | 12.27 |
+|---|---|---|---|---|---|---|---|
+| static H-score |  | 0.008 | 21/21 | 0.0013 [0.0003, 0.0025] | 11.0 | yes | 0.0012 |
+| early leader | epoch 1 | 0.039 | 21/21 | 0.0033 [0.0007, 0.0074] | 8.0 |  | 0.0031 |
+| override rule | epoch 1 | 0.047 | 21/21 | 0.0033 [0.0007, 0.0074] | 8.0 |  | 0.0031 |
+| warning, abstain | epoch 1 | 0.047 | 17/21 | 0.0009 [0.0001, 0.0018] | 8.0 |  | 0.0009 |
+| early leader | epoch 2 | 0.078 | 21/21 | 0.0010 [0.0001, 0.0025] | 13.0 |  | 0.0010 |
+| override rule | epoch 2 | 0.086 | 21/21 | 0.0010 [0.0001, 0.0025] | 13.0 |  | 0.0011 |
+| warning, abstain | epoch 2 | 0.086 | 12/21 | 0.0003 [0.0000, 0.0008] | 8.0 |  | 0.0003 |
+| early leader | epoch 3 | 0.118 | 21/21 | 0.0007 [0.0000, 0.0019] | 17.5 |  | 0.0006 |
+| override rule | epoch 3 | 0.125 | 21/21 | 0.0007 [0.0001, 0.0019] | 17.0 |  | 0.0006 |
+| warning, abstain | epoch 3 | 0.125 | 12/21 | 0.0011 [0.0000, 0.0028] | 10.0 |  | 0.0009 |
+| early leader | epoch 5 | 0.196 | 21/21 | 0.0007 [0.0000, 0.0018] | 18.0 |  | 0.0006 |
+| override rule | epoch 5 | 0.204 | 21/21 | 0.0006 [0.0000, 0.0017] | 19.0 | yes | 0.0005 |
+| warning, abstain | epoch 5 | 0.204 | 10/21 | 0.0012 [0.0000, 0.0030] | 9.0 |  | 0.0010 |
+| early leader | epoch 10 | 0.392 | 21/21 | 0.0022 [0.0004, 0.0042] | 11.5 |  | 0.0021 |
+| override rule | epoch 10 | 0.400 | 21/21 | 0.0017 [0.0004, 0.0035] | 13.0 |  | 0.0017 |
+| warning, abstain | epoch 10 | 0.400 | 5/21 | 0.0008 [0.0000, 0.0019] | 3.0 |  | 0.0007 |
+| early leader | epoch 20 | 0.784 | 21/21 | 0.0018 [0.0006, 0.0035] | 8.0 |  | 0.0017 |
+| override rule | epoch 20 | 0.792 | 21/21 | 0.0017 [0.0005, 0.0035] | 7.0 |  | 0.0017 |
+| warning, abstain | epoch 20 | 0.792 | 10/21 | 0.0009 [0.0000, 0.0019] | 5.0 |  | 0.0009 |
+| successive halving | start 1 | 0.078 | 21/21 | 0.0007 [0.0002, 0.0013] | 13.0 | yes | 0.0007 |
+| successive halving | start 2 | 0.157 | 21/21 | 0.0007 [0.0001, 0.0015] | 14.5 |  | 0.0007 |
+| successive halving | start 5 | 0.394 | 21/21 | 0.0013 [0.0004, 0.0025] | 9.0 |  | 0.0013 |
+| successive halving (factor 3) | start 1 | 0.068 | 21/21 | 0.0008 [0.0001, 0.0018] | 14.5 | yes | 0.0008 |
+| successive halving (factor 3) | start 2 | 0.138 | 21/21 | 0.0015 [0.0002, 0.0035] | 11.0 |  | 0.0014 |
+| successive halving (factor 3) | start 5 | 0.344 | 21/21 | 0.0009 [0.0004, 0.0015] | 11.0 |  | 0.0009 |
+| full fine-tuning | best validation | 0.784 | 21/21 | 0.0004 [0.0001, 0.0008] | 14.5 | yes | 0.0003 |
+
+#### quicktune (top-1 points)
+
+Models (model and task pairs): 614 in 12.27, 586 kept (at least 4 complete runs, in a task with at least 2 such models), 28 dropped. Tasks: 30 in 12.27, 30 kept, 0 dropped. Models per kept task: 17 to 21. Complete runs per kept pair: median 10.0, 4 to 23; 2 for selection, the rest for reference.
+
+Main split 0, scoring at ratio 1. Last columns: mean regret in 12.27, and under the rules of 12.27 on the models that remain.
+
+| method | setting | compute per decision (GPU-h) | chosen | mean regret [95% CI] | zero regret | on the frontier | 12.27 | 12.27 rules, remaining models |
+|---|---|---|---|---|---|---|---|---|
+| static H-score |  | 0.037 | 90/90 | 41.01 [31.57, 50.41] | 3.0 |  | 40.56 | 39.35 |
+| static plain H-score |  | 0.037 | 90/90 | 28.10 [21.16, 35.63] | 8.0 | yes | 26.23 | 26.33 |
+| static regularized H-score |  | 0.037 | 90/90 | 39.75 [29.99, 49.76] | 6.0 |  | none | none |
+| early leader | epoch 1 | 0.184 | 30/30 | 33.42 [22.84, 44.16] | 4.0 |  | 33.58 | 33.19 |
+| override rule | epoch 1 | 0.221 | 90/90 | 33.99 [23.21, 45.03] | 12.0 |  | 32.44 | 32.06 |
+| warning, abstain | epoch 1 | 0.221 | 9/90 | 62.29 [48.44, 83.75] | 0.0 |  | 16.56 | 16.56 |
+| early leader | epoch 2 | 0.369 | 30/30 | 26.48 [17.39, 36.06] | 4.0 | yes | 15.18 | 12.26 |
+| override rule | epoch 2 | 0.406 | 90/90 | 27.35 [17.78, 37.32] | 12.0 |  | 15.18 | 12.26 |
+| warning, abstain | epoch 2 | 0.406 | 2/90 | 69.06 [69.06, 69.06] | 0.0 |  | none | none |
+| early leader | epoch 3 | 0.554 | 30/30 | 24.43 [16.16, 33.46] | 4.0 |  | 13.20 | 12.66 |
+| override rule | epoch 3 | 0.591 | 90/90 | 24.36 [16.10, 33.39] | 12.0 |  | 13.20 | 12.66 |
+| warning, abstain | epoch 3 | 0.591 | 0/90 | none followed | 0.0 |  | none | none |
+| early leader | epoch 5 | 0.926 | 30/30 | 20.95 [14.43, 28.22] | 4.0 | yes | 9.79 | 9.26 |
+| override rule | epoch 5 | 0.963 | 90/90 | 20.88 [14.36, 28.16] | 12.0 | yes | 9.79 | 9.26 |
+| warning, abstain | epoch 5 | 0.963 | 0/90 | none followed | 0.0 |  | 0.00 | 0.00 |
+| early leader | epoch 10 | 1.859 | 30/30 | 20.88 [14.03, 28.26] | 5.0 |  | 1.06 | 0.74 |
+| override rule | epoch 10 | 1.896 | 90/90 | 20.88 [14.03, 28.26] | 15.0 |  | 1.06 | 0.74 |
+| warning, abstain | epoch 10 | 1.896 | 3/90 | 13.75 [13.75, 13.75] | 0.0 |  | 0.00 | 0.00 |
+| early leader | epoch 20 | 3.729 | 30/30 | 18.08 [11.01, 25.88] | 8.0 | yes | 1.08 | 1.03 |
+| override rule | epoch 20 | 3.765 | 90/90 | 18.08 [11.01, 25.88] | 24.0 |  | 1.08 | 1.03 |
+| warning, abstain | epoch 20 | 3.765 | 3/90 | 13.75 [13.75, 13.75] | 0.0 |  | 0.00 | 0.00 |
+| early leader | epoch 30 | 5.676 | 30/30 | 21.39 [14.34, 28.92] | 5.0 |  | 0.25 | 0.35 |
+| override rule | epoch 30 | 5.713 | 90/90 | 21.17 [14.18, 28.73] | 15.0 |  | 0.25 | 0.35 |
+| warning, abstain | epoch 30 | 5.713 | 3/90 | 13.75 [13.75, 13.75] | 0.0 |  | 0.00 | 0.00 |
+| early leader | epoch 40 | 7.698 | 30/30 | 22.05 [13.70, 30.98] | 9.0 |  | 0.02 | 0.00 |
+| override rule | epoch 40 | 7.735 | 90/90 | 20.55 [12.47, 29.31] | 27.0 |  | 0.02 | 0.00 |
+| warning, abstain | epoch 40 | 7.735 | 0/90 | none followed | 0.0 |  | 0.00 | 0.00 |
+| early leader | epoch 50 | 9.720 | 30/30 | 22.24 [13.93, 31.17] | 8.5 |  | 0.00 | 0.00 |
+| override rule | epoch 50 | 9.757 | 90/90 | 22.20 [13.90, 31.13] | 27.0 |  | 0.00 | 0.00 |
+| warning, abstain | epoch 50 | 9.757 | 0/90 | none followed | 0.0 |  | 0.00 | 0.00 |
+| successive halving | start 1 | 0.697 | 30/30 | 24.61 [17.25, 32.66] | 3.0 |  | 9.30 | 9.13 |
+| successive halving | start 2 | 1.541 | 30/30 | 24.52 [16.63, 33.31] | 3.0 |  | 2.51 | 1.76 |
+| successive halving | start 3 | 2.364 | 30/30 | 21.05 [14.42, 28.38] | 3.9 |  | 2.67 | 3.02 |
+| successive halving (factor 3) | start 1 | 0.501 | 30/30 | 22.55 [15.96, 29.77] | 3.6 | yes | 11.65 | 12.55 |
+| successive halving (factor 3) | start 2 | 1.131 | 30/30 | 19.88 [13.28, 27.19] | 4.5 | yes | 4.28 | 3.26 |
+| successive halving (factor 3) | start 3 | 1.681 | 30/30 | 20.08 [13.29, 27.52] | 4.0 |  | 3.43 | 3.93 |
+
+##### Scoring cost ratios
+
+Regrets do not depend on the ratio. Ratio: seconds on Quick-Tune's hardware for one second on the H200.
+
+| ratio | static H-score | static plain H-score | static regularized H-score (GPU-h) | on the frontier |
+|---|---|---|---|---|
+| 0 | 0.000 | 0.000 | 0.000 | static plain H-score; early leader epoch 2; override rule epoch 5; early leader epoch 20; successive halving (factor 3) start 1; successive halving (factor 3) start 2 |
+| 0.5 | 0.018 | 0.018 | 0.018 | static plain H-score; early leader epoch 2; early leader epoch 5; override rule epoch 5; early leader epoch 20; successive halving (factor 3) start 1; successive halving (factor 3) start 2 |
+| 1 | 0.037 | 0.037 | 0.037 | static plain H-score; early leader epoch 2; early leader epoch 5; override rule epoch 5; early leader epoch 20; successive halving (factor 3) start 1; successive halving (factor 3) start 2 |
+| 2 | 0.073 | 0.073 | 0.073 | static plain H-score; early leader epoch 2; early leader epoch 5; override rule epoch 5; early leader epoch 20; successive halving (factor 3) start 1; successive halving (factor 3) start 2 |
+| 4 | 0.147 | 0.146 | 0.147 | static plain H-score; early leader epoch 2; early leader epoch 5; override rule epoch 5; early leader epoch 20; successive halving (factor 3) start 1; successive halving (factor 3) start 2 |
+| 8 | 0.294 | 0.293 | 0.294 | static plain H-score; early leader epoch 1; early leader epoch 2; early leader epoch 5; early leader epoch 20; successive halving (factor 3) start 1; successive halving (factor 3) start 2 |
+
+- static H-score (41.01): the cheapest method without a score at or below it is early leader epoch 1 (33.42) at 0.184 GPU-h; scoring costs as much at a ratio of 5.0.
+- static plain H-score (28.10): the cheapest method without a score at or below it is early leader epoch 2 (26.48) at 0.369 GPU-h; scoring costs as much at a ratio of 10.1.
+- static regularized H-score (39.75): the cheapest method without a score at or below it is early leader epoch 1 (33.42) at 0.184 GPU-h; scoring costs as much at a ratio of 5.0.
+
+##### Side row: mean in place of median
+
+| method | setting | compute per decision (GPU-h) | chosen | mean regret [95% CI] | zero regret | on the frontier | main split |
+|---|---|---|---|---|---|---|---|
+| static H-score |  | 0.037 | 90/90 | 32.25 [25.52, 39.18] | 3.0 |  | 41.01 |
+| static plain H-score |  | 0.037 | 90/90 | 22.09 [16.78, 27.68] | 16.0 | yes | 28.10 |
+| static regularized H-score |  | 0.037 | 90/90 | 33.31 [25.38, 41.76] | 6.0 |  | 39.75 |
+| early leader | epoch 1 | 0.184 | 30/30 | 24.04 [17.50, 30.75] | 5.0 |  | 33.42 |
+| override rule | epoch 1 | 0.221 | 90/90 | 24.55 [17.77, 31.54] | 15.0 |  | 33.99 |
+| warning, abstain | epoch 1 | 0.221 | 9/90 | 45.22 [33.75, 62.08] | 0.0 |  | 62.29 |
+| early leader | epoch 2 | 0.369 | 30/30 | 20.34 [14.64, 26.05] | 5.0 | yes | 26.48 |
+| override rule | epoch 2 | 0.406 | 90/90 | 20.84 [14.86, 27.01] | 15.0 |  | 27.35 |
+| warning, abstain | epoch 2 | 0.406 | 2/90 | 54.18 [54.18, 54.18] | 0.0 |  | 69.06 |
+| early leader | epoch 3 | 0.554 | 30/30 | 18.83 [14.17, 23.54] | 4.0 | yes | 24.43 |
+| override rule | epoch 3 | 0.591 | 90/90 | 18.75 [14.05, 23.45] | 12.0 | yes | 24.36 |
+| warning, abstain | epoch 3 | 0.591 | 0/90 | none followed | 0.0 |  | none |
+| early leader | epoch 5 | 0.926 | 30/30 | 17.70 [13.44, 22.02] | 4.0 | yes | 20.95 |
+| override rule | epoch 5 | 0.963 | 90/90 | 17.62 [13.34, 21.96] | 12.0 | yes | 20.88 |
+| warning, abstain | epoch 5 | 0.963 | 0/90 | none followed | 0.0 |  | none |
+| early leader | epoch 10 | 1.859 | 30/30 | 19.52 [15.01, 24.28] | 4.0 |  | 20.88 |
+| override rule | epoch 10 | 1.896 | 90/90 | 19.52 [15.01, 24.28] | 12.0 |  | 20.88 |
+| warning, abstain | epoch 10 | 1.896 | 3/90 | 14.20 [14.20, 14.20] | 0.0 |  | 13.75 |
+| early leader | epoch 20 | 3.729 | 30/30 | 18.61 [13.96, 23.33] | 4.0 |  | 18.08 |
+| override rule | epoch 20 | 3.765 | 90/90 | 18.61 [13.96, 23.33] | 12.0 |  | 18.08 |
+| warning, abstain | epoch 20 | 3.765 | 3/90 | 14.20 [14.20, 14.20] | 0.0 |  | 13.75 |
+| early leader | epoch 30 | 5.676 | 30/30 | 19.25 [15.07, 23.33] | 4.0 |  | 21.39 |
+| override rule | epoch 30 | 5.713 | 90/90 | 18.89 [14.75, 22.98] | 12.0 |  | 21.17 |
+| warning, abstain | epoch 30 | 5.713 | 3/90 | 14.20 [14.20, 14.20] | 0.0 |  | 13.75 |
+| early leader | epoch 40 | 7.698 | 30/30 | 19.60 [13.76, 25.86] | 6.0 |  | 22.05 |
+| override rule | epoch 40 | 7.735 | 90/90 | 18.59 [12.96, 24.71] | 18.0 |  | 20.55 |
+| warning, abstain | epoch 40 | 7.735 | 0/90 | none followed | 0.0 |  | none |
+| early leader | epoch 50 | 9.720 | 30/30 | 20.12 [14.43, 26.31] | 5.5 |  | 22.24 |
+| override rule | epoch 50 | 9.757 | 90/90 | 19.58 [13.73, 25.85] | 18.0 |  | 22.20 |
+| warning, abstain | epoch 50 | 9.757 | 0/90 | none followed | 0.0 |  | none |
+| successive halving | start 1 | 0.697 | 30/30 | 22.51 [17.90, 27.39] | 1.0 |  | 24.61 |
+| successive halving | start 2 | 1.541 | 30/30 | 21.73 [16.64, 27.07] | 3.0 |  | 24.52 |
+| successive halving | start 3 | 2.364 | 30/30 | 19.52 [15.06, 24.15] | 3.5 |  | 21.05 |
+| successive halving (factor 3) | start 1 | 0.501 | 30/30 | 19.87 [15.76, 24.01] | 2.6 | yes | 22.55 |
+| successive halving (factor 3) | start 2 | 1.131 | 30/30 | 19.50 [15.30, 23.88] | 2.5 |  | 19.88 |
+| successive halving (factor 3) | start 3 | 1.681 | 30/30 | 18.70 [14.14, 23.51] | 3.0 |  | 20.08 |
+
+##### Side row: half of the runs
+
+| method | setting | compute per decision (GPU-h) | chosen | mean regret [95% CI] | zero regret | on the frontier | main split |
+|---|---|---|---|---|---|---|---|
+| static H-score |  | 0.037 | 90/90 | 39.19 [30.17, 48.45] | 3.0 |  | 41.01 |
+| static plain H-score |  | 0.037 | 90/90 | 28.63 [21.35, 36.25] | 7.0 | yes | 28.10 |
+| static regularized H-score |  | 0.037 | 90/90 | 40.81 [30.94, 50.88] | 9.0 |  | 39.75 |
+| early leader | epoch 1 | 0.401 | 30/30 | 33.22 [24.34, 42.37] | 2.5 |  | 33.42 |
+| override rule | epoch 1 | 0.437 | 90/90 | 34.36 [25.01, 44.18] | 9.0 |  | 33.99 |
+| warning, abstain | epoch 1 | 0.437 | 9/90 | 53.65 [19.38, 83.13] | 0.0 |  | 62.29 |
+| early leader | epoch 2 | 0.801 | 30/30 | 24.70 [16.72, 33.20] | 4.0 | yes | 26.48 |
+| override rule | epoch 2 | 0.838 | 90/90 | 26.49 [17.97, 35.47] | 12.0 |  | 27.35 |
+| warning, abstain | epoch 2 | 0.838 | 0/90 | none followed | 0.0 |  | 69.06 |
+| early leader | epoch 3 | 1.203 | 30/30 | 30.65 [21.66, 40.11] | 3.0 |  | 24.43 |
+| override rule | epoch 3 | 1.239 | 90/90 | 30.65 [21.66, 40.11] | 9.0 |  | 24.36 |
+| warning, abstain | epoch 3 | 1.239 | 0/90 | none followed | 0.0 |  | none |
+| early leader | epoch 5 | 2.010 | 30/30 | 24.19 [16.32, 32.57] | 5.0 |  | 20.95 |
+| override rule | epoch 5 | 2.046 | 90/90 | 24.19 [16.32, 32.57] | 15.0 |  | 20.88 |
+| warning, abstain | epoch 5 | 2.046 | 0/90 | none followed | 0.0 |  | none |
+| early leader | epoch 10 | 4.033 | 30/30 | 18.75 [10.68, 27.85] | 9.5 | yes | 20.88 |
+| override rule | epoch 10 | 4.069 | 90/90 | 19.71 [11.34, 29.08] | 27.0 |  | 20.88 |
+| warning, abstain | epoch 10 | 4.069 | 0/90 | none followed | 0.0 |  | 13.75 |
+| early leader | epoch 20 | 8.089 | 30/30 | 23.07 [13.66, 33.48] | 9.0 |  | 18.08 |
+| override rule | epoch 20 | 8.125 | 90/90 | 23.07 [13.66, 33.48] | 27.0 |  | 18.08 |
+| warning, abstain | epoch 20 | 8.125 | 0/90 | none followed | 0.0 |  | 13.75 |
+| early leader | epoch 30 | 12.299 | 30/30 | 24.85 [15.52, 34.53] | 8.0 |  | 21.39 |
+| override rule | epoch 30 | 12.336 | 90/90 | 24.64 [15.30, 34.37] | 24.0 |  | 21.17 |
+| warning, abstain | epoch 30 | 12.336 | 7/90 | 65.63 [13.13, 86.25] | 0.0 |  | 13.75 |
+| early leader | epoch 40 | 16.664 | 30/30 | 26.29 [16.16, 36.96] | 8.0 |  | 22.05 |
+| override rule | epoch 40 | 16.700 | 90/90 | 25.98 [15.76, 36.78] | 24.0 |  | 20.55 |
+| warning, abstain | epoch 40 | 16.700 | 10/90 | 48.75 [10.31, 78.94] | 0.0 |  | none |
+| early leader | epoch 50 | 21.029 | 30/30 | 25.09 [15.76, 35.19] | 6.5 |  | 22.24 |
+| override rule | epoch 50 | 21.066 | 90/90 | 25.05 [15.69, 35.15] | 21.0 |  | 22.20 |
+| warning, abstain | epoch 50 | 21.066 | 7/90 | 42.86 [9.38, 86.25] | 0.0 |  | none |
+| successive halving | start 1 | 1.581 | 30/30 | 21.83 [14.20, 30.03] | 6.7 | yes | 24.61 |
+| successive halving | start 2 | 3.214 | 30/30 | 21.66 [13.66, 30.25] | 8.7 |  | 24.52 |
+| successive halving | start 3 | 5.008 | 30/30 | 25.97 [16.30, 36.54] | 8.0 |  | 21.05 |
+| successive halving (factor 3) | start 1 | 1.103 | 30/30 | 23.31 [15.62, 31.71] | 4.7 | yes | 22.55 |
+| successive halving (factor 3) | start 2 | 2.313 | 30/30 | 21.38 [13.49, 30.08] | 7.3 | yes | 19.88 |
+| successive halving (factor 3) | start 3 | 3.480 | 30/30 | 23.83 [15.00, 33.21] | 7.0 |  | 20.08 |
+
+##### 20 more random splits (mean regret)
+
+| method | setting | main split | lowest | median | highest |
+|---|---|---|---|---|---|
+| static H-score |  | 41.01 | 32.45 | 38.34 | 42.85 |
+| static plain H-score |  | 28.10 | 21.77 | 26.94 | 29.70 |
+| static regularized H-score |  | 39.75 | 33.74 | 39.50 | 43.68 |
+| early leader | epoch 1 | 33.42 | 26.07 | 31.91 | 37.60 |
+| override rule | epoch 1 | 33.99 | 25.83 | 31.89 | 37.64 |
+| warning, abstain | epoch 1 | 62.29 | 0.00 | 44.28 | 86.25 |
+| early leader | epoch 2 | 26.48 | 14.48 | 27.75 | 33.00 |
+| override rule | epoch 2 | 27.35 | 14.03 | 27.87 | 33.00 |
+| warning, abstain | epoch 2 | 69.06 | 0.00 | 19.56 | 69.06 |
+| early leader | epoch 3 | 24.43 | 19.21 | 24.96 | 33.74 |
+| override rule | epoch 3 | 24.36 | 19.21 | 24.96 | 33.74 |
+| warning, abstain | epoch 3 | none | 0.00 | 21.79 | 68.44 |
+| early leader | epoch 5 | 20.95 | 17.01 | 22.02 | 32.43 |
+| override rule | epoch 5 | 20.88 | 17.01 | 22.02 | 32.43 |
+| warning, abstain | epoch 5 | none | 0.00 | 7.50 | 46.93 |
+| early leader | epoch 10 | 20.88 | 15.31 | 20.75 | 27.02 |
+| override rule | epoch 10 | 20.88 | 15.31 | 20.57 | 27.02 |
+| warning, abstain | epoch 10 | 13.75 | 0.00 | 9.19 | 58.55 |
+| early leader | epoch 20 | 18.08 | 15.26 | 21.37 | 26.19 |
+| override rule | epoch 20 | 18.08 | 15.26 | 21.04 | 26.19 |
+| warning, abstain | epoch 20 | 13.75 | 3.20 | 11.88 | 48.44 |
+| early leader | epoch 30 | 21.39 | 11.65 | 20.78 | 25.48 |
+| override rule | epoch 30 | 21.17 | 11.31 | 20.85 | 25.48 |
+| warning, abstain | epoch 30 | 13.75 | 3.20 | 11.17 | 55.00 |
+| early leader | epoch 40 | 22.05 | 14.61 | 20.30 | 24.37 |
+| override rule | epoch 40 | 20.55 | 14.61 | 20.40 | 24.87 |
+| warning, abstain | epoch 40 | none | 3.44 | 20.08 | 43.36 |
+| early leader | epoch 50 | 22.24 | 14.11 | 20.88 | 24.94 |
+| override rule | epoch 50 | 22.20 | 14.11 | 20.88 | 25.23 |
+| warning, abstain | epoch 50 | none | 3.20 | 17.19 | 43.36 |
+| successive halving | start 1 | 24.61 | 17.81 | 22.61 | 30.75 |
+| successive halving | start 2 | 24.52 | 15.29 | 21.39 | 27.95 |
+| successive halving | start 3 | 21.05 | 14.49 | 20.67 | 26.15 |
+| successive halving (factor 3) | start 1 | 22.55 | 18.64 | 24.70 | 33.35 |
+| successive halving (factor 3) | start 2 | 19.88 | 13.83 | 21.75 | 28.69 |
+| successive halving (factor 3) | start 3 | 20.08 | 13.68 | 21.79 | 29.44 |
+
+Files: paperC_split_eval.tsv 78b4227f395fb46f5e1f28f9c836d798
+
+Definitions, functions of analysis/paperC_split_eval.py: the StudentBERT outcome held_out() (line
+53), the split of the runs split() (line 120), curve, cost and outcome of a model model() (line
+129), ties in the early leader tied() (line 168), halving over random orders halving() (line 183),
+the cost ratios at_ratio() (line 237).
+
+_Read: on StudentBERT the correction changes the regrets little. H-score alone has a mean regret of
+0.0013 AUC (0.0012 in 12.27), the early leader at epoch 3 has 0.0007 (0.0006), halving from epoch 1
+has 0.0007 (0.0007) and full fine-tuning 0.0004 (0.0003). On Quick-Tune it changes them a lot. 586
+of 614 model and task pairs and all 30 tasks remain. The early leader goes from 1.06 to 20.88 points
+at epoch 10 and from 0.00 to 22.24 at epoch 50, and halving with factor 3 from epoch 2 goes from
+4.28 to 19.88. Dropping the models is not the reason: under the rules of 12.27 the remaining models
+give 0.74, 0.00 and 3.26. So the low Quick-Tune regrets in the reading of 12.27 (1.06 and 2.51) do
+not hold once the runs are separated; at epoch 50 zero was automatic there. That the warning follows
+few decisions still holds (0 to 9 of 90). The split also leaves 2 selection runs per model and fewer
+reference runs, which adds noise, and the tie rule changed; these effects are not separated. With
+half of the runs for selection the early leader has 18.75 at epoch 10 and 25.09 at epoch 50; it is
+lower than on the main split at 3 of its 9 budgets and higher at 6. Plain H-score, which reads no
+curve, has 28.10 [21.16, 35.63] (26.23 in 12.27). It is on the frontier at all six cost ratios
+tested; scoring would cost as much as the early leader at epoch 2, which has a lower regret, at a
+ratio of 10.1. The lowest regret of a method that chooses on every task is 18.08 [11.01, 25.88], for
+the early leader and the override rule at epoch 20; the early leader needs 3.729 GPU-hours there
+against 0.037 for scoring at ratio 1. It is the lowest of many rows on one split. Over 20 more
+splits the early leader at epoch 20 has a median of 21.37 (15.26 to 26.19), halving with factor 3
+from epoch 2 has 21.75 (13.83 to 28.69) and plain H-score 26.94 (21.77 to 29.70). The intervals of
+these methods overlap and no paired difference was computed, so none is shown to be better than
+plain H-score. The early leader at epoch 2 is below it on the main split (26.48) and above it in the
+median of the other splits (27.75); at epoch 3 it is below it in both (24.43 and 24.96). Shrunk and
+regularized H-score have higher mean regret on the main split, 41.01 and 39.75. Limits: the best
+model of a task is picked from noisy reference medians, some from 2 runs, so every Quick-Tune regret
+here probably includes noise that no method can remove; its size was not measured. Curves and
+outcome use the same validation images, which the estimators may also have seen. StudentBERT has 7
+targets. Quick-Tune's hardware is not recorded, so ratio 1 is an assumption._
