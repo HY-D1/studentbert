@@ -11239,6 +11239,437 @@ H-score on 2 and LogME on 1. No paired test of regret or picks was made. The gap
 rankings, inconclusive with three seeds, are now below zero (-0.2291 [-0.3829, -0.0559] and -0.1199
 [-0.1868, -0.0506])._
 
+### 14.36 Our own NLP runs at the tuned rate, missing numbers and figure values (final tasks 1, 3, 4 and 5)
+
+Task: Prof. Hazra (document "Paper B: Final Experiment Tasks Before Writing", received 2026-12-31),
+Tasks 1, 3, 4 and 5: the seed-noise test of 14.28 on our own NLP runs at the tuned learning rate,
+with a table per setting, the rule for collapsed runs and the frozen ranking; why the standard zoo
+leaves out DTD; numbers that were missing or still on three seeds; and the values of the main
+figure. Her rule, fixed before the run: "if H-score has p below 0.05 at the tuned rate, the NLP
+claim also covers our own runs. If not, it covers only the published results. In both cases the
+paper reports the 5e-5 result." Design: docs/paperB_final_tasks_design.md (commit f808afd),
+committed before the scripts and tests (f596c0f), both on 2026-12-31, and before the run. Evidence
+class: the tests at the tuned rate, on seeds 42, 1, 2 and without collapsed runs are pre-specified
+follow-ups. Their runs and most of their gaps had been read (14.25 to 14.28), their p-values had not
+been computed. The other tests repeat 14.28 and 14.35. The values of 4a and 4d are descriptive. The
+row without BloodMNIST and EuroSAT was chosen after the results were read and is descriptive. Before
+the design was committed the script's comparison with the record was tried on the recorded files,
+and the test on simulated data; the design says so.
+
+Runs: no new training. The tuned gold is the four-rate gold of 14.27 (5e-6, 1.5e-5, 5e-5, 1.5e-4):
+for each setting, encoder and held-out seed the rate with the best mean validation accuracy on the
+two other seeds, 3 seeds (42, 1, 2) in each of the 10 settings. Cluster job 13176613 (CPU, c0614,
+2027-01-01, COMPLETED 0:0, 9 min 35 s) ran the three test files (14 passed) and then the analysis,
+once. It first reproduces the recorded lines and stops if one differs; none did. 1c: a run is
+collapsed if its validation accuracy after epoch 10 is at or below that of always predicting the
+largest class of its validation rows. The rule was written in docs/paperB_b9_c4_nlp_design.md
+(outcome 4, commit da06606, 2026-12-23) before the runs of that campaign. 1d: the frozen ranking is
+the published one (Bassignana et al. 2022, table 2); we have no frozen readout of our own on this
+benchmark.
+
+Task 3, DTD in the standard zoo (no new analysis). DTD has 1,880 training images, fewer than the
+2,048 features of resnet50, resnet101, resnet152 and inception_v3. Their H-score is then at its
+largest possible value (the number of classes minus one, 46) whatever the model, and LogME has no
+finite value for these four and for densenet201. A target on which a score is not defined for one
+model is left out of the means of that score in that zoo. This rule was written on 2026-12-27
+(docs/paperB_vision_extension_design.md, commit 5cfe1e3), before any run on DTD. Its condition
+missed the four H-scores, because the measured rank was slightly lower than expected. Amendment 2
+(2026-12-28, commit 2a7ee9b) therefore named the largest value itself. It was written after the
+estimator scores of the new targets had been seen, and before any fine-tuned accuracy or gap of
+them. The heterogeneous zoo has 768 or 1,024 features and keeps DTD. With both scores computed on
+training plus validation images (3,760), DTD can be included: the five-seed mean gap over 7 targets
+is then -0.1960 (H-score) and -0.2018 (LogME), p 1.0000 for both (14.35), against -0.1423 and
+-0.1552 without DTD.
+
+Files (md5): docs/paperB_final_tasks_design.md f1b5433bd120f5895931d41fbf847d29,
+docs/paperB_seed_noise_and_checks_design.md 9315bc2d3355d072827d152c3278a0af,
+docs/paperB_vision_extension_design.md bec1021f6dab82bc4758ef137861b6a3,
+docs/paperB_vision_extension_amendment2.md 4e53398e420c6a846115c07cad39c7d5,
+docs/paperB_b9_c4_nlp_design.md 35ca007b1b544d3b98ec78fb042f857d, analysis/paperB_final_tasks.py
+3bd793e8da5d8ecbfd2bbfdd80863d95, analysis/paperB_seed_noise.py a9f254f845608d488ff4c9b55748032f,
+tests/test_paperB_final_tasks.py 90b2841c107c66350512cbb53528836c, 7_final_tasks.md
+d78d9962b56d730bb515d00d0213a78b, 7_final_tasks_tests.tsv 8ae3a28c435e7951e5f2dba1326b15d7,
+7_final_tasks_settings.tsv d16824bd0c4cf95f978064155711c23f, 7_final_tasks_intervals.tsv
+66a941bdc3619f3f96f80e333c3a1d31, 7_final_tasks_reliability.tsv 89c219cfb00871809631fb95da9e5c1c,
+7_final_tasks_simulation.tsv 678b7f56c31be05ffefeea2c311b67e0. The data files are listed in the
+report.
+
+Recorded lines this concerns, quoted (section in brackets):
+
+- (14.28) "| NLP | own runs at 5e-5 (14.25), 6 seeds | hscore | 10 | +0.1560 | +0.2064 | +0.3190 | 0.7651 |"
+- (14.28) "| NLP | own runs at 5e-5 (14.25), 6 seeds | logme | 10 | +0.1512 | +0.1999 | +0.3131 | 0.7631 |"
+- (14.35) "| 5 | standard zoo | DTD scored on training and validation images | hscore | 7 | -0.1960 | +0.0537 | +0.1218 | 1.0000 |"
+- (14.35) "| 5 | standard zoo | DTD scored on training and validation images | logme | 7 | -0.2018 | +0.0341 | +0.1035 | 1.0000 |"
+
+Report, its title replaced by this heading and its headings lowered two levels; otherwise verbatim:
+
+Design docs/paperB_final_tasks_design.md f1b5433bd120f5895931d41fbf847d29. Script md5 3bd793e8da5d8ecbfd2bbfdd80863d95. Evidence class: the rows "all targets" are recorded in 14.28 and 14.35 and printed again, except those at the tuned rate. The tests at the tuned rate and the other rows of Task 1a were fixed after the recorded gaps were read and before any of their p-values was computed.
+
+Inputs: kt_nlp.md 1f153d00a611a1ae7a7952841c7320b0, 6_vision_five_seeds.md 96afdc9f3f8562877c7e93886e0aa1c2, 6_vision_five_seeds_gold.tsv 5c3deec2eef0897abb8af9b0529a954c, lower_edge_nlp.md b3adb7b5fdcedba7b15980f7975aecff, nlp_lr_sweep_values.tsv 5378abdb25a8c498b45492f9e25b5e51, lower_edge_nlp_values.tsv 28c8d312896ecf3838ab0b83b9d7f0b4, c6x_frozen_hetero_aircraft.tsv d7315f264e81c6f7e680f75aca60577b, c6x_frozen_hetero_dermamnist_c.tsv bf99f818f19a7991a06b0b1281759a06, c6x_frozen_hetero_dtd.tsv 6b6abf8052a97bf0c7c2f154b492decb, c6x_frozen_standard_aircraft.tsv 82745e9717ff262023835fed5214a720, c6x_frozen_standard_dermamnist_c.tsv 48de9c8af21d171a433294fa482ef7a7, c6x_frozen_standard_dtd.tsv 9aa280757bcf29dec8edeb325b31cfa1, executions.tsv 92a3e5250b50727f911fe6f09d4b225b, task4_scores.jsonl 9dfe5d930681ec04d79cb52c149bbc4e, bassignana2022_table2.tsv 62dee49cdd471e280430885e28d6dd9d, tg1_layerdiag7_kt_algebra2005.jsonl ecbbf30f57b56f161db30f9c821d8a8f, tg1_layerdiag7_kt_algebra2006.jsonl d8cfac6ef74cdf7d0490dff70d263e94, tg1_layerdiag7_kt_assist2009.jsonl 0a61fd7bc75c508e7dceb64ba404457c, tg1_layerdiag7_kt_assist2017.jsonl 3c9c8916de6c7d903b4d4cec7cb5b668, tg1_layerdiag7_kt_bridge2006.jsonl 8cc27fea6b99bced665e313fc9515a16, tg1_layerdiag7_kt_ednet.jsonl 20320c12174d9dc7e90f707665518caf, tg1_layerdiag7_kt_junyi.jsonl 29bb71a86174307385c52fbf50bbcefd, frozen_gold_kt_algebra2005.jsonl d2b9dff9d51114b5232304cafddab7c6, frozen_gold_kt_algebra2006.jsonl c11120a2e80b69d6e030e4e5ceefd2e9, frozen_gold_kt_assist2009.jsonl 27fb1091d9a0994b938fbb1e148c9ae6, frozen_gold_kt_assist2017.jsonl 5c1d61f903a88adb7bd35aff2e997246, frozen_gold_kt_bridge2006.jsonl 01b7cd3d047132267f764a4a61a788da, frozen_gold_kt_ednet.jsonl 8e45b3dd341e4ea416532968d8fd01d5, frozen_gold_kt_junyi.jsonl 90b0fcd329daad8938041bc272c10fc3.
+
+Reproduced before the new tests: 33 lines of 14.28 (tests and reliability), 22 of 14.35 (tests, reliability, mean gaps), 4 gap intervals and 20 agreement values of 14.27.
+
+#### Simulated check: 7 models, 10 settings, 6 and 3 seeds
+
+Simulated data only. 500 repeats, 2000 fake draws, share with p below 0.05.
+
+| size | seeds | correlation of true and frozen quality | R | p below 0.05 |
+|---|---|---|---|---|
+| NLP, own runs at 5e-5 | 6 | 1.0 | 0.3 | 0.8% |
+| NLP, own runs at 5e-5 | 6 | 1.0 | 0.6 | 0.2% |
+| NLP, own runs at 5e-5 | 6 | 1.0 | 0.9 | 1.4% |
+| NLP, own runs at 5e-5 | 6 | 0.8 | 0.3 | 4.8% |
+| NLP, own runs at 5e-5 | 6 | 0.8 | 0.6 | 9.8% |
+| NLP, own runs at 5e-5 | 6 | 0.8 | 0.9 | 57.6% |
+| NLP, own runs at 5e-5 | 6 | 0.5 | 0.3 | 22.0% |
+| NLP, own runs at 5e-5 | 6 | 0.5 | 0.6 | 54.8% |
+| NLP, own runs at 5e-5 | 6 | 0.5 | 0.9 | 96.6% |
+| NLP, own runs at the tuned rate | 3 | 1.0 | 0.3 | 2.0% |
+| NLP, own runs at the tuned rate | 3 | 1.0 | 0.6 | 1.6% |
+| NLP, own runs at the tuned rate | 3 | 1.0 | 0.9 | 1.0% |
+| NLP, own runs at the tuned rate | 3 | 0.8 | 0.3 | 6.4% |
+| NLP, own runs at the tuned rate | 3 | 0.8 | 0.6 | 13.4% |
+| NLP, own runs at the tuned rate | 3 | 0.8 | 0.9 | 62.8% |
+| NLP, own runs at the tuned rate | 3 | 0.5 | 0.3 | 29.0% |
+| NLP, own runs at the tuned rate | 3 | 0.5 | 0.6 | 53.8% |
+| NLP, own runs at the tuned rate | 3 | 0.5 | 0.9 | 97.2% |
+
+Simulated check: pass (at most 7% without a shift, at least 80% at correlation 0.5 and R 0.9).
+
+#### Task 1a: the seed-noise test on our own NLP runs
+
+Seeds per setting: 3 (42, 1, 2) at the tuned rate, 6 at 5e-5; the published results have 5. Only the rows "all targets" are main results.
+
+| setting | version | estimator | targets | gap | mean fake gap | 95% point of fake gaps | p | lowest fake gap |
+|---|---|---|---|---|---|---|---|---|
+| NLP | all targets | hscore | 10 | +0.4583 | +0.0469 | +0.1083 | 0.0005 | -0.0440 |
+| NLP | all targets | logme | 10 | +0.4440 | +0.0649 | +0.1345 | 0.0005 | -0.0595 |
+| NLP, own runs at 5e-5 | all targets | hscore | 10 | +0.1560 | +0.2064 | +0.3190 | 0.7651 | +0.0190 |
+| NLP, own runs at 5e-5 | all targets | logme | 10 | +0.1512 | +0.1999 | +0.3131 | 0.7631 | +0.0143 |
+| NLP, own runs at the tuned rate | all targets | hscore | 10 | +0.2702 | +0.0431 | +0.0929 | 0.0005 | -0.0238 |
+| NLP, own runs at the tuned rate | all targets | logme | 10 | +0.2786 | +0.0356 | +0.0833 | 0.0005 | -0.0345 |
+| NLP, own runs at the tuned rate | reliable settings only | hscore | 10 | +0.2702 | +0.0431 | +0.0929 | 0.0005 | -0.0238 |
+| NLP, own runs at the tuned rate | reliable settings only | logme | 10 | +0.2786 | +0.0356 | +0.0833 | 0.0005 | -0.0345 |
+| NLP, own runs at the tuned rate | one rate per encoder, chosen in sample | hscore | 10 | +0.2452 | +0.0464 | +0.0977 | 0.0005 | -0.0262 |
+| NLP, own runs at the tuned rate | one rate per encoder, chosen in sample | logme | 10 | +0.2810 | +0.0371 | +0.0858 | 0.0005 | -0.0548 |
+| NLP, own runs at the tuned rate | three rates, without 5e-6 (14.25) | hscore | 10 | +0.3000 | +0.0591 | +0.1119 | 0.0005 | -0.0167 |
+| NLP, own runs at the tuned rate | three rates, without 5e-6 (14.25) | logme | 10 | +0.3071 | +0.0475 | +0.1000 | 0.0005 | -0.0417 |
+| NLP, own runs at 5e-5 | seeds 42, 1, 2 only | hscore | 10 | +0.2988 | +0.1069 | +0.1905 | 0.0005 | -0.0262 |
+| NLP, own runs at 5e-5 | seeds 42, 1, 2 only | logme | 10 | +0.2500 | +0.1002 | +0.1810 | 0.0025 | -0.0274 |
+| NLP, own runs at 5e-5 | without collapsed runs | hscore | 10 | +0.2095 | +0.0612 | +0.1190 | 0.0005 | -0.0286 |
+| NLP, own runs at 5e-5 | without collapsed runs | logme | 10 | +0.2583 | +0.0563 | +0.1107 | 0.0005 | -0.0369 |
+
+Rule (H-score, tuned rate, all 10 settings, p below 0.05): p = 0.0005, so the NLP claim also covers our own runs. The gap is larger than seed noise alone would give.
+
+Chosen rates (setting, encoder, held-out seed): 5e-6 47, 1.5e-5 134, 5e-5 29, 1.5e-4 0 (of 210).
+
+#### Task 1b: per setting
+
+| setting | published gap, H-score | LogME | gap at 5e-5, H-score | LogME | gap at the tuned rate, H-score | LogME | agreement with the published fine-tuned ranking, 5e-5 | tuned | collapsed runs, 5e-5 | tuned |
+|---|---|---|---|---|---|---|---|---|---|---|
+| agnews cls | +0.8214 | +0.5000 | +0.2381 | +0.2500 | +0.0833 | +0.0714 | +0.2143 | -0.1429 | 0 of 42 | 0 of 21 |
+| agnews mean | +0.7857 | +0.6071 | -0.0119 | +0.0238 | +0.0952 | +0.1310 | +0.0714 | -0.1429 | 0 of 42 | 0 of 21 |
+| airline cls | +0.0714 | +0.0714 | +0.0714 | +0.0714 | +0.0714 | +0.0714 | +0.8214 | +1.0000 | 0 of 42 | 0 of 21 |
+| airline mean | +0.0714 | +0.0714 | +0.0000 | +0.0000 | +0.0357 | +0.0357 | +0.9643 | +0.9286 | 0 of 42 | 0 of 21 |
+| mnli cls | +0.9643 | +1.0714 | +0.2857 | +0.2857 | +0.7143 | +0.7857 | +0.6071 | +0.8929 | 2 of 42 | 0 of 21 |
+| mnli mean | +0.0357 | +0.0238 | +0.0000 | -0.0119 | -0.0714 | -0.0833 | +0.9643 | +0.9286 | 0 of 42 | 0 of 21 |
+| qnli cls | +0.6786 | +0.7262 | +0.6071 | +0.6667 | +0.3929 | +0.4286 | +0.7857 | +0.9286 | 0 of 42 | 0 of 21 |
+| qnli mean | +0.3690 | +0.4405 | +0.4048 | +0.4762 | +0.6310 | +0.7381 | +0.9286 | +0.8214 | 0 of 42 | 0 of 21 |
+| rte cls | +0.0714 | +0.7857 | +0.0000 | -0.2857 | -0.0357 | +0.5714 | +0.0000 | +0.6786 | 4 of 42 | 0 of 21 |
+| rte mean | +0.7143 | +0.1429 | -0.0357 | +0.0357 | +0.7857 | +0.0357 | +0.6786 | +0.9643 | 2 of 42 | 0 of 21 |
+| mean | +0.4583 | +0.4440 | +0.1560 | +0.1512 | +0.2702 | +0.2786 | +0.6036 | +0.6857 | 8 of 420 | 0 of 210 |
+
+#### Task 1c: collapsed runs
+
+Rule: validation accuracy after epoch 10 at or below the accuracy of always predicting the largest class of the validation rows. Written in docs/paperB_b9_c4_nlp_design.md, outcome 4, before the runs.
+
+| rate | collapsed | nearest other run above the line (points) |
+|---|---|---|
+| 5e-6 | 0 of 210 | 3.25 |
+| 1.5e-5 | 0 of 210 | 5.78 |
+| 5e-5 | 8 of 420 | 2.89 |
+| 1.5e-4 | 144 of 210 | 0.36 |
+
+At 5e-5: twitter-roberta-base on mnli cls, seed 5; roberta-base on mnli cls, seed 3; twitter-roberta-base on rte cls, seed 4; roberta-base on rte cls, seed 1; roberta-base on rte cls, seed 3; roberta-base on rte cls, seed 42; twitter-roberta-base on rte mean, seed 3; roberta-base on rte mean, seed 3.
+
+Side check, 5e-5 without these runs: the row "without collapsed runs" of Task 1a.
+
+#### Task 1d: frozen ranking
+
+Our own runs use the published frozen means (configs/task4/bassignana2022_table2.tsv).
+
+#### Tasks 4a, 4d and 4e: intervals
+
+95% cluster bootstrap over the targets, for NLP over the 5 tasks (20,000 resamples). An interval that spans zero is inconclusive. rho_frozen and rho_tuned: mean Spearman correlation with the frozen and the fine-tuned ranking. The row without BloodMNIST and EuroSAT was chosen after the results were read and is descriptive.
+
+| setting | version | quantity | estimator | settings or targets | value [95% interval]; leave-one-group-out range |
+|---|---|---|---|---|---|
+| NLP, own runs at 5e-5 | all targets | gap | hscore | 10 | +0.1560 [+0.0298, +0.3393]; +0.0685 to +0.1994 |
+| NLP, own runs at 5e-5 | all targets | gap | logme | 10 | +0.1512 [-0.0202, +0.3774]; +0.0461 to +0.2202 |
+| NLP, own runs at the tuned rate | all targets | gap | hscore | 10 | +0.2702 [+0.1214, +0.4190]; +0.2098 to +0.3244 |
+| NLP, own runs at the tuned rate | all targets | gap | logme | 10 | +0.2786 [+0.1226, +0.4405]; +0.2024 to +0.3348 |
+| standard zoo | all targets | gap | hscore | 6 | -0.1423 [-0.2702, +0.0014]; -0.2053 to -0.1016 |
+| standard zoo | all targets | gap | logme | 6 | -0.1552 [-0.2667, -0.0394]; -0.1972 to -0.1171 |
+| standard zoo | all targets | rho_frozen | hscore | 6 | +0.4693 [+0.2939, +0.6185]; +0.4086 to +0.5432 |
+| standard zoo | all targets | rho_frozen | logme | 6 | +0.3738 [+0.1742, +0.5695]; +0.3141 to +0.4359 |
+| standard zoo | all targets | rho_tuned | hscore | 6 | +0.6116 [+0.4601, +0.7601]; +0.5703 to +0.6648 |
+| standard zoo | all targets | rho_tuned | logme | 6 | +0.5290 [+0.3201, +0.7139]; +0.4657 to +0.6185 |
+| heterogeneous zoo | all targets | gap | hscore | 7 | +0.2010 [-0.0280, +0.4775]; +0.0923 to +0.2555 |
+| heterogeneous zoo | all targets | gap | logme | 7 | +0.2281 [-0.0030, +0.4909]; +0.1298 to +0.2801 |
+| heterogeneous zoo | all targets | rho_frozen | hscore | 7 | +0.8152 [+0.7073, +0.9001]; +0.7949 to +0.8625 |
+| heterogeneous zoo | all targets | rho_frozen | logme | 7 | +0.8541 [+0.7642, +0.9201]; +0.8403 to +0.8951 |
+| heterogeneous zoo | all targets | rho_tuned | hscore | 7 | +0.6142 [+0.3794, +0.8222]; +0.5685 to +0.7025 |
+| heterogeneous zoo | all targets | rho_tuned | logme | 7 | +0.6260 [+0.3716, +0.8591]; +0.5718 to +0.7110 |
+| heterogeneous zoo | without BloodMNIST and EuroSAT | gap | hscore | 5 | -0.0154 [-0.0727, +0.0322]; -0.0315 to +0.0122 |
+| heterogeneous zoo | without BloodMNIST and EuroSAT | gap | logme | 5 | +0.0182 [-0.0503, +0.1049]; -0.0175 to +0.0437 |
+
+#### Tasks 4b, 4c and 5: every setting of the figure
+
+| setting | version | estimator | targets | gap | mean fake gap | 95% point of fake gaps | p | lowest fake gap |
+|---|---|---|---|---|---|---|---|---|
+| knowledge tracing | all targets | hscore | 7 | +0.2806 | +0.0697 | +0.1241 | 0.0005 | -0.0136 |
+| knowledge tracing | all targets | logme | 7 | +0.2806 | +0.0708 | +0.1293 | 0.0005 | -0.0221 |
+| NLP | all targets | hscore | 10 | +0.4583 | +0.0469 | +0.1083 | 0.0005 | -0.0440 |
+| NLP | all targets | logme | 10 | +0.4440 | +0.0649 | +0.1345 | 0.0005 | -0.0595 |
+| NLP, own runs at 5e-5 | all targets | hscore | 10 | +0.1560 | +0.2064 | +0.3190 | 0.7651 | +0.0190 |
+| NLP, own runs at 5e-5 | all targets | logme | 10 | +0.1512 | +0.1999 | +0.3131 | 0.7631 | +0.0143 |
+| NLP, own runs at the tuned rate | all targets | hscore | 10 | +0.2702 | +0.0431 | +0.0929 | 0.0005 | -0.0238 |
+| NLP, own runs at the tuned rate | all targets | logme | 10 | +0.2786 | +0.0356 | +0.0833 | 0.0005 | -0.0345 |
+| standard zoo | all targets | hscore | 6 | -0.1423 | +0.0483 | +0.1224 | 1.0000 | -0.0822 |
+| standard zoo | all targets | logme | 6 | -0.1552 | +0.0267 | +0.1026 | 1.0000 | -0.1398 |
+| heterogeneous zoo | all targets | hscore | 7 | +0.2010 | +0.1719 | +0.2677 | 0.2914 | +0.0010 |
+| heterogeneous zoo | all targets | logme | 7 | +0.2281 | +0.1710 | +0.2638 | 0.1519 | +0.0250 |
+
+The gap is above the 95% point exactly when p is below 0.05: 22 of 22 rows.
+
+#### Task 4f: reliability of the fine-tuned ranking
+
+Reliable: R at least 0.5 and the lower limit above 0. nan: the score is not defined on that target. In rows without collapsed runs the seeds are the harmonic mean over the encoders.
+
+| setting | target | models | seeds | R [95% limits] | reliable | gap, H-score | gap, LogME |
+|---|---|---|---|---|---|---|---|
+| knowledge tracing | assist2017 | 7 | 6 | 0.9977 [0.9933, 0.9995] | yes | +0.6786 | +0.6786 |
+| knowledge tracing | ednet | 7 | 6 | 0.9867 [0.9619, 0.9974] | yes | +0.3810 | +0.3333 |
+| knowledge tracing | junyi | 7 | 6 | 0.9925 [0.9786, 0.9985] | yes | +0.1310 | +0.2381 |
+| knowledge tracing | algebra2005 | 7 | 6 | 0.9391 [0.8254, 0.9880] | yes | +0.2738 | +0.1310 |
+| knowledge tracing | bridge2006 | 7 | 6 | 0.9781 [0.9374, 0.9957] | yes | -0.0238 | -0.0238 |
+| knowledge tracing | assist2009 | 7 | 6 | 0.8251 [0.4985, 0.9655] | yes | +0.2976 | +0.3214 |
+| knowledge tracing | algebra2006 | 7 | 6 | 0.9858 [0.9593, 0.9972] | yes | +0.2262 | +0.2857 |
+| NLP | agnews cls | 7 | 5 | 0.8664 [0.6122, 0.9737] | yes | +0.8214 | +0.5000 |
+| NLP | agnews mean | 7 | 5 | 0.7761 [0.3500, 0.9559] | yes | +0.7857 | +0.6071 |
+| NLP | airline cls | 7 | 5 | 0.9542 [0.8669, 0.9910] | yes | +0.0714 | +0.0714 |
+| NLP | airline mean | 7 | 5 | 0.9231 [0.7769, 0.9849] | yes | +0.0714 | +0.0714 |
+| NLP | mnli cls | 7 | 5 | 0.9984 [0.9954, 0.9997] | yes | +0.9643 | +1.0714 |
+| NLP | mnli mean | 7 | 5 | 0.8352 [0.5218, 0.9676] | yes | +0.0357 | +0.0238 |
+| NLP | qnli cls | 7 | 5 | 0.9925 [0.9782, 0.9985] | yes | +0.6786 | +0.7262 |
+| NLP | qnli mean | 7 | 5 | 0.9974 [0.9925, 0.9995] | yes | +0.3690 | +0.4405 |
+| NLP | rte cls | 7 | 5 | 0.6198 [-0.1037, 0.9252] | no | +0.0714 | +0.7857 |
+| NLP | rte mean | 7 | 5 | 0.9300 [0.7967, 0.9862] | yes | +0.7143 | +0.1429 |
+| NLP, own runs at 5e-5 | agnews cls | 7 | 6 | 0.8923 [0.6913, 0.9787] | yes | +0.2381 | +0.2500 |
+| NLP, own runs at 5e-5 | agnews mean | 7 | 6 | 0.9557 [0.8729, 0.9912] | yes | -0.0119 | +0.0238 |
+| NLP, own runs at 5e-5 | airline cls | 7 | 6 | 0.9543 [0.8690, 0.9910] | yes | +0.0714 | +0.0714 |
+| NLP, own runs at 5e-5 | airline mean | 7 | 6 | 0.9462 [0.8458, 0.9894] | yes | +0.0000 | +0.0000 |
+| NLP, own runs at 5e-5 | mnli cls | 7 | 6 | -2.8471 [-10.0286, 0.2405] | no | +0.2857 | +0.2857 |
+| NLP, own runs at 5e-5 | mnli mean | 7 | 6 | 0.9941 [0.9831, 0.9988] | yes | +0.0000 | -0.0119 |
+| NLP, own runs at 5e-5 | qnli cls | 7 | 6 | 0.9205 [0.7720, 0.9843] | yes | +0.6071 | +0.6667 |
+| NLP, own runs at 5e-5 | qnli mean | 7 | 6 | 0.9647 [0.8989, 0.9930] | yes | +0.4048 | +0.4762 |
+| NLP, own runs at 5e-5 | rte cls | 7 | 6 | 0.4980 [-0.4392, 0.9009] | no | +0.0000 | -0.2857 |
+| NLP, own runs at 5e-5 | rte mean | 7 | 6 | 0.1838 [-1.3397, 0.8389] | no | -0.0357 | +0.0357 |
+| NLP, own runs at the tuned rate | agnews cls | 7 | 3 | 0.9059 [0.6491, 0.9825] | yes | +0.0833 | +0.0714 |
+| NLP, own runs at the tuned rate | agnews mean | 7 | 3 | 0.9699 [0.8879, 0.9944] | yes | +0.0952 | +0.1310 |
+| NLP, own runs at the tuned rate | airline cls | 7 | 3 | 0.9592 [0.8480, 0.9924] | yes | +0.0714 | +0.0714 |
+| NLP, own runs at the tuned rate | airline mean | 7 | 3 | 0.9733 [0.9006, 0.9950] | yes | +0.0357 | +0.0357 |
+| NLP, own runs at the tuned rate | mnli cls | 7 | 3 | 0.9936 [0.9760, 0.9988] | yes | +0.7143 | +0.7857 |
+| NLP, own runs at the tuned rate | mnli mean | 7 | 3 | 0.9899 [0.9622, 0.9981] | yes | -0.0714 | -0.0833 |
+| NLP, own runs at the tuned rate | qnli cls | 7 | 3 | 0.9617 [0.8574, 0.9929] | yes | +0.3929 | +0.4286 |
+| NLP, own runs at the tuned rate | qnli mean | 7 | 3 | 0.9473 [0.8034, 0.9902] | yes | +0.6310 | +0.7381 |
+| NLP, own runs at the tuned rate | rte cls | 7 | 3 | 0.9610 [0.8546, 0.9927] | yes | -0.0357 | +0.5714 |
+| NLP, own runs at the tuned rate | rte mean | 7 | 3 | 0.9174 [0.6922, 0.9846] | yes | +0.7857 | +0.0357 |
+| standard zoo | cifar100 | 11 | 5 | 0.9968 [0.9923, 0.9990] | yes | -0.3455 | -0.2455 |
+| standard zoo | pets | 11 | 5 | 0.9916 [0.9800, 0.9974] | yes | -0.0091 | -0.1727 |
+| standard zoo | eurosat | 11 | 5 | 0.9491 [0.8783, 0.9843] | yes | -0.2578 | -0.2221 |
+| standard zoo | bloodmnist | 11 | 5 | 0.4928 [-0.2112, 0.8442] | no | +0.1727 | +0.0000 |
+| standard zoo | dermamnist_c | 11 | 5 | 0.8388 [0.6150, 0.9505] | yes | -0.1595 | +0.0547 |
+| standard zoo | aircraft | 11 | 5 | 0.9841 [0.9621, 0.9951] | yes | -0.2545 | -0.3455 |
+| standard zoo | dtd | 11 | 5 | 0.9700 [0.9283, 0.9908] | yes | nan | nan |
+| heterogeneous zoo | cifar100 | 12 | 5 | 0.8103 [0.5633, 0.9377] | yes | +0.0280 | -0.0280 |
+| heterogeneous zoo | pets | 12 | 5 | 0.9911 [0.9795, 0.9971] | yes | +0.0490 | +0.0699 |
+| heterogeneous zoo | eurosat | 12 | 5 | 0.8102 [0.5632, 0.9377] | yes | +0.6309 | +0.6878 |
+| heterogeneous zoo | bloodmnist | 12 | 5 | 0.6535 [0.2026, 0.8862] | yes | +0.8531 | +0.8182 |
+| heterogeneous zoo | dermamnist_c | 12 | 5 | 0.9221 [0.8207, 0.9744] | yes | -0.1259 | -0.0280 |
+| heterogeneous zoo | aircraft | 12 | 5 | 0.9784 [0.9503, 0.9929] | yes | +0.0070 | +0.1608 |
+| heterogeneous zoo | dtd | 12 | 5 | 0.9954 [0.9894, 0.9985] | yes | -0.0350 | -0.0839 |
+| NLP, own runs at 5e-5, without collapsed runs | agnews cls | 7 | 6 | 0.8923 [0.6913, 0.9787] | yes | +0.2381 | +0.2500 |
+| NLP, own runs at 5e-5, without collapsed runs | agnews mean | 7 | 6 | 0.9557 [0.8729, 0.9912] | yes | -0.0119 | +0.0238 |
+| NLP, own runs at 5e-5, without collapsed runs | airline cls | 7 | 6 | 0.9543 [0.8690, 0.9910] | yes | +0.0714 | +0.0714 |
+| NLP, own runs at 5e-5, without collapsed runs | airline mean | 7 | 6 | 0.9462 [0.8458, 0.9894] | yes | +0.0000 | +0.0000 |
+| NLP, own runs at 5e-5, without collapsed runs | mnli cls | 7 | 5.68 | 0.9879 [0.9648, 0.9976] | yes | +0.7143 | +0.7857 |
+| NLP, own runs at 5e-5, without collapsed runs | mnli mean | 7 | 6 | 0.9941 [0.9831, 0.9988] | yes | +0.0000 | -0.0119 |
+| NLP, own runs at 5e-5, without collapsed runs | qnli cls | 7 | 6 | 0.9205 [0.7720, 0.9843] | yes | +0.6071 | +0.6667 |
+| NLP, own runs at 5e-5, without collapsed runs | qnli mean | 7 | 6 | 0.9647 [0.8989, 0.9930] | yes | +0.4048 | +0.4762 |
+| NLP, own runs at 5e-5, without collapsed runs | rte cls | 7 | 5.12 | 0.9134 [0.7448, 0.9830] | yes | -0.3214 | +0.1786 |
+| NLP, own runs at 5e-5, without collapsed runs | rte mean | 7 | 5.68 | 0.8806 [0.6533, 0.9765] | yes | +0.3929 | +0.1429 |
+
+Tables (md5): 7_final_tasks_tests.tsv 8ae3a28c435e7951e5f2dba1326b15d7, 7_final_tasks_settings.tsv d16824bd0c4cf95f978064155711c23f, 7_final_tasks_intervals.tsv 66a941bdc3619f3f96f80e333c3a1d31, 7_final_tasks_reliability.tsv 89c219cfb00871809631fb95da9e5c1c, 7_final_tasks_simulation.tsv 678b7f56c31be05ffefeea2c311b67e0.
+
+Definitions: the rate choice is picks(), the collapse rule load_runs(), the means without collapsed
+runs unbalanced(), the lowest fake gap fake_gaps() and the comparison with the record reproduce() of
+analysis/paperB_final_tasks.py (lines 78, 55, 92, 121 and 187); the fake accuracies are fake_means()
+and the p-value is in noise_test() of analysis/paperB_seed_noise.py (lines 113 and 126). p is (1 +
+the number of fake gaps at or above the real one) / 2,001. Recomputed with separate code: the 12
+gaps of our own runs (equal), their fake means, 95% points and p-values with another random seed and
+20,000 draws (each p on the same side of 0.05), the number of collapsed runs per rate (equal), and
+the 18 values of the interval table with their leave-one-group-out ranges (equal; interval ends
+within 0.012, with zero inside or outside as reported). Not recomputed: the simulated check and R
+per target. How the result enters Paper B is Prof. Hazra's decision.
+
+E3 rows (columns and quote rule of 14.24) for this section:
+
+| section | part | class | pre-specified | evidence in RESULTS.md |
+|---|---|---|---|---|
+| 14.36 | tests at the tuned rate, on seeds 42, 1, 2 and without collapsed runs | pre-specified follow-up (design committed before the code and the run; after the runs and most gaps were read) | yes | "and without collapsed runs are pre-specified" |
+| 14.36 | heterogeneous gap without BloodMNIST and EuroSAT | descriptive (row chosen after the results were read) | no | "chosen after the results were read and is descriptive. Before" |
+
+_Read: her rule is met. On our own NLP runs at the tuned rate the mean H-score gap over the 10
+settings is +0.2702; seed noise alone gives +0.0431 on average and +0.0929 at the 95% point, p
+0.0005. For LogME the gap is +0.2786 against +0.0356 and +0.0833, p 0.0005. This is the smallest
+p-value the test can give. All 10 settings are reliable at the tuned rate (R from 0.9059 to 0.9936),
+so the second check, reliable settings only, is the same row. The test passed its check on simulated
+data: without a shift p is below 0.05 in at most 2.0% of repeats, and at correlation 0.5 and R 0.9
+in 97.2% with 3 seeds; that simulation has no rate choice in it. The 5e-5 result stands beside it:
++0.1560 against +0.2064 with 6 seeds, p 0.7651. Why the two differ. At 5e-5 the result depends on
+which seeds are used and on the collapsed runs. On the three seeds of the tuned gold (42, 1, 2) the
+H-score gap is +0.2988 against +0.1069, p 0.0005 (LogME p 0.0025). With all 6 seeds but without the
+8 collapsed runs of 420 it is +0.2095 against +0.0612, p 0.0005 for both scores. These 8 runs are 5
+of roberta-base and 3 of twitter-roberta-base; the first of these two side rows still holds 2 of
+them. They lie in mnli cls, rte cls and rte mean, the 3 settings that are not reliable at 5e-5 (R
+-2.8471, 0.4980 and 0.1838); without them R is 0.9879, 0.9134 and 0.8806. Both are side checks:
+leaving out runs after training changes what is measured, and the recorded row with all runs stays
+the 5e-5 result. Collapsed runs also break the assumption of the test that the noise is equal for
+every encoder. At the tuned rate no run used is collapsed. No run collapsed at the two lower rates,
+and the two encoders with collapsed runs never get 5e-5 in the tuned gold (14.27). So collapse is
+itself linked to the rate, and these checks do not separate the two. At 5e-5 the nearest other run
+is 2.89 points above the line, so a slightly looser rule gives the same 8 runs; at 1.5e-4, a rate
+never chosen, 144 of 210 runs collapsed. Per setting (1b). The mean at the tuned rate comes from a
+few settings. For H-score it is large in 4 of 10 (rte mean +0.7857, mnli cls +0.7143, qnli mean
++0.6310, qnli cls +0.3929) and between -0.0714 and +0.0952 in the other 6. For LogME the 4 large
+ones are mnli cls +0.7857, qnli mean +0.7381, rte cls +0.5714 and qnli cls +0.4286, so on rte the
+two scores disagree about the pooling. Our fine-tuned ranking agrees with the published one at
++0.6857 on average at the tuned rate and +0.6036 at 5e-5, but at -0.1429 in both agnews settings at
+the tuned rate. The large published gaps there (H-score +0.8214 and +0.7857) are +0.0833 and +0.0952
+in our runs at the tuned rate. Intervals over the 5 tasks (4a). At the tuned rate both are above
+zero: +0.2702 [+0.1214, +0.4190] for H-score and +0.2786 [+0.1226, +0.4405] for LogME. At 5e-5
+H-score is above zero (+0.1560 [+0.0298, +0.3393]) and LogME inconclusive (+0.1512 [-0.0202,
++0.3774]). An interval above zero does not contradict p 0.7651: the interval is about variation
+between tasks, while seed noise alone already moves the mean gap above zero, which only the test
+takes into account. Vision with five seeds (4b to 4e). Mean correlation with the frozen and with the
+fine-tuned ranking: standard zoo, H-score +0.4693 and +0.6116, LogME +0.3738 and +0.5290;
+heterogeneous zoo, H-score +0.8152 and +0.6142, LogME +0.8541 and +0.6260. Without BloodMNIST and
+EuroSAT the heterogeneous gap is -0.0154 [-0.0727, +0.0322] for H-score and +0.0182 [-0.0503,
++0.1049] for LogME, both inconclusive. Figure (5). In 22 of 22 rows the gap is above the 95% point
+exactly when p is below 0.05. Limits. The 10 settings come from 5 tasks, the cls and mean settings
+of a task share their data, and the test treats them as independent. On rte and airline every seed
+scores the same validation rows, so in these 4 of the 10 settings, among them the one with the
+largest H-score gap (rte mean), the rate is chosen and scored on the same rows. The tuned row has 3
+seeds and the 5e-5 row 6. Choosing the rate adds noise that the test sees only through the
+residuals; with one rate per encoder for all seeds, chosen in sample, p is also 0.0005. The frozen
+ranking is the published one, so a difference between the published setup and ours is part of the
+gap._
+
+### 14.37 LP-FT on the remaining DTD cases (final task 2)
+
+Task: Prof. Hazra (document "Paper B: Final Experiment Tasks Before Writing", received 2026-12-31),
+Task 2: LP-FT, fine-tuning that starts from the trained linear head, for the 8 DTD cases below their
+frozen reference that 14.34 left out because of its cap of 30 runs, with the same recipe and 3
+seeds; the count over these 8 and over all 19; and the number of cases below the reference with five
+seeds. Design: docs/paperB_final_tasks_design.md (commit f808afd), committed before the scripts
+(f596c0f), both on 2026-12-31, and before the runs. Evidence class: pre-specified follow-up, after
+the fine-tuned results and the 11 earlier cases had been read.
+
+Runs: 24 (8 models, seeds 42, 1, 2) in two GPU jobs on d1017, each sent once: 13176614 (5 models of
+the heterogeneous zoo, 24 min 47 s) and 13176615 (3 densenets of the standard zoo, 17 min 21 s).
+Report: 13177825. All three COMPLETED 0:0 on 2027-01-01, no non-finite loss. The three densenets
+failed the start check in 16-bit precision, before any training step: start accuracy 2.13 on the
+validation images, which is chance level for 47 classes, against references of 67.98 (densenet121),
+69.57 (densenet201) and 70.85 (densenet169). As the design says, all their seeds then ran in float32
+and started at exactly these references. In 14.34 the same failure of densenet121 on Pets came from
+weights of the frozen readout above the largest float16 value; whether this is the cause here was
+not checked.
+
+Files (md5): docs/paperB_final_tasks_design.md f1b5433bd120f5895931d41fbf847d29,
+analysis/paperB_lpft_dtd.py b1cbd87091266e2cfae80ac2f89e926d, analysis/paperB_vision_adapt.py
+4487b961033c3143bb9cc76265afb9d4, scripts/c6x_adapt_dtd.py 575bf9aab2305b64a48cf5a5dcc46f34,
+scripts/c6x_adapt.py e84eb59d3cf870967cfec7203cdb0837, scripts/c6x_adapt_fp32.py
+56038d937e6a5664bbe21ba57ceae6de, tests/test_paperB_lpft_dtd.py 3edd729fd3489f0aea2697cf69cd6002,
+tests/test_c6x_adapt_dtd.py f8be8e1b684bed67450516a8fcfaf745, 8_lpft_dtd.md
+33cd4c489ebc607e72e32a25c6fbb8dd, 8_lpft_dtd.tsv 4e5a9dc961c7d1023ea1de2e409bf5e0. The data files
+are listed in the report.
+
+Report, its title replaced by this heading and its headings lowered two levels; otherwise verbatim:
+
+Design docs/paperB_final_tasks_design.md f1b5433bd120f5895931d41fbf847d29. Script md5 b1cbd87091266e2cfae80ac2f89e926d. Evidence class: pre-specified follow-up, fixed after the fine-tuned results and the 11 earlier LP-FT cases were read.
+
+Inputs: vision_extension_gold.tsv 07ecaa327e1340033894ead822caf5d1, paperB_c6_vision_gold.tsv b5bdd82cc27c71dd81628bf9d213e63d, 3_adaptation_3a.tsv 50815e1a34bb386f9c0a609df4d222d0, 6_vision_five_seeds_gold.tsv 5c3deec2eef0897abb8af9b0529a954c, c6x_frozen_standard_dtd.tsv 9aa280757bcf29dec8edeb325b31cfa1, c6x_frozen_hetero_dtd.tsv 6b6abf8052a97bf0c7c2f154b492decb. New runs: 24; every accuracy recomputed from the saved predictions.
+
+#### LP-FT on the 8 remaining DTD cases
+
+LP-FT reaches the reference on 2 of 8 DTD cases, on 5 of the 11 earlier cases, and on 7 of all 19. Compared as numbers of correct images over 3 seeds. Test accuracy in points. Normal fine-tuning stays the main result.
+
+| zoo | target | model | rate | reference | fine-tuned | LP-FT | reaches the reference | precision | non-finite losses |
+|---|---|---|---|---|---|---|---|---|---|
+| hetero | dtd | vit_base_patch16_224.dino | 0.0001 | 75.90 | 73.23 | 75.04 | no | 16-bit | 0 |
+| hetero | dtd | vit_base_patch16_224.augreg_in21k_ft_in1k | 0.0001 | 78.94 | 77.57 | 79.31 | yes | 16-bit | 0 |
+| hetero | dtd | vit_base_patch16_clip_224.laion2b | 3e-05 | 81.91 | 80.69 | 82.91 | yes | 16-bit | 0 |
+| standard | dtd | densenet121 | 0.0003 | 71.28 | 70.05 | 70.50 | no | float32 | 0 |
+| standard | dtd | densenet201 | 0.0003 | 72.13 | 71.47 | 68.74 | no | float32 | 0 |
+| hetero | dtd | convnext_base.clip_laiona | 3e-05 | 81.22 | 80.64 | 80.99 | no | 16-bit | 0 |
+| standard | dtd | densenet169 | 0.0003 | 71.44 | 70.92 | 69.91 | no | float32 | 0 |
+| hetero | dtd | convnext_base.clip_laion2b | 3e-05 | 81.17 | 80.74 | 79.65 | no | 16-bit | 0 |
+
+#### Cases below the frozen reference
+
+Three seeds: 19. Five seeds: 19.
+
+| zoo | target | three seeds | five seeds |
+|---|---|---|---|
+| hetero | cifar100 | 1 | 0 |
+| hetero | dermamnist_c | 1 | 1 |
+| hetero | dtd | 5 | 5 |
+| hetero | pets | 4 | 4 |
+| standard | dtd | 3 | 3 |
+| standard | pets | 5 | 6 |
+
+Below with three seeds only: hetero cifar100 convnextv2_base.fcmae (has LP-FT runs).
+Below with five seeds only: standard pets googlenet (no LP-FT runs).
+
+Table (md5): 8_lpft_dtd.tsv 4e5a9dc961c7d1023ea1de2e409bf5e0.
+
+Definitions: the comparison with the reference is lpft_check() of analysis/paperB_vision_adapt.py
+(line 98); the cases are cases_of() and below() of analysis/paperB_lpft_dtd.py (lines 25 and 40).
+Recomputed with separate code from the accuracies in the two job logs: the number of correct test
+images per seed, the LP-FT mean and the decision, equal for all 8 cases.
+
+E3 rows (columns and quote rule of 14.24) for this section:
+
+| section | part | class | pre-specified | evidence in RESULTS.md |
+|---|---|---|---|---|
+| 14.37 | LP-FT on 8 DTD cases | pre-specified follow-up (design committed before the code and the runs; after the fine-tuned results were read) | yes | "runs. Evidence class: pre-specified follow-up, after" |
+
+_Read: LP-FT reaches the frozen reference on 2 of the 8 DTD cases, and on 7 of all 19 with the 5 of
+11 in 14.34. The two are vit_base_patch16_224.augreg_in21k_ft_in1k (79.31 against 78.94) and
+vit_base_patch16_clip_224.laion2b (82.91 against 81.91). The closest of the other 6 is
+convnext_base.clip_laiona (80.99 against 81.22), the furthest densenet201 (68.74 against 72.13).
+Against normal fine-tuning LP-FT is higher on 5 of 8 and lower on 3 (densenet201, densenet169,
+convnext_base.clip_laion2b); the cases were selected for a low fine-tuned mean, so part of such a
+gain is expected from chance alone. So starting from the trained head does not remove most of the
+cases in which the fine-tuned model is below its own frozen reference; why they stay below is not
+shown by this check. The counts are descriptive: each case compares a mean of 3 seeds with one
+frozen readout, without an interval. For the 3 densenets LP-FT ran in float32 and normal fine-tuning
+in 16-bit, so there the difference between the two is not only the starting point. With five seeds
+19 cases are below the reference too, but not the same 19: convnextv2_base.fcmae on CIFAR-100
+(heterogeneous zoo) is no longer below, and googlenet on Pets (standard zoo) is new and has no LP-FT
+run. Normal fine-tuning stays the main result._
+
 ## 15. Corrections from the results cross-check (2026-12-08)
 
 Task: a cross-check of every results file (RESULTS.md and the four split files) against the cluster
